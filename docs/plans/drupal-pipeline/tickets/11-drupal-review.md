@@ -35,3 +35,11 @@ before `/drupal-run` is trusted.
 ## Implementation notes
 
 - The planted-defect verification runs on a real branch alongside ticket 10's trial.
+
+## Implementation notes (continued)
+
+- **Trial finding (wps, neo-build-tailwind-stylesheet):** the first live review produced
+  strong findings and left the user asking "now what?" — the report ended at the findings
+  list. Step 5 added: state live-or-latent per confirmed finding (that call decides
+  adopt-now versus fix-first, since nothing publishes until pkg push), then triage every
+  finding into backlog candidates, fix-before-adopt, or out-loud acceptance.

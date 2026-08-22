@@ -287,6 +287,13 @@ workspace path** (`docs/plans/`, `docs/improvements/`, `CONTEXT.md`, `docs/adr/`
 `.claude/`): the workspace stays uncommitted for the user's own review, and a ticket commit
 that swept it in would publish it under the wrong authorship.
 
+One exception, and it is the ticket's to claim: **a path the ticket itself names as its
+deliverable is ticket work wherever it lives**, `.claude/` included — a ticket regenerating
+a site skill commits it like any other file. When the site's `.gitignore` excludes such a
+path, committing is impossible: deliver the file and record it in the report as
+**delivered, untracked** — never report it as committed, and never un-ignore it on the
+run's own initiative.
+
 Messages are Conventional Commits with a leading gitmoji, lines ≤ 100 characters, so
 pipeline commits are indistinguishable from hand-written ones:
 

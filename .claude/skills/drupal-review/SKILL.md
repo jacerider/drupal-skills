@@ -99,3 +99,27 @@ axis: finding count and the worst item *within that axis*.
 **Nothing to report is a valid report.** A clean pass on an axis is one sentence saying what
 was reviewed and that it held up — never a manufactured finding to look thorough, and never
 silence, which reads as "didn't look".
+
+## Step 5: Disposition — findings become work, or are declined out loud
+
+A review that ends at a findings list strands the reader. Two closing moves, in order:
+
+**State live-or-latent for every confirmed finding**: does anything on this site — or on
+the ~30 a shared package ships to — reach the defect *today*? That single call is what
+decides adopt-now-fix-next versus fix-before-adopt, and the branch's verdict should never
+have to be inferred from severity adjectives. Remember nothing is published until
+`pkg push`: adopting a branch with only latent findings parks them on a local `develop`,
+which is a normal and honest state as long as the findings are filed.
+
+**Then triage through the AskUserQuestion tool**, confirmed findings first:
+
+- **File as improvement candidates (Recommended)** — append each to its module's
+  `docs/improvements/{module}.md` (site-repo findings: `docs/improvements/{site}.md`),
+  status `open`, the review's evidence quoted, graded like any scan candidate. From there
+  the standard path applies: `/drupal-spec {module} {n}` → tickets → run.
+- **Fix before adopting** — for anything live, or anything the user wants dead first; the
+  fixes become their own plan and the branch waits.
+- **Accept** — recorded in the backlog as `rejected — accepted at review: {reason}`, so no
+  future scan or review re-litigates it.
+
+Worth-a-second-look items get the same three ways as a single batch, defaulting to accept.

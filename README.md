@@ -170,7 +170,10 @@ lives in the ticket files, so it continues rather than restarts.
 Two independent passes, side by side: **Standards** (what phpcs can't see — injection,
 cache metadata, access, Twig escaping, update hooks) and **Spec** (checked acceptance
 criteria are audited as claims; scope creep in a shared package is flagged loudly). Works
-across every repository the branch touches, and on branches the pipeline didn't make.
+across every repository the branch touches, and on branches the pipeline didn't make. It
+ends with a **disposition**: each confirmed finding is called live or latent, then filed
+as an improvement candidate, marked fix-before-adopt, or accepted out loud — never just
+left on the table.
 
 ## Extending — a site joins the pipeline without editing it
 

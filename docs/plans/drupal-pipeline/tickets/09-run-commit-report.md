@@ -58,3 +58,8 @@ to a shared package is never something discovered later.
   report section in the skill, so a sequential reader treated it as done; it now follows
   the report, titled "The last act", the Done-when requires the question answered, and the
   report's review line names `/drupal-review {plan}`.
+- **Trial finding (wps, neo-build-tailwind-stylesheet):** ticket 08's deliverable lived
+  under `.claude/` in the site repo, which the workspace exclusion refused to stage — the
+  plan finished "complete" with an uncommitted deliverable. Exception added: a path the
+  ticket names as its deliverable is ticket work wherever it lives; gitignored paths are
+  reported as delivered-untracked rather than claimed as committed.
