@@ -1,6 +1,7 @@
 ---
 name: drupal-tickets
 description: "Break a spec into tiered tickets with blocking edges and target repositories, validate the DAG, and write docs/plans/<plan>/. Use when a spec at docs/plans/<plan>/spec.md is ready to become executable tickets."
+argument-hint: "[plan-name]"
 disable-model-invocation: true
 ---
 
@@ -17,6 +18,19 @@ approval). The tier and target-repo fields are ours; neither source has them.
 Read first: the spec at `docs/plans/<plan>/spec.md`, and `$SITE/.claude/drupal.md` — the
 contract's **Repositories** table is the closed set of legal targets and its **Default
 tiers** table is where tier proposals come from.
+
+## No plan named
+
+Selection is deterministic, never improvised. Scan `docs/plans/*/`: a spec is **ticketable**
+when its `spec.md` exists and its `tickets/` does not exist or is empty.
+
+- **Exactly one ticketable spec** → name it in one line and proceed. (Safe to move on: the
+  Step 4 approval gate still stands between this choice and any file being written.)
+- **Several** → list them — plan, spec title, created date — and ask which.
+- **None** → say which case it is: every spec already has tickets (name the plans whose
+  status is `ready`, which are `/drupal-run`'s business), or no specs exist yet
+  (`/drupal-spec` comes first). Never re-ticket a plan that already has tickets unless the
+  user names it explicitly — that is a rewrite of an approved breakdown, not a default.
 
 ## Step 1: Draft vertical slices
 
