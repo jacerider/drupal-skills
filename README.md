@@ -8,16 +8,20 @@ are developed; they run inside a real DDEV site.
 on the first end-to-end trial (ticket 10), and nothing is promoted to `~/.claude/skills`
 until that trial passes. Design record: [docs/plans/drupal-pipeline/](docs/plans/drupal-pipeline/).
 
-| Skill | One line | Exists |
+| Usage (`[]` = optional) | One line | Exists |
 |---|---|---|
 | `/drupal-setup` | Once per site: write the site contract, print the pipeline | ✅ |
-| `/drupal-improve` | Scan a module for graded improvement candidates | ✅ |
-| `/drupal-spec` | Interview a request into a spec | ✅ |
-| `/drupal-tickets` | Break a spec into tiered tickets with a validated DAG | ✅ |
-| `/drupal-run` | Execute the tickets unattended; commit per repository; report | ✅ |
-| `/drupal-review` | Review a branch on two axes, across every repo it touches | ✅ |
+| `/drupal-improve [module]` | Scan a module for graded improvement candidates | ✅ |
+| `/drupal-spec [request \| module N] [--auto]` | Interview a request into a spec | ✅ |
+| `/drupal-tickets [plan] [--auto]` | Break a spec into tiered tickets with a validated DAG | ✅ |
+| `/drupal-run [plan]` | Execute the tickets unattended; commit per repository; report | ✅ |
+| `/drupal-review <target>` | Review a branch on two axes, across every repo it touches | ✅ |
 | `/drupal-triage` | Intake state machine for incoming requests | after trial |
 | `/drupal-handoff` | Compact an interrupted run for a fresh context | after trial |
+
+Every bracketed argument can be omitted — each skill then selects deterministically (the
+exactly-one candidate proceeds, several get offered, none gets said plainly), and `--auto`
+takes every recommended answer while recording each assumption. Details per section.
 
 ## 0 — Install into a site for trial
 
@@ -51,7 +55,7 @@ packages are commit-eligible git checkouts — and writes **the site contract**,
 - Read the file it writes; it is meant to be hand-edited, and it is committed.
 - Re-running later reports drift against the site instead of overwriting.
 
-## 2 — `/drupal-improve <module>` (optional — generates work)
+## 2 — `/drupal-improve [module]` (optional — generates work)
 
 Point it at a module (typically a `jacerider/*` checkout) or let it find hot spots from git
 history. It runs the full-module sweeps the gates deliberately don't, grades candidates
@@ -74,7 +78,7 @@ Run that now, in a new session, or next week — the backlog file carries everyt
 interview needs (evidence is quoted into it at scan time), so nothing depends on the
 session that ran the scan.
 
-## 3 — `/drupal-spec` (a request becomes a spec)
+## 3 — `/drupal-spec [request | module N] [--auto]` (a request becomes a spec)
 
 Three ways in:
 
@@ -101,7 +105,12 @@ terms resolve and offering an ADR only when a decision is hard to reverse, surpr
 *and* a real trade-off. A fully-specified request skips the interview entirely. Output:
 `docs/plans/<plan>/spec.md`.
 
-## 4 — `/drupal-tickets` (a spec becomes a plan)
+## 4 — `/drupal-tickets [plan] [--auto]` (a spec becomes a plan)
+
+No plan named? It finds the specs that have no tickets yet: exactly one → names it and
+proceeds, several → asks which, none → says whether everything is already ticketed (that
+is `/drupal-run`'s territory) or nothing is specced yet. It never re-tickets an approved
+breakdown unless you name the plan explicitly.
 
 Vertical slices, each declaring **blocked-by**, **target repository**, and **tier**:
 
@@ -116,7 +125,11 @@ It validates the DAG (cycles reported with the path), tags genuinely parallel-sa
 **before writing anything** — or, with `--auto`, shows them and writes without waiting for
 approval (validation never skipped; the plan notes the auto-approval). Output: `docs/plans/<plan>/plan.md` + `tickets/`.
 
-## 5 — `/drupal-run <plan>` (walk away)
+## 5 — `/drupal-run [plan]` (walk away)
+
+No plan named? It finds the runnable plans (`ready` to start, or `in_progress` to resume):
+exactly one → names it and asks a single confirming question — a snapshot and branches
+should never begin on an inference — several → lists them with statuses, none → says so.
 
 **Pre-flight refuses before touching anything**: a dirty tree in any *target* repository
 (named per repo — the site repo only counts when the plan actually commits there, and the
