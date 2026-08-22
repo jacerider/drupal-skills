@@ -91,6 +91,10 @@ Three ways in:
   reason, if the interview honestly kills the candidate (a valid outcome; no spec is
   written and future scans won't re-pitch it).
 
+Add `--auto` to take every recommended answer without being asked — the spec then carries
+an **Assumed decisions** section listing each one, so review means scanning assumptions
+instead of answering questions. Only a genuinely unrankable question still stops.
+
 Either way the interview runs in frontier rounds — every question numbered with a
 recommendation, must-answers separated from stated defaults — maintaining `CONTEXT.md` as
 terms resolve and offering an ADR only when a decision is hard to reverse, surprising,
@@ -109,7 +113,8 @@ Vertical slices, each declaring **blocked-by**, **target repository**, and **tie
 
 It validates the DAG (cycles reported with the path), tags genuinely parallel-safe tickets
 `isolated`, and shows you the table, the graph, and every config ticket's object list
-**before writing anything**. Output: `docs/plans/<plan>/plan.md` + `tickets/`.
+**before writing anything** — or, with `--auto`, shows them and writes without waiting for
+approval (validation never skipped; the plan notes the auto-approval). Output: `docs/plans/<plan>/plan.md` + `tickets/`.
 
 ## 5 — `/drupal-run <plan>` (walk away)
 

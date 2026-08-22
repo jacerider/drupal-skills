@@ -1,0 +1,137 @@
+/**
+ * Print the tree as text, for a workspace path given on the command line.
+ *
+ * A development tool, not part of the extension's runtime — it imports only the model and the
+ * scanner, never `vscode`, so the derived states can be checked against real plans without
+ * launching an extension host:
+ *
+ *     node out/preview.js ~/Sites/augustAsh/wps
+ */
+import * as path from 'path';
+import {
+  danglingBlockers,
+  frontier,
+  isRunnable,
+  isTicketable,
+  planProgress,
+  planState,
+  ticketState,
+  tierBadge,
+  unmetBlockers,
+} from './model';
+import { scanWorkspace } from './scan';
+
+async function main(): Promise<void> {
+  const root = path.resolve(process.argv[2] ?? process.cwd());
+  const workspace = await scanWorkspace(root);
+
+  console.log(root);
+  if (workspace.plans.length === 0 && workspace.backlogs.length === 0) {
+    console.log('  (no plans or backlogs)');
+    return;
+  }
+
+  if (workspace.plans.length > 0) {
+    console.log('\nPLANS');
+    for (const plan of workspace.plans) {
+      const state = planState(plan);
+      const progress = planProgress(plan);
+      const next = frontier(plan);
+      const actions = [
+        isRunnable(plan) ? '/drupal-run' : undefined,
+        isTicketable(plan) ? '/drupal-tickets' : undefined,
+      ].filter(Boolean);
+
+      const summary =
+        plan.tickets.length === 0
+          ? 'spec only — no tickets'
+          : `${progress.complete}/${progress.total}` +
+            (next.length > 0 && state !== 'complete'
+              ? ` · next: ${next.map((t) => pad(t.number)).join(', ')}`
+              : '');
+      console.log(
+        `  ${glyph(state)} ${plan.name}  [${state}] ${summary}` +
+          (actions.length > 0 ? `  → ${actions.join(', ')}` : ''),
+      );
+
+      for (const ticket of plan.tickets) {
+        const tState = ticketState(ticket, plan);
+        const bits: string[] = [];
+        if (tState === 'blocked') {
+          bits.push(`blocked by ${unmetBlockers(ticket, plan).map((b) => pad(b.number)).join(', ')}`);
+        } else if (tState === 'frontier') {
+          bits.push('READY');
+        }
+        const tier = tierBadge(ticket.tier);
+        if (tier) bits.push(tier);
+        if (ticket.criteria.length > 0) {
+          bits.push(`${ticket.criteria.filter((c) => c.checked).length}/${ticket.criteria.length}`);
+        }
+        if (ticket.statusSource === 'table') bits.push('status from table');
+        if (ticket.isolated) bits.push('isolated');
+        console.log(`      ${glyph(tState)} ${pad(ticket.number)}  ${elide(ticket.title, 58)}  ${bits.join(' · ')}`);
+      }
+
+      const dangling = danglingBlockers(plan);
+      if (dangling.length > 0) {
+        console.log(`      ! blockers with no ticket: ${dangling.map(pad).join(', ')}`);
+      }
+      for (const problem of plan.problems) console.log(`      ! ${problem}`);
+    }
+  }
+
+  if (workspace.backlogs.length > 0) {
+    console.log('\nBACKLOG');
+    for (const backlog of workspace.backlogs) {
+      const open = backlog.candidates.filter((c) => c.status?.kind === 'open').length;
+      console.log(`  ${backlog.module}  ${open} open · ${backlog.candidates.length} total`);
+      for (const candidate of backlog.candidates) {
+        const kind = candidate.status?.kind ?? 'unknown';
+        const action =
+          kind === 'open'
+            ? `  → /drupal-spec ${backlog.module} ${candidate.ordinal}`
+            : candidate.planLink
+              ? `  → ${candidate.planLink}`
+              : '';
+        console.log(
+          `      #${candidate.ordinal}  ${elide(candidate.title, 56)}  [${kind}] ${candidate.strength ?? ''}${action}`,
+        );
+      }
+    }
+  }
+}
+
+function glyph(state: string): string {
+  switch (state) {
+    case 'complete':
+      return '✓';
+    case 'in-progress':
+      return '⟳';
+    case 'failed':
+      return '✗';
+    case 'frontier':
+      return '▶';
+    case 'blocked':
+      return '·';
+    case 'ready':
+      return '○';
+    case 'unticketed':
+      return '◇';
+    default:
+      return '?';
+  }
+}
+
+function elide(value: string, budget: number): string {
+  const clean = value.replace(/\s+/g, ' ').trim();
+  return clean.length <= budget ? clean : `${clean.slice(0, budget - 1)}…`;
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

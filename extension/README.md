@@ -1,0 +1,127 @@
+# Drupal Agent Pipeline — VSCode sidebar
+
+A read-only sidebar over the files the `/drupal-*` skills write: plans, tickets, and the
+improvement backlog, in one tree, updating live while a run walks the DAG.
+
+It exists because two of the most useful facts about a plan are **not written down anywhere**.
+`/drupal-run` recomputes them on every loop of its frontier walk and then discards them:
+
+- **the frontier** — a `pending` ticket whose every blocker is `complete`, i.e. what starts next
+- **blocked vs. merely pending** — the difference between "waiting on 06" and "ready to go"
+
+Both are derived here, from the same rule the run uses.
+
+## What it shows
+
+```
+PLANS
+  ⟳ neo-build-exit-codes         2/6 · next: 04, 05
+      ✓ 01  Baseline: commit the site's current build outputs      lint
+      ✓ 02  Fatal steps end the prod build non-zero                lint
+      ⟳ 03  The dev path: a signal exit is not a failure           lint · 0/3
+      ▶ 04  The compiled-versions stamp only on success            ready · lint
+      ▶ 05  The browser-test guard refuses an unreadable status    ready · lint
+      · 06  Docs: README, both skill copies, release note          blocked by 03, 04, 05
+      ⚠ 1 inconsistency
+  ◇ neo-build-hidden-state       spec only — no tickets
+BACKLOG
+  neo_build                      2 open · 8 total
+      #7  Scope is a plugin type that nothing consults    open · Worth exploring
+```
+
+Ticket rows expand to their acceptance criteria, which the run checks off in place — so a
+`unit` ticket's progress is visible without opening anything.
+
+## Actions
+
+Right-click a row. Every action opens a **new Claude Code session with the prompt already in
+the input box** — it is never sent. `/drupal-run` takes a DDEV snapshot, branches every target
+repository and commits, so a misclick must not be able to start one.
+
+| Row | Action | Prompt |
+|---|---|---|
+| plan, `ready` / `in_progress` / halted | Run this plan | `/drupal-run <plan>` |
+| plan with a spec and no tickets | Break into tickets | `/drupal-tickets <plan>` |
+| ticket, `failed` | Diagnose failure | a read-only diagnosis prompt naming the ticket file |
+| candidate, `open` | Spec this candidate | `/drupal-spec <module> <n>` |
+| candidate, `planned → …` | Go to plan | reveals that plan in the tree |
+| backlog module | Rescan module | `/drupal-improve <module>` |
+
+There is deliberately **no "run a single ticket"**. `/drupal-run` owns the frontier walk, the
+gates and the commit fan-out; a per-ticket launch would route around all three.
+
+## What it will not do
+
+**It never writes.** The run owns the ledger — `Status:` lines and checked criteria are how an
+interrupted run resumes rather than restarts, and a second writer would mean it resumes from a
+lie. Nothing here modifies a plan, ticket, backlog or `.phase-fingerprint` file.
+
+It also never consults git. `docs/plans/` and `docs/improvements/` are deliberately left
+uncommitted in site repos, so untracked is the normal case.
+
+## Reading a schemaless format
+
+Nothing the pipeline writes has frontmatter. Metadata is a run of `**Key:** value` lines under
+a heading, and the format has drifted in four ways the parser has to absorb:
+
+| Hazard | Where it shows up |
+|---|---|
+| Plans say `in_progress`, tickets say `in-progress` | every generated plan |
+| `Tier` column here, `Verification` column in this repo's own plan | `docs/plans/drupal-pipeline/plan.md` |
+| Tickets in this repo declare **no** `**Status:**` at all | their status is only in the plan table |
+| Backlog `Status:` carries a free-text tail, wrapped over lines | `planned → docs/plans/… (spec 2026-08-22; …)` |
+| Backlog candidates have no ID — `#3` is the third `###` heading | inserting one renumbers references |
+
+So: table cells are read **by header name**, never by index; status tokens normalize for
+comparison but keep their raw string for display; an unrecognized status renders as itself
+rather than being coerced; and metadata is only ever read from the contiguous block under a
+heading, because prose further down uses the same bold styling for emphasis.
+
+Where a ticket file and the plan table disagree, **the file wins** — the run writes the ticket
+first and does not always reach the table — and the disagreement is shown as an inconsistency
+rather than hidden.
+
+## Installing it
+
+```bash
+cd extension
+npm install
+npm run install-local     # compile → package → install into VSCode
+```
+
+Then **reload the window** (`Cmd+Shift+P` → *Developer: Reload Window*). A "Drupal Pipeline"
+icon appears in the activity bar of any workspace containing `docs/plans/` or
+`docs/improvements/`, and nowhere else.
+
+This installs a **snapshot** — editing the source does not change what VSCode runs. Re-run
+`npm run install-local` and reload after a change. To remove it:
+
+```bash
+code --uninstall-extension jacerider.drupal-agent-pipeline
+```
+
+## Working on it
+
+```bash
+npm test            # compiles, then runs the parser and activation tests
+npm run compile
+```
+
+Press **F5** for an extension host that runs the working tree instead of the installed
+snapshot — that is the loop to use while changing the code, since it needs no re-install. Two
+configurations are set up: this repo, and the wps site. If the extension is also installed,
+the development host takes precedence in that window.
+
+The parsers are tested against **real plans copied into `test-fixtures/`**, not hand-written
+ones — both table shapes, both status separators, a completed plan, one in flight, and a spec
+with no tickets yet. `test-fixtures/synthetic/` covers what no real plan carries yet: a
+`failed` ticket, a file that disagrees with the table, a blocker naming a ticket that does not
+exist, and a status outside the vocabulary.
+
+To check the derived states against a real site without launching an extension host:
+
+```bash
+node out/preview.js ~/Sites/augustAsh/wps
+```
+
+It prints the same tree as text, using the same model functions.

@@ -3,3 +3,9 @@
 # Clone commands are in AGENT.md.
 /reference/
 tests/.tmp/
+
+# Extension build output and dependencies. `test-fixtures/` is committed on purpose —
+# the parser is tested against real plans, not hand-written ones.
+extension/node_modules/
+extension/out/
+extension/*.vsix

@@ -1,0 +1,225 @@
+{
+  "name": "drupal-agent-pipeline",
+  "displayName": "Drupal Agent Pipeline",
+  "description": "Live sidebar for the /drupal-* pipeline: plans, tickets, backlog candidates and the derived frontier.",
+  "version": "0.1.0",
+  "publisher": "jacerider",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "workspaceContains:docs/plans/**",
+    "workspaceContains:docs/improvements/*.md"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "drupal-pipeline",
+          "title": "Drupal Pipeline",
+          "icon": "resources/pipeline.svg"
+        }
+      ]
+    },
+    "views": {
+      "drupal-pipeline": [
+        {
+          "id": "drupalPipeline.tree",
+          "name": "Plans & Backlog"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "drupalPipeline.tree",
+        "contents": "No plans or improvement backlogs found in this workspace.\n\nScan a module for improvement candidates:\n[Scan a module](command:drupalPipeline.improve)\n\nOr take a request straight into a spec:\n[Write a spec](command:drupalPipeline.spec)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "drupalPipeline.refresh",
+        "title": "Refresh",
+        "category": "Drupal Pipeline",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "drupalPipeline.runPlan",
+        "title": "Run this plan",
+        "category": "Drupal Pipeline",
+        "icon": "$(play)"
+      },
+      {
+        "command": "drupalPipeline.ticketPlan",
+        "title": "Break into tickets",
+        "category": "Drupal Pipeline",
+        "icon": "$(list-ordered)"
+      },
+      {
+        "command": "drupalPipeline.diagnoseTicket",
+        "title": "Diagnose failure",
+        "category": "Drupal Pipeline",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "drupalPipeline.specCandidate",
+        "title": "Spec this candidate",
+        "category": "Drupal Pipeline",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "drupalPipeline.gotoPlan",
+        "title": "Go to plan",
+        "category": "Drupal Pipeline",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "drupalPipeline.improve",
+        "title": "Rescan module",
+        "category": "Drupal Pipeline",
+        "icon": "$(search)"
+      },
+      {
+        "command": "drupalPipeline.spec",
+        "title": "Write a spec",
+        "category": "Drupal Pipeline"
+      },
+      {
+        "command": "drupalPipeline.revealInProgress",
+        "title": "Reveal the running plan",
+        "category": "Drupal Pipeline"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "drupalPipeline.refresh",
+          "when": "view == drupalPipeline.tree",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "drupalPipeline.runPlan",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^plan\\b.*\\brunnable\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "drupalPipeline.runPlan",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^plan\\b.*\\brunnable\\b/",
+          "group": "1_launch"
+        },
+        {
+          "command": "drupalPipeline.ticketPlan",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^plan\\b.*\\bticketable\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "drupalPipeline.ticketPlan",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^plan\\b.*\\bticketable\\b/",
+          "group": "1_launch"
+        },
+        {
+          "command": "drupalPipeline.diagnoseTicket",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^ticket\\b.*\\bfailed\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "drupalPipeline.diagnoseTicket",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^ticket\\b.*\\bfailed\\b/",
+          "group": "1_launch"
+        },
+        {
+          "command": "drupalPipeline.specCandidate",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^candidate\\b.*\\bopen\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "drupalPipeline.specCandidate",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^candidate\\b.*\\bopen\\b/",
+          "group": "1_launch"
+        },
+        {
+          "command": "drupalPipeline.gotoPlan",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^candidate\\b.*\\bplanned\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "drupalPipeline.gotoPlan",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^candidate\\b.*\\bplanned\\b/",
+          "group": "1_launch"
+        },
+        {
+          "command": "drupalPipeline.improve",
+          "when": "view == drupalPipeline.tree && viewItem == backlogModule",
+          "group": "inline"
+        },
+        {
+          "command": "drupalPipeline.improve",
+          "when": "view == drupalPipeline.tree && viewItem == backlogModule",
+          "group": "1_launch"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "drupalPipeline.runPlan",
+          "when": "false"
+        },
+        {
+          "command": "drupalPipeline.ticketPlan",
+          "when": "false"
+        },
+        {
+          "command": "drupalPipeline.diagnoseTicket",
+          "when": "false"
+        },
+        {
+          "command": "drupalPipeline.specCandidate",
+          "when": "false"
+        },
+        {
+          "command": "drupalPipeline.gotoPlan",
+          "when": "false"
+        },
+        {
+          "command": "drupalPipeline.improve",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Drupal Agent Pipeline",
+      "properties": {
+        "drupalPipeline.showCompletedPlans": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show plans whose every ticket is complete."
+        },
+        "drupalPipeline.showRejectedCandidates": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show backlog candidates marked rejected."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/*.test.js",
+    "package": "vsce package --no-dependencies --allow-missing-repository",
+    "install-local": "npm run package && code --install-extension drupal-agent-pipeline-$npm_package_version.vsix --force",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.9.2",
+    "typescript": "^5.4.0"
+  }
+}

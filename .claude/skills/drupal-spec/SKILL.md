@@ -1,6 +1,7 @@
 ---
 name: drupal-spec
 description: "Interview a feature request into a spec at docs/plans/<plan>/spec.md, maintaining the site glossary as terms resolve and offering ADRs sparingly. Use when a Drupal feature needs specifying before tickets, or when a triage brief marked ready-for-agent needs turning into a plan."
+argument-hint: "[request | module candidate] [--auto]"
 disable-model-invocation: true
 ---
 
@@ -17,6 +18,25 @@ depend on something that can be uninstalled underneath it.
 Read `$SITE/.claude/drupal.md` first. It names the gates, tiers and repositories this spec's
 tickets will eventually declare, and a spec that proposes work the site cannot verify is wrong
 before it starts.
+
+## Auto mode: `--auto`
+
+`--auto` anywhere in the arguments means: **take every recommended answer without
+asking.** The interview still happens — the frontier is still walked, rounds still resolve
+in dependency order, the glossary and ADR discipline still apply — but each must-answer
+question resolves to its own recommendation instead of stopping, and the spec gains an
+**`## Assumed decisions`** section (after Implementation Decisions) listing every one:
+the question, the answer taken, the one-line reason. Review shifts from answering up
+front to scanning assumptions afterwards — nothing is decided invisibly.
+
+Two things auto mode never does:
+
+- **Answer an unrankable question.** A recommendation exists because the options can be
+  ranked; where they genuinely cannot — two readings of scope that produce materially
+  different work, a naming collision only the user can resolve — stop and ask that one
+  question, even in auto mode. Auto accepts recommendations; it does not invent them.
+- **Pick the work item.** Bare `/drupal-spec --auto` still presents the backlog picker —
+  choosing what to spend a plan on is not a design question.
 
 ## Nothing given
 
@@ -134,8 +154,10 @@ later round.
 
 Each round splits into two lists:
 
-**Must answer** — decisions that force a rewrite if assumed wrong. **Ask these through the
-AskUserQuestion tool**, so answering is a selection rather than an essay: up to four
+**Must answer** — decisions that force a rewrite if assumed wrong. In auto mode these
+resolve to their own recommendations and land in `## Assumed decisions` (see Auto mode).
+Otherwise **ask them through the AskUserQuestion tool**, so answering is a selection
+rather than an essay: up to four
 questions per call, and a larger frontier is consecutive calls within the same round. Each
 question's options are the genuine alternatives — the recommended one first, labelled
 "(Recommended)", its one-line reason in the option description — with multi-select when

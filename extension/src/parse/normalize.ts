@@ -1,0 +1,119 @@
+/**
+ * Status vocabularies, and the tolerances a schemaless format demands.
+ *
+ * Three item types use three vocabularies, and they do not agree on a separator: a plan says
+ * `in_progress`, a ticket says `in-progress`. Everything here normalizes for comparison while
+ * keeping the raw string for display, and passes unrecognized values through untouched — a
+ * status the pipeline grows tomorrow must render as itself rather than be coerced or dropped.
+ */
+
+export type StatusKind =
+  | 'pending'
+  | 'in-progress'
+  | 'complete'
+  | 'failed'
+  | 'ready'
+  | 'open'
+  | 'planned'
+  | 'rejected'
+  | 'unknown';
+
+const KNOWN: ReadonlySet<string> = new Set([
+  'pending',
+  'in-progress',
+  'complete',
+  'failed',
+  'ready',
+  'open',
+  'planned',
+  'rejected',
+]);
+
+export interface Status {
+  /** Comparable form: lowercased, `_` folded to `-`. `unknown` when unrecognized. */
+  kind: StatusKind;
+  /** Exactly what the file said, for display. */
+  raw: string;
+  /** Free text after the status token — the backlog's `planned → …` / `rejected — …` tails. */
+  detail?: string;
+}
+
+/**
+ * Parse a `**Status:**` value.
+ *
+ * Backlog values carry a free-text tail after an arrow or dash, sometimes wrapped over several
+ * lines. The leading token is the status; everything after it is detail worth keeping but not
+ * worth interpreting.
+ */
+export function parseStatus(value: string | undefined): Status | undefined {
+  const raw = value?.trim();
+  if (!raw) return undefined;
+
+  const match = /^([A-Za-z][\w-]*)\s*(?:[—–\-→>:]+\s*(.*))?$/s.exec(raw);
+  if (!match) return { kind: 'unknown', raw };
+
+  const token = match[1].toLowerCase().replace(/_/g, '-');
+  const detail = match[2]?.trim() || undefined;
+  return {
+    kind: KNOWN.has(token) ? (token as StatusKind) : 'unknown',
+    raw: detail ? match[1] : raw,
+    detail,
+  };
+}
+
+/** Fold a status token for comparison without building a full Status. */
+export function statusKind(value: string | undefined): StatusKind {
+  return parseStatus(value)?.kind ?? 'unknown';
+}
+
+/**
+ * Parse a `**Blocked by:**` value into ticket numbers.
+ *
+ * Values name each blocker as `NN (title)`, and titles contain commas, colons and digits of
+ * their own — `03 (The dev path: a signal exit is not a failure, a failed dev server is), 04
+ * (…)`. Splitting on commas mis-parses those, so parenthesised titles are removed first and
+ * the numbers read from what is left. `None — can start immediately.` and the table's `—`
+ * both yield no numbers, which is the correct answer for both.
+ */
+export function parseBlockedBy(value: string | undefined): number[] {
+  if (!value) return [];
+  const trimmed = value.trim();
+  if (trimmed === '' || /^(none|—|–|-|n\/a)\b/i.test(trimmed)) return [];
+
+  let stripped = trimmed;
+  let previous: string;
+  do {
+    previous = stripped;
+    stripped = stripped.replace(/\([^()]*\)/g, ' ');
+  } while (stripped !== previous);
+
+  const numbers = stripped.match(/\d+/g);
+  if (!numbers) return [];
+  return [...new Set(numbers.map((n) => parseInt(n, 10)))].sort((a, b) => a - b);
+}
+
+/** Split a `**Target:**` value into repository names. */
+export function parseTargets(value: string | undefined): string[] {
+  if (!value) return [];
+  return value
+    .split(/,(?![^(]*\))/)
+    .map((t) => t.replace(/`/g, '').trim())
+    .filter((t) => t !== '' && t !== '—' && t !== '-');
+}
+
+/** `**Isolated:** yes` — the only tag `/drupal-run` may fan out in parallel. */
+export function parseIsolated(value: string | undefined): boolean {
+  return /^(yes|true)\b/i.test(value?.trim() ?? '');
+}
+
+/** Pull `<name>` out of a `docs/plans/<name>/` reference, for backlog `planned → …` links. */
+export function parsePlanLink(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  return /docs\/plans\/([A-Za-z0-9._-]+)/.exec(value)?.[1];
+}
+
+/** `01-site-contract.md` / `# 01 — Title` → 1. */
+export function parseTicketNumber(value: string): number | undefined {
+  const match = /^\s*#*\s*(\d+)/.exec(value);
+  return match ? parseInt(match[1], 10) : undefined;
+}

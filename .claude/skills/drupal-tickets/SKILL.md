@@ -1,7 +1,7 @@
 ---
 name: drupal-tickets
 description: "Break a spec into tiered tickets with blocking edges and target repositories, validate the DAG, and write docs/plans/<plan>/. Use when a spec at docs/plans/<plan>/spec.md is ready to become executable tickets."
-argument-hint: "[plan-name]"
+argument-hint: "[plan-name] [--auto]"
 disable-model-invocation: true
 ---
 

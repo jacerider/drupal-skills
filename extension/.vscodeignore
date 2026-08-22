@@ -1,0 +1,17 @@
+# Source and build config — only the runtime half of `out/` ships.
+src/**
+tsconfig.json
+.vscode/**
+node_modules/**
+
+# Tests and the preview CLI are development tools; they never run in the editor.
+out/test/**
+out/preview.js
+
+# The parsers are tested against real plans copied in from this repo and the wps site.
+# They are the test suite's inputs, not runtime data.
+test-fixtures/**
+
+**/*.map
+**/*.ts
+.gitignore

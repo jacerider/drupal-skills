@@ -15,8 +15,17 @@ docs/plans/<plan>/       plans, in the format the pipeline itself emits
   ├── spec.md            the spec
   └── tickets/NN-*.md    one file per ticket
 reference/               read-only checkouts of the two source repos (gitignored)
+extension/               VSCode sidebar over the format below — see extension/README.md
 bin/sync.sh              promotion: copy skills to ~/.claude/skills (ticket 14)
 ```
+
+**The extension parses the format this repo defines**, so a change to either belongs in the
+same commit as the change to the other. It is read-only and never writes a plan, ticket or
+backlog file — the run owns that ledger. Its parsers are tested against real plans copied into
+`extension/test-fixtures/`; `node extension/out/preview.js <site>` prints the derived tree as
+text without launching an extension host, which is the fastest way to see whether a format
+change still parses. Promotion (ticket 14) copies only `.claude/skills/drupal-*` and does not
+touch this directory.
 
 ## Adapt — do not rewrite
 
