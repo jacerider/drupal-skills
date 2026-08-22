@@ -1,0 +1,36 @@
+# 07 — /drupal-run pre-flight
+
+**Blocked by:** 01 (site contract format), 03 (/drupal-setup)
+**Target:** aro (this repo)
+**Verification:** Run against a real plan on a live site; confirm the snapshot exists, every branch exists, and the recorded state is sufficient to roll back by hand.
+**Prior art:** `reference/hcf/skills/plan-orchestrate/SKILL.md` — the Prerequisites section and Step 2. Its three-state fingerprint table (present-and-parseable / missing / present-but-unparseable, each handled differently) is well reasoned and worth porting exactly; the mistake it warns against — silently recapturing rather than halting — is one we would otherwise make.
+
+The snapshot and multi-repo branch fan-out are ours. HCF creates a single feature branch and has no database safety net at all.
+
+## What to build
+
+Everything that must be true before ticket one runs, and the record that makes an overnight
+run recoverable.
+
+A DDEV snapshot restores the **database only**. It does not restore exported config, built
+assets, or the git state of the package checkouts. Pre-flight therefore covers all four legs:
+take a named snapshot, and create the same feature branch in the site repo and in every
+package repository the plan declares it will touch.
+
+Both the snapshot name and the full repository-and-branch list are written into the plan
+file. Rollback has to be scriptable from that record alone — not reconstructed from memory in
+the morning.
+
+It also refuses to start on a tree that is not clean, because a run that begins with
+uncommitted changes cannot tell its own work from yours.
+
+## Acceptance criteria
+
+- [ ] Takes a named DDEV snapshot and records the name in the plan file.
+- [ ] Creates the feature branch in every target repository named by the plan's tickets.
+- [ ] Records the full repo-and-branch list in the plan file.
+- [ ] Refuses to start if any target repository has uncommitted changes, and names them.
+- [ ] Refuses to start if Neo DEV mode is active, and says how to exit it.
+- [ ] Verifies every gate the plan's tiers require is actually available on this site.
+- [ ] Runs the `pre-run` phase after all of the above succeed.
+- [ ] Emits a rollback command the user could paste in themselves.

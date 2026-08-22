@@ -1,0 +1,4 @@
+# Reference checkouts of the two source repos. Not vendored dependencies —
+# read-only prior art, refreshed with `git -C reference/<name> pull`.
+# Clone commands are in AGENT.md.
+/reference/

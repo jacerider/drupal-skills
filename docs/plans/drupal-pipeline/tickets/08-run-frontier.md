@@ -1,0 +1,38 @@
+# 08 — /drupal-run frontier walk
+
+**Blocked by:** 05 (/drupal-tickets), 06 (verification tier gates), 07 (run pre-flight)
+**Target:** aro (this repo)
+**Verification:** Execute a real multi-ticket plan on a live site, including one ticket deliberately made to fail, and confirm the halt behaves as specified.
+**Prior art:** `reference/hcf/skills/plan-orchestrate/SKILL.md` Steps 3–8 — ready-task computation, termination conditions, deadlock detection, retry accounting, and the "Handling Edge Cases" section on resumption and partial completion. Port the loop; it is the most developed part of either repo.
+
+**Two deliberate divergences,** both recorded in the spec: HCF spawns one worker per independent task in a batch — we run serially unless a ticket is tagged isolated. And HCF retries three times then marks a task blocked and continues — we retry once and halt, because its model is only safe when independent parallel tracks exist.
+
+## What to build
+
+The executor loop. Find every ticket whose blockers are all complete, run it, verify it at its
+declared tier, mark it, repeat.
+
+Serial by default — one ticket at a time — because a shared database and a shared config
+export mean concurrent workers corrupt each other. A ticket runs in parallel only if the
+planner tagged it isolated: writes no config, runs no database-touching drush command, shares
+no file with a sibling.
+
+On a failed gate: one retry, with the failure output in context so the retry is informed
+rather than hopeful. If it fails again, **halt the entire run**. Serial execution means every
+subsequent ticket would build on damaged state, and unlike HCF there is no independent
+parallel track still making progress. Halting early with a good report beats finishing with a
+poisoned database.
+
+Progress lives in the ticket files themselves — checked acceptance criteria are the ledger —
+so an interrupted run resumes rather than restarts.
+
+## Acceptance criteria
+
+- [ ] Computes the ready frontier from blocking edges and executes serially.
+- [ ] Runs isolated-tagged tickets in parallel, and nothing else.
+- [ ] Runs `pre-ticket` before each ticket and `verify` gates after.
+- [ ] Retries a failed ticket exactly once, with the failure output supplied.
+- [ ] Halts the whole run on second failure — does not continue to unblocked tickets.
+- [ ] Marks acceptance criteria in the ticket file as they pass.
+- [ ] Resumes correctly from a partially-complete plan without redoing finished tickets.
+- [ ] Detects a dependency deadlock and reports which tickets can never become ready.
