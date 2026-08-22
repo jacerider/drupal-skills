@@ -28,6 +28,16 @@ caused the bug the script exists to end. Every phase call below means:
 …handled exactly per PHASES.md. Gate selection at `verify` is by tier, per
 [TIERS.md](TIERS.md).
 
+## Asking the user
+
+**Every question this skill puts to the user goes through the AskUserQuestion tool** — at
+the moment it arises, mid-step included, not restated as prose. Options are the genuine
+alternatives, the recommended one first and labelled "(Recommended)" with its one-line
+reason; an open-ended question still goes through the tool, whose built-in free-text path
+carries the user's own words. If a question is worth stopping for, it is worth making
+answerable in one click — a prose paragraph the user must answer by essay is the failure
+this rule ends.
+
 ## Prerequisites
 
 - `$SITE/.claude/drupal.md` exists — else stop: run `/drupal-setup` first.

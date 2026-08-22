@@ -15,6 +15,16 @@ axes lets one failure hide the other.
 Usable on any branch, not only pipeline-generated ones. Ported shape: mattpocock's
 code-review; the Drupal content of the Standards axis is what this adds.
 
+## Asking the user
+
+**Every question this skill puts to the user goes through the AskUserQuestion tool** — at
+the moment it arises, mid-step included, not restated as prose. Options are the genuine
+alternatives, the recommended one first and labelled "(Recommended)" with its one-line
+reason; an open-ended question still goes through the tool, whose built-in free-text path
+carries the user's own words. If a question is worth stopping for, it is worth making
+answerable in one click — a prose paragraph the user must answer by essay is the failure
+this rule ends.
+
 ## Step 1: Pin the target, across every repository
 
 The review target is whatever was given: a branch, commit, tag, merge-base expression, or a

@@ -19,6 +19,16 @@ Read `$SITE/.claude/drupal.md` first. It names the gates, tiers and repositories
 tickets will eventually declare, and a spec that proposes work the site cannot verify is wrong
 before it starts.
 
+## Asking the user
+
+**Every question this skill puts to the user goes through the AskUserQuestion tool** — at
+the moment it arises, mid-step included, not restated as prose. Options are the genuine
+alternatives, the recommended one first and labelled "(Recommended)" with its one-line
+reason; an open-ended question still goes through the tool, whose built-in free-text path
+carries the user's own words. If a question is worth stopping for, it is worth making
+answerable in one click — a prose paragraph the user must answer by essay is the failure
+this rule ends.
+
 ## Auto mode: `--auto`
 
 `--auto` anywhere in the arguments means: **take every recommended answer without

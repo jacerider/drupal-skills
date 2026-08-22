@@ -25,6 +25,16 @@ Read `$SITE/.claude/drupal.md` first — the Repositories table locates the modu
 whether a resulting plan could even commit to it, and the Gates rows say which sweeps this
 site can run.
 
+## Asking the user
+
+**Every question this skill puts to the user goes through the AskUserQuestion tool** — at
+the moment it arises, mid-step included, not restated as prose. Options are the genuine
+alternatives, the recommended one first and labelled "(Recommended)" with its one-line
+reason; an open-ended question still goes through the tool, whose built-in free-text path
+carries the user's own words. If a question is worth stopping for, it is worth making
+answerable in one click — a prose paragraph the user must answer by essay is the failure
+this rule ends.
+
 ## Entry modes
 
 - **`/drupal-improve {module}`** — the full scan: Steps 1–3b, then the pick.
