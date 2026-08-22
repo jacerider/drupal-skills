@@ -1,0 +1,172 @@
+---
+name: drupal-tickets
+description: "Break a spec into tiered tickets with blocking edges and target repositories, validate the DAG, and write docs/plans/<plan>/. Use when a spec at docs/plans/<plan>/spec.md is ready to become executable tickets."
+disable-model-invocation: true
+---
+
+# /drupal-tickets
+
+Turn a spec into tickets `/drupal-run` can execute unattended. Each ticket is a vertical
+slice declaring the three things the executor needs and cannot infer: what **blocks** it,
+which **repository** it targets, and its verification **tier**.
+
+Vendored from mattpocock's to-tickets (slicing, blocking edges, expand–contract) and HCF's
+plan-create phases 4–5 (sizing, dependency rules, cycle validation, the graph shown before
+approval). The tier and target-repo fields are ours; neither source has them.
+
+Read first: the spec at `docs/plans/<plan>/spec.md`, and `$SITE/.claude/drupal.md` — the
+contract's **Repositories** table is the closed set of legal targets and its **Default
+tiers** table is where tier proposals come from.
+
+## Step 1: Draft vertical slices
+
+Each ticket cuts a **narrow but complete path through every layer** — demoable on its own,
+sized to one fresh context window. Not a horizontal layer that proves nothing until the next
+one lands. For Drupal that means a slice is "the field exists, the form saves it, the view
+shows it", never "all the fields" then "all the displays".
+
+- Prefactoring first: if the spec needs an existing structure reshaped before the feature
+  lands cleanly, that is ticket one, and everything else blocks on it.
+- 3–7 acceptance criteria per ticket. More: split it. Fewer: merge it into its neighbour,
+  unless it is genuinely one atomic thing.
+- **Sizing is context, not effort.** A mechanically large but repetitive change is one
+  ticket; a small change requiring the whole spec in mind sits alone.
+
+**Wide refactors are the exception to vertical slicing.** One mechanical change whose blast
+radius fans across the codebase cannot land green as a slice. Sequence it
+**expand → migrate → contract**: add the new form beside the old (nothing breaks), migrate
+call sites in batches sized by blast radius — each batch its own ticket blocked by the
+expand — then delete the old form in a ticket blocked by every batch. The site stays working
+between every pair of tickets.
+
+## Step 2: Declare the three fields — and the fourth
+
+Per ticket:
+
+**Blocked by** — the tickets that must complete first. Declare every real edge and no
+speculative ones; an unnecessary edge serialises work for nothing, a missing one lets a
+ticket run against state that does not exist yet.
+
+**Target** — the repositories it commits to, each a row from the contract's Repositories
+table with `May commit: yes`. A ticket naming an ineligible or unlisted repository is
+invalid **now**, at planning time — pre-flight would only reject it later and waste the run.
+Work that belongs in a `jacerider/*` package the site has no eligible checkout of goes back
+to the spec, not into a site-repo workaround.
+
+**Tier** — proposed from the contract's Default tiers table, from what the ticket touches:
+
+- PHP behind a real seam (service, plugin, event subscriber, form class) → `unit`, and its
+  acceptance criteria are written **as test names** — `it denies access without the
+  permission` — because those become the tests.
+- Work that lands in exported config → `config`, and the ticket **must** carry an
+  `## Expected config objects` section enumerating every object it expects to change, by
+  full name (`views.view.events`, `node.type.program`, `core.entity_view_display.node.program.default`).
+  The list is not optional and "various view config" is not a list — the scope gate diffs the
+  export against exactly these names, and an unenumerable list means the ticket is too big or
+  the spec's Testing Decisions section was incomplete. Both a build and config? Name
+  `neo_build.info.yml` too, so the scope check never has to reason about the exception.
+- Theme, Twig, Neo component, SCSS work → `visual`.
+- Everything else → `lint`.
+
+A ticket may take a higher tier than its default, never a tier the contract marks
+unavailable.
+
+**Isolated** — the fourth field, and the only optional one. Tag a ticket `isolated: yes`
+only when **all three** hold: writes no config, runs no database-touching drush command,
+shares no file with any ticket it could run beside. Isolated tickets may run in parallel;
+everything else runs serially, because the tickets share one database and one config export.
+When in doubt, do not tag — the cost of a wrong omission is a slower run, the cost of a
+wrong tag is a corrupted one.
+
+## Step 3: Validate the graph
+
+Before showing anything:
+
+1. **Acyclic.** Check mechanically, not by eyeball:
+
+   ```bash
+   python3 -c "
+   import sys
+   edges = {NN: [blockers], ...}   # from the draft
+   seen, done = set(), set()
+   def walk(n, path):
+       if n in done: return
+       if n in path: sys.exit('CYCLE: ' + ' -> '.join(map(str, path[path.index(n):] + [n])))
+       for b in edges.get(n, []): walk(b, path + [n])
+       done.add(n)
+   for n in edges: walk(n, [])
+   print('acyclic')
+   "
+   ```
+
+   On a cycle, report the path that forms it and fix the draft — usually by splitting the
+   ticket that faces both ways.
+2. **Reachable.** Every ticket's blockers exist. A blocker naming a merged-away ticket is a
+   dangling edge.
+3. **A non-empty frontier.** At least one ticket has no blockers, or nothing can ever start.
+4. **Complete context.** Each ticket is executable by a fresh context holding only the
+   ticket, the spec, and the contract. If executing one would need the interview transcript,
+   the ticket is missing its context — write it in.
+
+## Step 4: Present for approval
+
+Nothing is written yet. Show:
+
+- The ticket table: number, title, blocked-by, target, tier, isolated.
+- The dependency graph, ASCII, and the frontier at start:
+
+  ```
+  01 ─┬─► 03 ─► 04
+  02 ─┘
+  Frontier at start: 01, 02
+  ```
+
+- Per `config` ticket, its expected-objects list — this is the part the user can sanity-check
+  in ten seconds and the run cannot recover from if wrong.
+
+Ask directly: is the granularity right, are the edges real, should anything merge or split,
+are the tiers what you'd have chosen? Iterate until approved.
+
+## Step 5: Write the plan
+
+Only after approval. `docs/plans/<plan>/`:
+
+- **`tickets/NN-slug.md`**, numbered from `01` in dependency order (blockers before blocked):
+
+  ```markdown
+  # {NN} — {Title}
+
+  **Blocked by:** {NN (title), … | None — can start immediately.}
+  **Target:** {repository, …}
+  **Tier:** {lint | unit | config | visual}
+  **Isolated:** yes            ← only when tagged; omit the line otherwise
+  **Status:** pending
+
+  ## What to build
+  {the end-to-end behaviour this slice makes work, in glossary vocabulary}
+
+  ## Expected config objects   ← config tier only, mandatory there
+  - {full.object.name}
+
+  ## Acceptance criteria
+  - [ ] {criterion — a test name, for unit tickets}
+  ```
+
+  No file paths or code snippets — they stale fast. Exception: a snippet that *encodes a
+  decision* (a schema, a settings shape) earns its place, trimmed to the decision.
+
+- **`plan.md`** — the container, in the format `docs/plans/drupal-pipeline/plan.md` itself
+  demonstrates: status `ready`, spec link, objective, an empty **Run record** (`Snapshot: —`,
+  `Branches: —`, `Rollback: —` — pre-flight fills it), the ticket table with a Status column
+  all `pending`, the dependency graph, and the frontier at start.
+
+The ticket files are the run's ledger: `/drupal-run` marks criteria and flips `Status:` in
+place, so an interrupted run resumes from the files alone.
+
+## Done when
+
+- Every ticket declares blocked-by, target and tier; every `config` ticket enumerates its
+  objects; isolated tags are justified three ways.
+- The graph passed all four validations, and the cycle check ran mechanically.
+- The user approved the exact table and graph that got written.
+- `plan.md` and `tickets/` exist, numbered in dependency order, every status `pending`.

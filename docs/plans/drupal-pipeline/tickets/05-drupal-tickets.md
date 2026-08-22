@@ -30,10 +30,16 @@ Before writing anything it presents the breakdown and the dependency graph for a
 
 ## Acceptance criteria
 
-- [ ] Every ticket declares blocked-by, target repo, and tier.
-- [ ] `config` tickets enumerate expected config objects; the list is not optional.
-- [ ] Validates the graph is acyclic and reports any cycle with the path that forms it.
-- [ ] Tickets whose work cannot collide are tagged isolated; everything else is not.
-- [ ] Presents the breakdown and graph for approval before writing files.
-- [ ] Writes numbered files to `docs/plans/<plan>/tickets/` in dependency order.
-- [ ] A wide refactor is sequenced expand–contract rather than forced into one slice.
+- [x] Every ticket declares blocked-by, target repo, and tier.
+- [x] `config` tickets enumerate expected config objects; the list is not optional.
+- [x] Validates the graph is acyclic and reports any cycle with the path that forms it.
+- [x] Tickets whose work cannot collide are tagged isolated; everything else is not.
+- [x] Presents the breakdown and graph for approval before writing files.
+- [x] Writes numbered files to `docs/plans/<plan>/tickets/` in dependency order.
+- [x] A wide refactor is sequenced expand–contract rather than forced into one slice.
+
+## Implementation notes
+
+- The real-spec run producing an executable DAG is ticket 10's trial; authoring criteria
+  checked here. The ticket file format extends the dogfood format with `Tier:`, `Status:`,
+  `Isolated:` and `## Expected config objects` — the fields the executor branches on.
