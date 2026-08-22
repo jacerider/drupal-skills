@@ -37,3 +37,12 @@ Tiers are cumulative: `unit`, `config` and `visual` all run `lint` first.
 - [x] `visual` captures a screenshot and states what it checked against.
 - [x] A gate whose tool is absent on this site is skipped with a stated reason, not failed.
 - [x] Every gate reports pass/fail machine-readably so the executor can branch on it.
+
+## Implementation notes
+
+- Live deliberate-failure verification is ticket 10's trial.
+- One criterion diverged during review: "a gate whose tool is absent is skipped with a stated
+  reason, not failed" now holds for **site-added verify steps and partial absences** (phpstan
+  within `lint`), not for the four tier gates. Tier availability is settled at pre-flight
+  against TIERS.md's mapping, so a tier gate finding its tool absent mid-run means pre-flight
+  was bypassed — that fails. Skipping there would land unverified work under a passing report.

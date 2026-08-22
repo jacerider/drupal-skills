@@ -38,7 +38,7 @@ not inside two parallel subagents.
 ## Step 2: Identify the spec source
 
 In order: a plan name → `docs/plans/{plan}/` (the spec **and** the tickets — checked
-acceptance criteria are claims this review audits); issue references in the commit messages;
+acceptance criteria are claims this review audits); tracker references in the commit messages;
 a path the user passed; a spec under `docs/plans/*/` matching the branch name. Nothing
 found → ask; if there genuinely is none, the Spec axis reports "no spec available" and only
 Standards runs.

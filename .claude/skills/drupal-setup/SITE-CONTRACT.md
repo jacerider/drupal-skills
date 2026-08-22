@@ -129,8 +129,10 @@ and what do I run*; the prose answers *what does running it actually mean here*.
 
 `Available` is the load-bearing column. **`no` is a valid, complete answer** — it is what
 makes a site with no phpstan representable. A gate marked `no` must say why and what a ticket
-that wanted it should do instead, because the executor's rule is "a gate whose tool is absent
-is skipped with a stated reason, not failed", and the stated reason comes from here.
+that wanted it should do instead, because three consumers quote this row verbatim: planning
+routes work away from the tier that needs it, pre-flight refuses a ticket that demands it
+anyway, and a site-added verify step whose tool is missing skips with this row as its stated
+reason.
 
 The five named gates are the ones the four tiers need. `browser` is not a tool so much as a
 capability — record how a page gets opened and whether a login is needed, because a run with

@@ -37,8 +37,8 @@ run_script "$PIPELINE" "$HOME_DIR" "$SITE" --expect="$fp" >/dev/null 2>&1
 assert_exit "editing a step's body is not drift" 0 $?
 
 # Changing an enrollment key is drift.
-sed -i '' 's/^order: 10$/order: 11/' "$PIPELINE/gates/alpha.md" 2>/dev/null || \
-  sed -i 's/^order: 10$/order: 11/' "$PIPELINE/gates/alpha.md"
+sed 's/^order: 10$/order: 11/' "$PIPELINE/gates/alpha.md" > "$PIPELINE/gates/alpha.md.tmp" \
+  && mv "$PIPELINE/gates/alpha.md.tmp" "$PIPELINE/gates/alpha.md"
 run_script "$PIPELINE" "$HOME_DIR" "$SITE" --expect="$fp" >/dev/null 2>&1
 assert_exit "changing an order is drift" 4 $?
 

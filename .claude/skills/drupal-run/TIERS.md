@@ -10,7 +10,8 @@ produces either a fake test or an ungated commit.
 
 ## The ladder
 
-**Cumulative.** `lint` is the floor under all of them.
+**Cumulative downward to `lint`, and no further** — every tier runs `lint` first; the
+tiers above it are alternatives to each other, not a stack.
 
 | Tier | Adds | Gate |
 |---|---|---|
@@ -54,21 +55,35 @@ GATE {name}: SKIP — {reason}
 - **SKIP** — the gate could not run, because the tool it needs is not available on this site.
   **Not a failure.** The reason is quoted from the site contract's `Available: no` row.
 
+### What each tier requires of the site
+
+Tier availability is settled **once, at pre-flight**, against this mapping — the contract's
+Gates table has no row named `config` or `visual`, so this is where tier meets row:
+
+| Tier | Requires from the contract |
+|---|---|
+| `lint` | phpcs `yes`. phpstan may be absent or partial — the gate reports the exclusion. |
+| `unit` | `lint`'s, plus phpunit `yes`. |
+| `config` | `lint`'s, plus browser `yes`. The export command comes from the Config section. |
+| `visual` | `lint`'s, plus build `yes` and browser `yes`. |
+
+Pre-flight refuses any ticket whose tier's requirements the contract does not meet, before the
+run starts. The alternative — silently downgrading, say a `unit` ticket to `lint` — would land
+unverified work under a passing report, when the tier was somebody's judgement that this work
+needs that check. A site missing a tool gets that judgement routed away at *planning* time by
+the contract's default-tier table, and refused at *pre-flight* if a ticket demands it anyway.
+
 ### Skip versus fail
 
-The difference is whether the site can run the gate at all, and it is decided by the contract,
-never by probing:
+It follows that the four tier gates never legitimately find their own tool missing mid-run —
+pre-flight already proved it present. A tier gate that does anyway is evidence pre-flight was
+bypassed, and that is a **FAIL**, never a quiet skip.
 
-- **The tool is absent** (`rhls` has no `phpunit.xml`; a site with no build step) → **SKIP**,
-  with the contract's reason.
-- **The tool is present and the ticket did not meet it** → **FAIL**.
-- **The ticket declares a tier this site cannot run** → **FAIL**, and it should never have got
-  this far: pre-flight verifies every gate the plan's tiers require before the run starts.
-
-`unit` is the one exception to skipping, and the reason is worth keeping: silently downgrading a
-`unit` ticket to `lint` lands untested code under a passing report, and the tier was somebody's
-judgement that this particular work needs a test. A site with no test suite gets that judgement
-routed away at planning time by the contract's default-tier table, not absorbed at verify time.
+**SKIP is for the steps pre-flight does not vet**: a site-added `verify` step (`tier: always`,
+usually) whose tool is not on this machine skips with the reason from the contract's
+`Available: no` row — stated in the report, because a ticket that passed with a step skipped
+passed a smaller gate than one that ran it. A *partial* absence inside a gate (phpstan missing
+while phpcs runs) is a **PASS with a stated exclusion**, per the gate's own rules.
 
 ## Assigning a tier
 

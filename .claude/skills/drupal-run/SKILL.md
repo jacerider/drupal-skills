@@ -49,8 +49,9 @@ Parse every ticket. Refuse the whole run, naming each offender, if any ticket:
 
 - is missing `Blocked by`, `Target`, or `Tier`;
 - targets a repository the contract lists as `May commit: no`, or does not list;
-- declares a tier whose gate row the contract marks `Available: no` — a `unit` ticket on a
-  site with no phpunit fails **here**, never silently downgrades;
+- declares a tier whose contract requirements are unmet, per the availability mapping in
+  [TIERS.md](TIERS.md) — a `unit` ticket on a site with no phpunit fails **here**, never
+  silently downgrades;
 - has `Tier: config` and no `## Expected config objects` list.
 
 ### 2. Refuse a dirty tree

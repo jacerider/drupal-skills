@@ -60,13 +60,14 @@ type exists, the component only renders for an authenticated role — never quie
 
 ### 4. Absent tooling
 
-A site with no build step, or no way to drive a browser, cannot run this gate. **Skip with the
-reason from the contract**, and say so in the report: a `visual` ticket that passed without a
-screenshot passed a smaller gate than one that did not.
+A site with no build step or no way to drive a browser cannot run this gate — and a ticket
+must never have been assigned `tier: visual` there: the contract's default-tier table routes
+theme work to `lint`, and pre-flight refuses a `visual` ticket before the run starts (see
+TIERS.md's availability mapping).
 
-Unlike `unit`, skipping here is right rather than a failure. A missing test suite means untested
-code ships under a passing report; a missing screenshot means the same code ships, unlooked-at,
-and the report says so plainly.
+Reaching this gate with the tooling absent means pre-flight was bypassed. **Fail, do not
+skip** — a screenshot nobody could take is work nobody looked at, and a passing report must
+not cover it.
 
 ## Result
 
@@ -75,5 +76,5 @@ GATE visual: PASS — built clean; {n} criteria checked against {m} screenshots
 GATE visual: PASS — criterion {k} unverified: {reason}
 GATE visual: FAIL — build failed: {output}
 GATE visual: FAIL — criterion {k} not met: {what the screenshot shows instead}
-GATE visual: SKIP — {reason from the contract}
+GATE visual: FAIL — this site cannot build or screenshot; the ticket should not carry tier: visual
 ```

@@ -12,12 +12,14 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 rm -rf "$DIR/.tmp"
 
+# An indexed array (bash 3.2 has those), so a repo path containing a space
+# survives — a space-joined string re-split by an unquoted expansion does not.
+suites=()
 if [ $# -gt 0 ]; then
-  suites=""
   for arg in "$@"; do
     name="${arg%.sh}"
     if [ -f "$DIR/$name.sh" ]; then
-      suites="$suites $DIR/$name.sh"
+      suites[${#suites[@]}]="$DIR/$name.sh"
     else
       printf 'run-tests: no such suite: %s\n' "$name" >&2
       exit 2
@@ -25,19 +27,18 @@ if [ $# -gt 0 ]; then
   done
 else
   shopt -s nullglob
-  suites=""
   for f in "$DIR"/test-*.sh; do
-    suites="$suites $f"
+    suites[${#suites[@]}]="$f"
   done
   shopt -u nullglob
 fi
 
-if [ -z "$suites" ]; then
+if [ "${#suites[@]}" -eq 0 ]; then
   printf 'run-tests: no suites found in %s\n' "$DIR" >&2
   exit 2
 fi
 
-for suite in $suites; do
+for suite in "${suites[@]}"; do
   printf '\n\033[1m%s\033[0m\n' "$(basename "$suite" .sh)"
   # Sourced, not executed, so counters accumulate across suites.
   # shellcheck source=/dev/null
