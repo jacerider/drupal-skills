@@ -25,6 +25,20 @@ Read `$SITE/.claude/drupal.md` first — the Repositories table locates the modu
 whether a resulting plan could even commit to it, and the Gates rows say which sweeps this
 site can run.
 
+## Entry modes
+
+- **`/drupal-improve {module}`** — the full scan: Steps 1–3b, then pick and grill.
+- **`/drupal-improve {module} {candidate}`** — a number or name that matches an entry in
+  `docs/improvements/{module}.md`: **skip the sweeps entirely**. Load that candidate's
+  entry and its quoted evidence from the backlog, re-read the files it names to get
+  current, and go straight to Step 4's grilling. This is the resume path — grilling in a
+  fresh session needs only the backlog, which is exactly why evidence lives in the file
+  rather than in the conversation that found it.
+- A named candidate that is `rejected` is settled — say so, quote the recorded reason, and
+  stop rather than re-litigating. One already `planned` points at its plan. A partial brief
+  under an `open` candidate means an earlier grilling was interrupted: treat its settled
+  decisions as settled and resume the frontier from what is still open.
+
 ## Step 1: Pick the target and scope the scan
 
 A named module resolves against the contract's Repositories table, or
