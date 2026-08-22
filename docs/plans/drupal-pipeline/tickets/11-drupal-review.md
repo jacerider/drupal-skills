@@ -24,10 +24,14 @@ before `/drupal-run` is trusted.
 
 ## Acceptance criteria
 
-- [ ] Takes a review target: a commit, branch, tag, or merge-base.
-- [ ] Runs the two axes as separate passes and reports them side by side.
-- [ ] Standards axis catches Drupal-specific issues phpcs does not.
-- [ ] Spec axis reports acceptance criteria marked passing that are not actually met.
-- [ ] Reviews across all repositories the branch touches, not just the site repo.
-- [ ] Distinguishes confirmed defects from things worth a second look.
-- [ ] Reports nothing when there is nothing to report, rather than manufacturing findings.
+- [x] Takes a review target: a commit, branch, tag, or merge-base.
+- [x] Runs the two axes as separate passes and reports them side by side.
+- [x] Standards axis catches Drupal-specific issues phpcs does not.
+- [x] Spec axis reports acceptance criteria marked passing that are not actually met.
+- [x] Reviews across all repositories the branch touches, not just the site repo.
+- [x] Distinguishes confirmed defects from things worth a second look.
+- [x] Reports nothing when there is nothing to report, rather than manufacturing findings.
+
+## Implementation notes
+
+- The planted-defect verification runs on a real branch alongside ticket 10's trial.
