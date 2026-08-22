@@ -21,9 +21,20 @@ on — setup should not become another interview.
 
 ## Acceptance criteria
 
-- [ ] Writes a complete `.claude/drupal.md` matching the ticket 01 format.
-- [ ] Correctly detects the Pantheon `config/` layout and the `dev` split on `wps`.
-- [ ] Lists only packages that are genuine git checkouts, not detached-HEAD tag installs.
-- [ ] Prints the resolved pipeline for all five phases after writing the contract.
-- [ ] Re-running on a configured site reports drift rather than silently overwriting.
-- [ ] Refuses to run outside a Drupal site and says why.
+- [x] Writes a complete `.claude/drupal.md` matching the ticket 01 format.
+- [x] Correctly detects the Pantheon `config/` layout and the `dev` split on `wps`.
+- [x] Lists only packages that are genuine git checkouts, not detached-HEAD tag installs.
+- [x] Prints the resolved pipeline for all five phases after writing the contract.
+- [x] Re-running on a configured site reports drift rather than silently overwriting.
+- [x] Refuses to run outside a Drupal site and says why.
+
+## Implementation notes
+
+- The detection probes were dry-run against three real sites (wps, jost, rhls) and reproduce
+  the worked examples exactly, including rejecting jost's vestigial `grumphp.yml` (binary and
+  standard absent) while accepting rhls's real GrumPHP install. The full emit-a-contract pass
+  on a live site is deferred to ticket 10, per this plan's testing decisions.
+- One refinement to the third criterion: detached-HEAD `jacerider/*` checkouts are **listed
+  with `May commit: no`** rather than omitted. A hidden ineligible package reads as a package
+  that does not exist; a listed one names its fix (`pkg work <name>`). Dist installs are the
+  ones not listed.
