@@ -311,8 +311,9 @@ adopted:
   `git merge --ff-only feature/{plan}`, delete the feature branch. The clean adopt;
   `pkg push` stays a separate decision.
 - **Merge and switch, keep the branch** — same, but `feature/{plan}` survives as a marker.
-- **Stay on feature/{plan}** — review in Tower and the browser first; the report's
-  command block remains for later.
+- **Stay on feature/{plan}** — review first: `pkg tower` for the commits, the browser
+  for the behaviour, and `/drupal-review {plan}` for the two-axis pass across every
+  repository the plan touched. The report's command block remains for later.
 
 Before merging anything, pre-check every repository:
 `git -C "$REPO" merge-base --is-ancestor {prior-branch} feature/{plan}` — all must pass, or
