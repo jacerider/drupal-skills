@@ -18,17 +18,17 @@ Populated by `/drupal-run` at pre-flight. Empty until a run starts.
 
 | # | Ticket | Blocked by | Target | Verification | Status |
 |---|--------|-----------|--------|--------------|--------|
-| 01 | [Site contract format](tickets/01-site-contract.md) | — | aro | Cold-read on a real site | pending |
-| 02 | [Phase discovery script](tickets/02-phase-discovery.md) | — | aro | Fixture shell tests | pending |
-| 03 | [/drupal-setup](tickets/03-drupal-setup.md) | 01, 02 | aro | Two real sites | pending |
-| 04 | [/drupal-spec](tickets/04-drupal-spec.md) | 01 | aro | Real feature interview | pending |
-| 05 | [/drupal-tickets](tickets/05-drupal-tickets.md) | 01, 04 | aro | Executable DAG | pending |
-| 06 | [Verification tier gates](tickets/06-verification-tiers.md) | 01, 02 | aro | Deliberate failures | pending |
-| 07 | [Run pre-flight](tickets/07-run-preflight.md) | 01, 03 | aro | Live snapshot + branches | pending |
-| 08 | [Run frontier walk](tickets/08-run-frontier.md) | 05, 06, 07 | aro | Live multi-ticket plan | pending |
-| 09 | [Commit fan-out and report](tickets/09-run-commit-report.md) | 08 | aro | Multi-repo ticket | pending |
+| 01 | [Site contract format](tickets/01-site-contract.md) | — | aro | Cold-read on a real site | complete |
+| 02 | [Phase discovery script](tickets/02-phase-discovery.md) | — | aro | Fixture shell tests | complete |
+| 03 | [/drupal-setup](tickets/03-drupal-setup.md) | 01, 02 | aro | Two real sites | complete |
+| 04 | [/drupal-spec](tickets/04-drupal-spec.md) | 01 | aro | Real feature interview | complete |
+| 05 | [/drupal-tickets](tickets/05-drupal-tickets.md) | 01, 04 | aro | Executable DAG | complete |
+| 06 | [Verification tier gates](tickets/06-verification-tiers.md) | 01, 02 | aro | Deliberate failures | complete |
+| 07 | [Run pre-flight](tickets/07-run-preflight.md) | 01, 03 | aro | Live snapshot + branches | complete |
+| 08 | [Run frontier walk](tickets/08-run-frontier.md) | 05, 06, 07 | aro | Live multi-ticket plan | complete |
+| 09 | [Commit fan-out and report](tickets/09-run-commit-report.md) | 08 | aro | Multi-repo ticket | complete |
 | 10 | [End-to-end trial](tickets/10-end-to-end-trial.md) | 03, 04, 05, 09 | live site | Is the verification | pending |
-| 11 | [/drupal-review](tickets/11-drupal-review.md) | 01 | aro | Planted defects | pending |
+| 11 | [/drupal-review](tickets/11-drupal-review.md) | 01 | aro | Planted defects | complete |
 | 12 | [/drupal-triage](tickets/12-drupal-triage.md) | 01, 10 | aro | Three real requests | pending |
 | 13 | [/drupal-handoff](tickets/13-drupal-handoff.md) | 01, 10 | aro | Cold resumption | pending |
 | 14 | [Promote to global](tickets/14-promote-to-global.md) | 10 | aro + `~/.claude` | Runs from another site | pending |
@@ -46,6 +46,9 @@ Populated by `/drupal-run` at pre-flight. Empty until a run starts.
 ```
 
 **Frontier at start:** 01, 02, 04, 11 — four tickets with no blockers.
+
+**Frontier now:** 10 alone. Tickets 01–09 and 11 are complete; 12, 13 and 14 stay blocked
+until the end-to-end trial has run on a live site and its findings are folded back in.
 
 ## Notes
 
