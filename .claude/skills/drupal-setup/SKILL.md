@@ -158,8 +158,11 @@ evidence genuinely underdetermines the answer:
 - A `jacerider/*` package on an unexpected branch (neither `develop` nor detached).
 - A split whose `status` and local override disagree with the pattern above.
 
-Everything else: one summary block of what detection concluded, then proceed. Findings the user
-did not confirm are still findings — they came from the site, not from a guess.
+Ask ambiguities through the **AskUserQuestion tool**, one question per ambiguity, the
+likelier reading first and labelled "(Recommended)" — not as prose the user must answer by
+essay. Everything else: one summary block of what detection concluded, then proceed.
+Findings the user did not confirm are still findings — they came from the site, not from a
+guess.
 
 ## Step 4: Write the contract
 
@@ -201,7 +204,10 @@ Repositories
   − neo_animate  in the contract, no longer a checkout on disk
 ```
 
-Then stop and ask, difference by difference. **Detection is not presumed right.** The contract
+Then stop and ask, difference by difference — through the **AskUserQuestion tool**, one
+question per difference, with "the site changed: update the contract" and "the contract is
+deliberate: keep it" as the options and the likelier one recommended. **Detection is not
+presumed right.** The contract
 is hand-editable precisely because detection has known blind spots, so a contradiction has two
 readings: the site changed (update the contract), or the contract already corrects naive
 detection (keep it — the `jost` grumphp prose is exactly such a correction). Apply only the

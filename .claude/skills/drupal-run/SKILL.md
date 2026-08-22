@@ -36,7 +36,8 @@ caused the bug the script exists to end. Every phase call below means:
 
 **No plan named?** Selection is deterministic: a plan is **runnable** when its status is
 `ready` (never started) or `in_progress` (resumable). Exactly one runnable plan → name it,
-say which of the two states it is in, and ask one confirming question before starting —
+say which of the two states it is in, and confirm through the **AskUserQuestion tool**
+(start/resume as the recommended option) before starting —
 unlike ticket-writing, this skill's next act is a snapshot and branches, and "walk away"
 should never begin on an inference. Several → list them with statuses and ask. None → say
 so and point at the plan table.

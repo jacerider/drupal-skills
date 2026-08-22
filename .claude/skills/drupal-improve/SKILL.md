@@ -144,7 +144,11 @@ when the scan adds nothing new — the report is presentation, regenerated at wi
 backlog file is the truth.
 
 Then tell the user the report path, give the one-line top recommendation in the terminal
-too, and ask: which one, if any?
+too, and put the pick through the **AskUserQuestion tool**: the strongest candidates as
+options — the top recommendation first, labelled "(Recommended)", each description one
+line of why — plus an explicit "Leave the backlog as-is" option. A candidate beyond the
+option limit is reachable through the tool's free-text path; never replace the tool with a
+prose "which one?" the user has to answer by essay.
 
 ## Step 4: Record the decision
 

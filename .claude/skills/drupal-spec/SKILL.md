@@ -117,14 +117,24 @@ later round.
 
 Each round splits into two lists:
 
-**Must answer** — decisions that force a rewrite if assumed wrong. Numbered, each with a
-recommendation:
+**Must answer** — decisions that force a rewrite if assumed wrong. **Ask these through the
+AskUserQuestion tool**, so answering is a selection rather than an essay: up to four
+questions per call, and a larger frontier is consecutive calls within the same round. Each
+question's options are the genuine alternatives — the recommended one first, labelled
+"(Recommended)", its one-line reason in the option description — with multi-select when
+the options are not mutually exclusive. An open-shaped question still goes through the
+tool: offer the recommendation and the plausible alternatives as options, and the user's
+own words arrive through the tool's built-in free-text path. Questions rendered as prose
+paragraphs force the user to write essays back — the failure this rule exists to end.
+
+Only where the tool is unavailable, fall back to numbered text:
 
 > ❓ **Q1 — {title}**: {the question, with the real options}
 >
 > ➡️ {your recommended answer, and the one-line reason}
 
-**Will default** — safe to assume, stated so they can be overridden:
+**Will default** — safe to assume, **stated as plain text, never asked**, so silence
+accepts them:
 
 > - {dimension}: {the default}
 
