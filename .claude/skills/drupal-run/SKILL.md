@@ -80,6 +80,20 @@ Refuse on any mismatch with the contract's row, naming the repository and the fi
 branching there would root its work on the released tag, quietly diverging from `develop` —
 so the answer is `pkg work {name}`, then `/drupal-setup` to re-sync the table, then re-run.
 A target directory that is no longer a git checkout at all gets the same refusal shape.
+
+**A target sitting on an earlier plan's `feature/{other-plan}` branch is its own case**: that
+plan's leg in this repository was never adopted or discarded, and branching from it would
+root this plan on those unreviewed commits — adopting this plan later would fast-forward
+past them too, fusing two plans' verdicts into one merge. Say exactly that, name the other
+plan, and offer its two exits with the adopt path recommended when the same plan's other
+legs are already merged (a plan verified as a whole should not stay half-adopted):
+
+```bash
+git -C {repo} checkout {contract-branch} && \
+  git -C {repo} merge --ff-only feature/{other-plan} && git branch -d feature/{other-plan}
+# or discard that leg:  git -C {repo} checkout {contract-branch} && git branch -D feature/{other-plan}
+```
+
 Never "fix" the contract from here: pre-flight verifies, setup updates, the user confirms.
 
 ### 2. Refuse a dirty tree — scoped by repository role
