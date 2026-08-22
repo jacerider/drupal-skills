@@ -28,11 +28,16 @@ so an interrupted run resumes rather than restarts.
 
 ## Acceptance criteria
 
-- [ ] Computes the ready frontier from blocking edges and executes serially.
-- [ ] Runs isolated-tagged tickets in parallel, and nothing else.
-- [ ] Runs `pre-ticket` before each ticket and `verify` gates after.
-- [ ] Retries a failed ticket exactly once, with the failure output supplied.
-- [ ] Halts the whole run on second failure — does not continue to unblocked tickets.
-- [ ] Marks acceptance criteria in the ticket file as they pass.
-- [ ] Resumes correctly from a partially-complete plan without redoing finished tickets.
-- [ ] Detects a dependency deadlock and reports which tickets can never become ready.
+- [x] Computes the ready frontier from blocking edges and executes serially.
+- [x] Runs isolated-tagged tickets in parallel, and nothing else.
+- [x] Runs `pre-ticket` before each ticket and `verify` gates after.
+- [x] Retries a failed ticket exactly once, with the failure output supplied.
+- [x] Halts the whole run on second failure — does not continue to unblocked tickets.
+- [x] Marks acceptance criteria in the ticket file as they pass.
+- [x] Resumes correctly from a partially-complete plan without redoing finished tickets.
+- [x] Detects a dependency deadlock and reports which tickets can never become ready.
+
+## Implementation notes
+
+- The deliberate-failure halt test runs live in ticket 10. Resumption trusts the ticket-file
+  ledger (`Status:` + checked criteria), and the Run record marks pre-flight as already done.

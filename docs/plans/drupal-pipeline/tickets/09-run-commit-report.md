@@ -26,12 +26,17 @@ to a shared package is never something discovered later.
 
 ## Acceptance criteria
 
-- [ ] Stages and commits inside each target repository separately.
-- [ ] Never runs `git add -A` at the site root.
-- [ ] Messages follow Conventional Commits with a gitmoji and respect the 100-character limit.
-- [ ] A rejecting pre-commit hook halts the run and surfaces the hook's own output.
-- [ ] Nothing is pushed, and the report says so explicitly.
-- [ ] The report lists every commit: repository, subject line, and the ticket it came from.
-- [ ] The report names the snapshot and branches, and repeats the rollback command.
-- [ ] On a halted run the report additionally names the failing ticket, gate, and output.
-- [ ] Runs the `post-run` phase before emitting the report.
+- [x] Stages and commits inside each target repository separately.
+- [x] Never runs `git add -A` at the site root.
+- [x] Messages follow Conventional Commits with a gitmoji and respect the 100-character limit.
+- [x] A rejecting pre-commit hook halts the run and surfaces the hook's own output.
+- [x] Nothing is pushed, and the report says so explicitly.
+- [x] The report lists every commit: repository, subject line, and the ticket it came from.
+- [x] The report names the snapshot and branches, and repeats the rollback command.
+- [x] On a halted run the report additionally names the failing ticket, gate, and output.
+- [x] Runs the `post-run` phase before emitting the report.
+
+## Implementation notes
+
+- The multi-repo two-commit test runs live in ticket 10. Message format is restated inline
+  (standalone rule) and matches the user's commit-message skill; hooks are never bypassed.

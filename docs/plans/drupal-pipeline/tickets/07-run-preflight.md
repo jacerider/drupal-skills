@@ -26,11 +26,17 @@ uncommitted changes cannot tell its own work from yours.
 
 ## Acceptance criteria
 
-- [ ] Takes a named DDEV snapshot and records the name in the plan file.
-- [ ] Creates the feature branch in every target repository named by the plan's tickets.
-- [ ] Records the full repo-and-branch list in the plan file.
-- [ ] Refuses to start if any target repository has uncommitted changes, and names them.
-- [ ] Refuses to start if Neo DEV mode is active, and says how to exit it.
-- [ ] Verifies every gate the plan's tiers require is actually available on this site.
-- [ ] Runs the `pre-run` phase after all of the above succeed.
-- [ ] Emits a rollback command the user could paste in themselves.
+- [x] Takes a named DDEV snapshot and records the name in the plan file.
+- [x] Creates the feature branch in every target repository named by the plan's tickets.
+- [x] Records the full repo-and-branch list in the plan file.
+- [x] Refuses to start if any target repository has uncommitted changes, and names them.
+- [x] Refuses to start if Neo DEV mode is active, and says how to exit it.
+- [x] Verifies every gate the plan's tiers require is actually available on this site.
+- [x] Runs the `pre-run` phase after all of the above succeed.
+- [x] Emits a rollback command the user could paste in themselves.
+
+## Implementation notes
+
+- Live verification (snapshot exists, branches exist, hand-rollback works) is ticket 10's
+  trial. The rollback block covers all four legs: snapshot, per-repo git state, `drush cim`,
+  asset rebuild.

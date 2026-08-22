@@ -1,0 +1,260 @@
+---
+name: drupal-run
+description: "Execute a plan's tickets unattended: snapshot-and-branch pre-flight, serial frontier walk with tier gates, one commit per ticket per repository, and a morning report. Use when a plan at docs/plans/<plan>/ is ready to run, resume, or re-run after a halt."
+argument-hint: "[plan-name]"
+disable-model-invocation: true
+---
+
+# /drupal-run
+
+Unattended execution. Everything here is built for the reader who was **not watching**: the
+run either completes with a report that accounts for every commit, or halts early with a
+report good enough to act on cold. Halting early with a good report beats finishing with a
+poisoned database.
+
+The executor loop is ported from HCF's plan-orchestrate, with two recorded divergences:
+serial instead of parallel workers (one shared database), and retry-once-then-halt instead of
+three-strikes-and-continue (no independent track exists to keep making progress).
+
+**Phase discovery** is `discover-phases.sh` beside this file, and [PHASES.md](PHASES.md) is
+its authoritative reference — the caller result table, the empty-phase silence rule, the
+drift codes. This skill deliberately does not restate that routine; restating it is what
+caused the bug the script exists to end. Every phase call below means:
+
+```bash
+"{skill-base-dir}/discover-phases.sh" --phase=<PHASE> --expect="$RUN_FINGERPRINT"
+```
+
+…handled exactly per PHASES.md. Gate selection at `verify` is by tier, per
+[TIERS.md](TIERS.md).
+
+## Prerequisites
+
+- `$SITE/.claude/drupal.md` exists — else stop: run `/drupal-setup` first.
+- `docs/plans/{plan}/plan.md` and `tickets/` exist, plan status `ready` or `in_progress`.
+- `ddev describe` answers — the container must be up before anything below.
+
+---
+
+## Part 1 — Pre-flight
+
+A DDEV snapshot restores the **database only** — not exported config, not built assets, not
+the git state of the package checkouts. Recoverability means covering all four legs, and
+pre-flight is where the run earns the right to be walked away from. Order matters: every
+refusal comes before the first side effect.
+
+### 1. Validate the plan against the contract
+
+Parse every ticket. Refuse the whole run, naming each offender, if any ticket:
+
+- is missing `Blocked by`, `Target`, or `Tier`;
+- targets a repository the contract lists as `May commit: no`, or does not list;
+- declares a tier whose gate row the contract marks `Available: no` — a `unit` ticket on a
+  site with no phpunit fails **here**, never silently downgrades;
+- has `Tier: config` and no `## Expected config objects` list.
+
+### 2. Refuse a dirty tree
+
+For the site repo **and every repository any ticket targets**:
+
+```bash
+git -C "$REPO" status --porcelain --untracked-files=all
+```
+
+Any output anywhere → refuse, printing it per repository. A run that begins with uncommitted
+changes cannot tell its own work from yours, and the config scope gate would attribute your
+half-finished afternoon to the first `config` ticket.
+
+### 3. Refuse Neo DEV mode
+
+`_neo.lock` at the site root → refuse, and say how to exit: `ddev npm run deploy` or
+`ddev drush neo-dev-disable`. Every package's pre-commit hook rejects while it exists, so a
+run started now does a night's work it cannot land.
+
+### 4. Snapshot, then branch — and record both
+
+```bash
+ddev snapshot --name={plan}-{YYYYMMDD-HHMM}
+```
+
+Then in the site repo and every targeted repository: record the current branch and commit,
+and create-or-checkout `feature/{plan}` (existing branch → resuming; check it out).
+
+Write the **Run record** in `plan.md` before the first ticket runs — rollback must be
+scriptable from this record alone, not reconstructed from memory in the morning:
+
+```markdown
+## Run record
+
+- **Snapshot:** {name}
+- **Branches:** feature/{plan} in: {repo} (was {branch}@{short-sha}), …
+- **Rollback:**
+  ```bash
+  ddev snapshot restore --name={name}
+  git -C {repo-path} checkout {prior-branch} && git -C {repo-path} branch -D feature/{plan}
+  # … one line per repository …
+  ddev drush cim -y          # config leg
+  ddev npm run deploy        # assets leg
+  ```
+- **Commits:** (appended as the run makes them)
+```
+
+Four lines of rollback, four legs: database, git state per repository, exported config,
+built assets.
+
+### 5. Establish the run fingerprint
+
+Read `docs/plans/{plan}/.phase-fingerprint` and handle **three distinct states** —
+conflating them is the mistake to avoid:
+
+| State | Action |
+|---|---|
+| Present and parseable (`drupal-phases-fingerprint-v1 <64-hex>`) | Use it verbatim as `$RUN_FINGERPRINT` — never trim, reformat, or re-derive. |
+| Missing | Not an error. Capture and write by redirect, then continue: `"{skill-base-dir}/discover-phases.sh" --fingerprint > docs/plans/{plan}/.phase-fingerprint` |
+| Present but unparseable (empty, truncated, prose) | **Halt.** Recapturing silently would mask a botched write. Tell the user to delete the file to re-baseline. |
+
+A fingerprint is only ever produced by running the script. A remembered or reconstructed one
+fails every later phase call with bogus drift and bricks the run.
+
+### 6. Run `pre-run`
+
+Only now, with every refusal passed and the record written.
+
+---
+
+## Part 2 — The frontier walk
+
+Progress lives in the ticket files themselves: `Status:` lines and checked criteria are the
+ledger, updated in place as things happen, so an interrupted run **resumes** rather than
+restarts. On entry with plan status `in_progress`, trust the files — `complete` stays
+complete, an `in-progress` ticket continues from its unchecked criteria — and take the
+snapshot/branch step as already done (the Run record says so).
+
+Loop:
+
+### 1. Compute the frontier
+
+Re-read the ticket files (not memory). **Ready** = `Status: pending` and every blocker
+`complete`.
+
+- All tickets `complete` → Part 3, final report.
+- Nothing ready but `pending` tickets remain → **deadlock**. Report exactly which tickets can
+  never become ready and the chain that starves each one, then halt to Part 3.
+
+### 2. Pick the execution set
+
+**One ticket — the lowest-numbered ready one.** That is the default and the safe case: the
+tickets share a database and a config export, and concurrent workers corrupt both.
+
+The only exception: multiple ready tickets **all** tagged `Isolated: yes` may run in
+parallel as subagents. Never mix isolated and non-isolated in flight, and treat the tag as
+the planner's promise, not a thing to re-derive.
+
+### 3. Execute the ticket
+
+Mark it `Status: in-progress`. Run `pre-ticket`. Then implement what `## What to build`
+says, in the repositories `Target:` names, working from the ticket, the spec, and the
+contract — a ticket needing more context than that is a planning bug worth reporting.
+
+For a `unit` ticket the order is the discipline: write the test for one criterion, **observe
+it fail**, record the test name and failure output under `## Red evidence` in the ticket
+file, then implement until green. Per criterion, in order. The gate will revert the
+implementation and demand the red come back; evidence written after the fact does not
+survive that.
+
+### 4. Verify
+
+Run the `verify` phase. From the resolved list, execute the steps whose `tier` is `lint`,
+the ticket's tier, or `always` — in resolved order. Branch on each step's final
+`GATE {name}: …` line per TIERS.md: `SKIP` passes with its reason carried to the report;
+any `FAIL` fails the ticket.
+
+### 5. On failure: retry once, then halt everything
+
+First failure → retry the ticket **with the gate's failure output in context**, so the retry
+is informed rather than hopeful. Second failure → mark it `Status: failed` with the gate
+name and output in the ticket file, and **halt the entire run** — straight to Part 3's
+halted report. Do not continue to unblocked tickets: execution is serial because state is
+shared, so every subsequent ticket would build on the damage, and there is no independent
+parallel track whose progress justifies pressing on.
+
+### 6. On success: mark, commit, continue
+
+Check off the acceptance criteria in the ticket file. Run `pre-commit` (the phase). Commit
+per Part 3's fan-out. Mark the ticket `complete`, update its row in `plan.md`, loop.
+
+---
+
+## Part 3 — Commits and the report
+
+### The fan-out
+
+One commit per ticket **per repository**. A ticket touching the site and two packages
+produces three commits, each staged and committed inside its own repository:
+
+```bash
+git -C "$REPO" add {the ticket's paths in that repo}
+git -C "$REPO" commit -m "…"
+```
+
+**Never `git add -A` at the site root.** `web/modules/contrib/` is gitignored there, so that
+command stages none of the package work while succeeding — the run would report commits that
+contain nothing. This is the exact bug in HCF's orchestrator (its Step 4a) and the single
+most important thing this stage gets right. Inside a *package* repo, whose root is the
+package, `add -A` is fine; the site repo stages named paths.
+
+Messages are Conventional Commits with a leading gitmoji, lines ≤ 100 characters, so
+pipeline commits are indistinguishable from hand-written ones:
+
+```
+✨ feat({scope}): {imperative description}
+
+- {what and why, factual}
+
+Ticket: {plan}/{NN}
+```
+
+Types: ✨ feat · 🐛 fix · ♻️ refactor · 💄 style · 📝 docs · ✅ test · 🔧 chore · ⚡️ perf.
+
+**Each repository's own pre-commit hook fires normally.** A rejection halts the run with the
+hook's output surfaced verbatim — never `--no-verify`, never a workaround. The hook is a
+site's last line and the run does not get to overrule it.
+
+Append every commit to the Run record as it lands: repository, short sha, subject, ticket.
+**Nothing is ever pushed.**
+
+### The report
+
+Run `post-run` first (even on a halt — a site's cleanup step wants to fire either way). Then
+write the report — the last thing the run says, built for the morning:
+
+```markdown
+# Run report: {plan} — {COMPLETE | HALTED at ticket NN}
+
+{n}/{total} tickets complete.
+
+## Commits — nothing was pushed
+| Repository | Commit | Subject | Ticket |
+{every commit the run made; a package commit here changes code shared by ~30 sites,
+and this table is why none of them is ever a surprise}
+
+## Verification notes
+{every SKIP and every pass-with-exclusion a gate reported, with its reason}
+
+## Recovery
+Snapshot: {name} · Branches: {list}
+{the rollback block from the Run record, repeated verbatim}
+
+## On a halt only
+Ticket {NN} — {title}: failed GATE {name} twice.
+{the gate's final output, verbatim}
+{what the retry changed, one line}
+Everything before ticket {NN} is committed and verified; review with `pkg tower`,
+resume with /drupal-run {plan} after fixing, or roll back with the block above.
+```
+
+## Done when
+
+Every ticket is `complete` and the report is written — or the run halted at a failed gate,
+a deadlock, or a drift stop, and the report names the cause, the state of every repository,
+and the exact commands that undo the night.
