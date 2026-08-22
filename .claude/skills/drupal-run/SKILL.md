@@ -282,8 +282,31 @@ code the site runs, so the browser shows the run's result while the user reviews
 Merging into `develop`, rebasing, or switching branches afterwards is the user's review
 verdict, not the run's. Adoption is the same class of decision as pushing — `pkg push`
 publishes `develop` to every site, so work auto-merged to `develop` is one habitual push
-away from production before anyone has reviewed it. The report hands the user the adoption
-commands; the run never runs them.
+away from production before anyone has reviewed it. The run never merges on its own
+initiative; on a completed run it **asks** (below), and executing a yes is the user's
+verdict, not the run's.
+
+### After the report: offer adoption — complete runs only
+
+Once a **complete** run's report has been presented, ask through the **AskUserQuestion
+tool** — one question covering every target repository, because a ticket's work spans them
+and adopting half of it leaves a site commit referencing package changes that were not
+adopted:
+
+- **Merge into {prior-branch} and switch** — per repository: check out the prior branch,
+  `git merge --ff-only feature/{plan}`, delete the feature branch. The clean adopt;
+  `pkg push` stays a separate decision.
+- **Merge and switch, keep the branch** — same, but `feature/{plan}` survives as a marker.
+- **Stay on feature/{plan}** — review in Tower and the browser first; the report's
+  command block remains for later.
+
+Before merging anything, pre-check every repository:
+`git -C "$REPO" merge-base --is-ancestor {prior-branch} feature/{plan}` — all must pass, or
+something else moved a prior branch mid-run: merge **nothing**, name the repository, and
+leave the whole run on its feature branches rather than half-adopting.
+
+**A halted run never gets this offer.** Its work is unverified past the failing ticket;
+the halt report's resume-or-rollback paths are the only ones on the table.
 
 ### The report
 

@@ -48,3 +48,8 @@ to a shared package is never something discovered later.
   merging into `develop` is the user's review verdict, handed to them as ff-only commands
   in the report. Adoption is publishing-adjacent — `pkg push` ships `develop` everywhere —
   so the run never does it.
+- **Refinement (user request, wps trial):** a completed run now offers adoption
+  interactively after the report — merge into the prior branch and switch (ff-only,
+  pre-checked across all repositories so nothing half-adopts), keep-branch variant, or
+  stay for review. The run still never merges uninvited, and a halted run never gets the
+  offer.
