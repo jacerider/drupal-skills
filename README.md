@@ -76,10 +76,13 @@ session that ran the scan.
 
 ## 3 — `/drupal-spec` (a request becomes a spec)
 
-Two ways in:
+Three ways in:
 
 - **A feature request** — `/drupal-spec` plus the ask. It explores the codebase first
   (exported config is the data model), then interviews toward a spec.
+- **Bare `/drupal-spec`** — nothing given: it offers the `open` candidates from every
+  `docs/improvements/*.md` backlog, strongest first, and the one you pick proceeds as a
+  candidate. Nothing queued → it says so and points at `/drupal-improve`.
 - **A backlog candidate** — `/drupal-spec <module> <n>`, e.g. `/drupal-spec neo_build 3`.
   It loads that candidate and its quoted evidence from `docs/improvements/<module>.md` —
   no re-scan — and grills through the refactor's open decisions: constraints, the new

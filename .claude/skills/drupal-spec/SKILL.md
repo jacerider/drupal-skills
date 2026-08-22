@@ -18,6 +18,23 @@ Read `$SITE/.claude/drupal.md` first. It names the gates, tiers and repositories
 tickets will eventually declare, and a spec that proposes work the site cannot verify is wrong
 before it starts.
 
+## Nothing given
+
+Bare `/drupal-spec`, with no request in the message and none standing earlier in the
+conversation, selects deterministically rather than improvising:
+
+- Scan `docs/improvements/*.md` for entries with **status `open`** — candidates scanned but
+  neither planned nor rejected. Any found → offer them through the **AskUserQuestion
+  tool**: the strongest open candidates as options, ordered by grade with the top one
+  first and labelled "(Recommended)", each description carrying module, grade, and the
+  one-line friction; a fresh feature request instead arrives through the tool's free-text
+  path. The chosen candidate proceeds as Step 0b.
+- None found → one line: nothing is queued — give a feature request, or run
+  `/drupal-improve {module}` to generate candidates. Do not invent work.
+
+A request the user *did* give — in the message, the argument, or the conversation — always
+wins over the backlog; this section exists only for the truly bare invocation.
+
 ## Step 0: The fully-specified check
 
 If the request already settles **scope, data model, and integration points** — a triage brief
