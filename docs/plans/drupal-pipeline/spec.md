@@ -29,7 +29,7 @@ Neither is adoptable as-is. The half each is missing is the half the other has.
 
 ## Solution
 
-A standalone set of seven skills that carry a piece of Drupal work from intake to committed
+A standalone set of eight skills that carry a piece of Drupal work from intake to committed
 code, with a verification model built for Drupal rather than for a fast JavaScript test
 suite.
 
@@ -76,6 +76,7 @@ material, not vendored dependencies.
 | Dual-axis review — standards and spec | `mattpocock-skills/skills/engineering/code-review/SKILL.md` |
 | Triage state machine and agent briefs | `mattpocock-skills/skills/engineering/triage/` |
 | Writing instructions agents actually follow | `mattpocock-skills/skills/productivity/writing-for-agents/SKILL.md` |
+| Module scanning for improvement candidates, graded and recorded | `mattpocock-skills/skills/engineering/improve-codebase-architecture/SKILL.md` (adapted) |
 
 ### What we deliberately do not take
 
@@ -99,17 +100,13 @@ an oversight.
   no single tracker owns. Replaced by local markdown in the site repo.
 - **mattpocock's seam and deep-module vocabulary.** Drupal prescribes its seams — services,
   plugins, hooks, event subscribers — so the advice to invent them does not apply.
-- **mattpocock's `improve-codebase-architecture`.** Not ported, and previously unrecorded
-  either way — this line exists so the omission reads as the decision it now is. Its
-  foundation is the seam vocabulary rejected above, and its job is the wrong shape for this
-  pipeline: it *generates* intake (proactive refactor candidates from hot-spot scanning),
-  where the seven skills carry intake to committed code. The vocabulary rejection is also
-  site-shaped: for the `jacerider/*` package internals — ordinary PHP architecture —
-  shallow-module analysis genuinely applies, so a Drupal-flavored port may earn its keep
-  later. If it does, it enters as a **triage source** aimed at the packages, feeding
-  `/drupal-spec` like any other request — never as a pipeline stage. Its prefactoring idea
-  ("make the change easy, then make the easy change") already survived into
-  `/drupal-tickets` via `to-tickets`.
+- **`improve-codebase-architecture`'s presentation and dependencies.** Its scan loop is
+  taken (see the table above — it became `/drupal-improve`), but not its CDN-built HTML
+  report (a markdown backlog in the site repo replaces it, so candidates survive the
+  session and rejections are not re-litigated), and not its calls into the
+  `codebase-design`/`grilling`/`domain-modeling` skills — everything it needs is vendored,
+  like every other skill here. The seam-invention advice stays rejected for site work;
+  package internals are ordinary PHP architecture, which is exactly where the scan aims.
 
 ## User Stories
 
@@ -184,7 +181,7 @@ and Drupal.org's "issue" are retired so that no word means two things.
 - A run operates in one working tree containing N git repositories: the site repo plus every
   `jacerider/*` package it touches. Commits fan out per repository.
 
-### The seven skills
+### The eight skills
 
 | Skill | Responsibility | Build order |
 |---|---|---|
@@ -193,8 +190,13 @@ and Drupal.org's "issue" are retired so that no word means two things.
 | `/drupal-tickets` | Spec to tiered tickets with blocking edges and target repos; validate the DAG. | 1 |
 | `/drupal-run` | Unattended execution: pre-flight, frontier walk, verify, commit, report. | 1 |
 | `/drupal-review` | Dual-axis review — standards and spec faithfulness. | 2 |
+| `/drupal-improve` | Scan a module for improvement candidates; keep a backlog; feed `/drupal-spec`. | 2 |
 | `/drupal-triage` | Intake state machine for incoming requests. | 3 |
 | `/drupal-handoff` | Compact a long run for a fresh context. | 4 |
+
+`/drupal-improve` is the one skill that **generates** intake rather than carrying it: it
+scans a module — typically a `jacerider/*` package, from within a site that installs it —
+and its chosen candidates enter the pipeline through `/drupal-spec` like any other request.
 
 ### Extension phases
 
