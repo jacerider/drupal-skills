@@ -327,29 +327,6 @@ away from production before anyone has reviewed it. The run never merges on its 
 initiative; on a completed run it **asks** (below), and executing a yes is the user's
 verdict, not the run's.
 
-### After the report: offer adoption — complete runs only
-
-Once a **complete** run's report has been presented, ask through the **AskUserQuestion
-tool** — one question covering every target repository, because a ticket's work spans them
-and adopting half of it leaves a site commit referencing package changes that were not
-adopted:
-
-- **Merge into {prior-branch} and switch** — per repository: check out the prior branch,
-  `git merge --ff-only feature/{plan}`, delete the feature branch. The clean adopt;
-  `pkg push` stays a separate decision.
-- **Merge and switch, keep the branch** — same, but `feature/{plan}` survives as a marker.
-- **Stay on feature/{plan}** — review first: `pkg tower` for the commits, the browser
-  for the behaviour, and `/drupal-review {plan}` for the two-axis pass across every
-  repository the plan touched. The report's command block remains for later.
-
-Before merging anything, pre-check every repository:
-`git -C "$REPO" merge-base --is-ancestor {prior-branch} feature/{plan}` — all must pass, or
-something else moved a prior branch mid-run: merge **nothing**, name the repository, and
-leave the whole run on its feature branches rather than half-adopting.
-
-**A halted run never gets this offer.** Its work is unverified past the failing ticket;
-the halt report's resume-or-rollback paths are the only ones on the table.
-
 ### The report
 
 Run `post-run` first (even on a halt — a site's cleanup step wants to fire either way). Then
@@ -380,6 +357,8 @@ Snapshot: {name} · Branches: {list}
 
 ## After review — your verdict, not the run's
 Every target repo is left on feature/{plan}; the site is running the result now.
+Review: pkg tower for the commits, the browser for the behaviour, and
+  /drupal-review {plan} for the two-axis pass across every repository this plan touched.
 Adopt (per repository):
   git -C {repo-path} checkout {prior-branch} && \
     git merge --ff-only feature/{plan} && git branch -d feature/{plan}
@@ -396,8 +375,32 @@ Everything before ticket {NN} is committed and verified; review with `pkg tower`
 resume with /drupal-run {plan} after fixing, or roll back with the block above.
 ```
 
+### The last act: offer adoption — complete runs only
+
+**The report is not the last act of a complete run; this question is.** Once the report
+has been presented, ask through the **AskUserQuestion tool** — one question covering every target repository, because a ticket's work spans them
+and adopting half of it leaves a site commit referencing package changes that were not
+adopted:
+
+- **Merge into {prior-branch} and switch** — per repository: check out the prior branch,
+  `git merge --ff-only feature/{plan}`, delete the feature branch. The clean adopt;
+  `pkg push` stays a separate decision.
+- **Merge and switch, keep the branch** — same, but `feature/{plan}` survives as a marker.
+- **Stay on feature/{plan}** — review first: `pkg tower` for the commits, the browser
+  for the behaviour, and `/drupal-review {plan}` for the two-axis pass across every
+  repository the plan touched. The report's command block remains for later.
+
+Before merging anything, pre-check every repository:
+`git -C "$REPO" merge-base --is-ancestor {prior-branch} feature/{plan}` — all must pass, or
+something else moved a prior branch mid-run: merge **nothing**, name the repository, and
+leave the whole run on its feature branches rather than half-adopting.
+
+**A halted run never gets this offer.** Its work is unverified past the failing ticket;
+the halt report's resume-or-rollback paths are the only ones on the table.
+
 ## Done when
 
-Every ticket is `complete` and the report is written — or the run halted at a failed gate,
-a deadlock, or a drift stop, and the report names the cause, the state of every repository,
-and the exact commands that undo the night.
+Every ticket is `complete`, the report is written, **and the adoption question has been
+asked and answered** — or the run halted at a failed gate, a deadlock, or a drift stop,
+and the report names the cause, the state of every repository, and the exact commands
+that undo the night (no adoption question on a halt).

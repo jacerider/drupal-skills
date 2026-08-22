@@ -53,3 +53,8 @@ to a shared package is never something discovered later.
   pre-checked across all repositories so nothing half-adopts), keep-branch variant, or
   stay for review. The run still never merges uninvited, and a halted run never gets the
   offer.
+- **Trial finding (wps, neo-build-tailwind-stylesheet):** a completed run ended at the
+  report — no adoption ask, no pointer to `/drupal-review`. The offer section preceded the
+  report section in the skill, so a sequential reader treated it as done; it now follows
+  the report, titled "The last act", the Done-when requires the question answered, and the
+  report's review line names `/drupal-review {plan}`.
