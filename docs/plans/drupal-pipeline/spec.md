@@ -99,6 +99,17 @@ an oversight.
   no single tracker owns. Replaced by local markdown in the site repo.
 - **mattpocock's seam and deep-module vocabulary.** Drupal prescribes its seams — services,
   plugins, hooks, event subscribers — so the advice to invent them does not apply.
+- **mattpocock's `improve-codebase-architecture`.** Not ported, and previously unrecorded
+  either way — this line exists so the omission reads as the decision it now is. Its
+  foundation is the seam vocabulary rejected above, and its job is the wrong shape for this
+  pipeline: it *generates* intake (proactive refactor candidates from hot-spot scanning),
+  where the seven skills carry intake to committed code. The vocabulary rejection is also
+  site-shaped: for the `jacerider/*` package internals — ordinary PHP architecture —
+  shallow-module analysis genuinely applies, so a Drupal-flavored port may earn its keep
+  later. If it does, it enters as a **triage source** aimed at the packages, feeding
+  `/drupal-spec` like any other request — never as a pipeline stage. Its prefactoring idea
+  ("make the change easy, then make the easy change") already survived into
+  `/drupal-tickets` via `to-tickets`.
 
 ## User Stories
 
