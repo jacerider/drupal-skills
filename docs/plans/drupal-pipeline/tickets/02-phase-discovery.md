@@ -22,11 +22,11 @@ phase from a broken one.
 
 ## Acceptance criteria
 
-- [ ] `--phase=<name>` prints the resolved, ordered list of enrolled steps.
-- [ ] An empty phase exits 0 with no output, and callers are told to print nothing at all.
-- [ ] An invalid `phase:` or `order:` value exits non-zero and names the offending file.
-- [ ] `--fingerprint` emits a digest of current enrollment, for drift detection.
-- [ ] `--expect=<fingerprint>` exits with a distinct code when enrollment has changed.
-- [ ] Site-local files override global ones of the same name.
-- [ ] Fixture tests cover: no frontmatter, unterminated frontmatter, CRLF, quoted values,
+- [x] `--phase=<name>` prints the resolved, ordered list of enrolled steps.
+- [x] An empty phase exits 0 with no output, and callers are told to print nothing at all.
+- [x] An invalid `phase:` or `order:` value exits non-zero and names the offending file.
+- [x] `--fingerprint` emits a digest of current enrollment, for drift detection.
+- [x] `--expect=<fingerprint>` exits with a distinct code when enrollment has changed.
+- [x] Site-local files override global ones of the same name.
+- [x] Fixture tests cover: no frontmatter, unterminated frontmatter, CRLF, quoted values,
       duplicate names, non-numeric order, and an unknown phase.
