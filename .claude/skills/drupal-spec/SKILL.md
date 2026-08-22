@@ -214,3 +214,7 @@ verified has an unsettled decision in it, and the frontier was not actually empt
   declined out loud with the failing criterion named.
 - Ticket-writing could start cold from the spec alone — that is the test, and the user has
   confirmed it before this skill ends.
+Everything this skill wrote — the spec, `CONTEXT.md` updates, any ADRs — is deliberately
+**left uncommitted** in the site repo for the user's review; committing it is their step,
+in their own conventions. `/drupal-run` treats these paths as pipeline workspace, so
+leaving them uncommitted blocks nothing.

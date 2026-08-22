@@ -54,6 +54,10 @@ Parse every ticket. Refuse the whole run, naming each offender, if any ticket:
   silently downgrades;
 - has `Tier: config` and no `## Expected config objects` list.
 
+Also refuse if **another** plan under `docs/plans/` has `Status: in_progress` — two plans
+interleaved on one database cannot be told apart afterwards. Resume that plan, or roll it
+back with its own Run record, first.
+
 ### 1b. Re-verify every target repository live
 
 The contract's Repositories table is policy plus a *cache* of mechanical state, and Composer
@@ -70,17 +74,32 @@ so the answer is `pkg work {name}`, then `/drupal-setup` to re-sync the table, t
 A target directory that is no longer a git checkout at all gets the same refusal shape.
 Never "fix" the contract from here: pre-flight verifies, setup updates, the user confirms.
 
-### 2. Refuse a dirty tree
-
-For the site repo **and every repository any ticket targets**:
+### 2. Refuse a dirty tree — scoped by repository role
 
 ```bash
 git -C "$REPO" status --porcelain --untracked-files=all
 ```
 
-Any output anywhere → refuse, printing it per repository. A run that begins with uncommitted
-changes cannot tell its own work from yours, and the config scope gate would attribute your
-half-finished afternoon to the first `config` ticket.
+The clean requirement follows what the run will do to each repository, not a blanket rule —
+a package-only plan does not need a spotless site tree.
+
+First, the **pipeline workspace**: `docs/plans/`, `docs/improvements/`, `CONTEXT.md`,
+`docs/adr/`, and `.claude/` in the site repo. The skills write these and the user commits
+them on their own schedule, so uncommitted workspace files are the pipeline's *normal
+working state* — never a refusal, and never staged into a ticket commit. (Adding the
+trial-copied `.claude/skills/drupal-*` to the site's `.gitignore` keeps them out of the
+listings entirely.)
+
+Then, by role:
+
+| Repository | Requirement |
+|---|---|
+| **Every target package repo** | Fully clean. Any output → refuse, printing it per repository. A run that begins with uncommitted changes cannot tell its own work from yours. |
+| **The site repo, when it is a target** (site tickets, or any `config`-tier ticket) | Clean **outside the pipeline workspace** — dirt in `config/` or code paths → refuse, because the scope gate would attribute your half-finished afternoon to the first `config` ticket. Workspace dirt is *listed informationally* and carried, not refused. |
+| **The site repo, when it is not a target** | No refusal. List its non-workspace dirt in the Run record as **pre-existing, untouched by this run**, so the morning report can prove whose changes are whose. |
+
+Refusal messages name only the refusal-worthy paths and the remedy (commit or stash);
+informational listings are labelled as such so they are not mistaken for a demand.
 
 ### 3. Refuse Neo DEV mode
 
@@ -94,8 +113,10 @@ run started now does a night's work it cannot land.
 ddev snapshot --name={plan}-{YYYYMMDD-HHMM}
 ```
 
-Then in the site repo and every targeted repository: record the current branch and commit,
-and create-or-checkout `feature/{plan}` (existing branch → resuming; check it out).
+Then in every **target** repository — the site repo included only when it is a target —
+record the current branch and commit, and create-or-checkout `feature/{plan}` (existing
+branch → resuming; check it out). A non-target site repo is left exactly as found: nothing
+will be committed there, so there is nothing to branch.
 
 Write the **Run record** in `plan.md` before the first ticket runs — rollback must be
 scriptable from this record alone, not reconstructed from memory in the morning:
@@ -105,19 +126,20 @@ scriptable from this record alone, not reconstructed from memory in the morning:
 
 - **Snapshot:** {name}
 - **Branches:** feature/{plan} in: {repo} (was {branch}@{short-sha}), …
+- **Pre-existing site dirt (untouched by this run):** {list, or None.}
 - **Rollback:**
   ```bash
   ddev snapshot restore --name={name}
   git -C {repo-path} checkout {prior-branch} && git -C {repo-path} branch -D feature/{plan}
-  # … one line per repository …
+  # … one line per branched repository …
   ddev drush cim -y          # config leg
   ddev npm run deploy        # assets leg
   ```
 - **Commits:** (appended as the run makes them)
 ```
 
-Four lines of rollback, four legs: database, git state per repository, exported config,
-built assets.
+Four lines of rollback, four legs: database, git state per branched repository, exported
+config, built assets.
 
 ### 5. Establish the run fingerprint
 
@@ -218,7 +240,10 @@ git -C "$REPO" commit -m "…"
 command stages none of the package work while succeeding — the run would report commits that
 contain nothing. This is the exact bug in HCF's orchestrator (its Step 4a) and the single
 most important thing this stage gets right. Inside a *package* repo, whose root is the
-package, `add -A` is fine; the site repo stages named paths.
+package, `add -A` is fine; the site repo stages named paths — and **never a pipeline
+workspace path** (`docs/plans/`, `docs/improvements/`, `CONTEXT.md`, `docs/adr/`,
+`.claude/`): the workspace stays uncommitted for the user's own review, and a ticket commit
+that swept it in would publish it under the wrong authorship.
 
 Messages are Conventional Commits with a leading gitmoji, lines ≤ 100 characters, so
 pipeline commits are indistinguishable from hand-written ones:
@@ -257,6 +282,12 @@ and this table is why none of them is ever a surprise}
 
 ## Verification notes
 {every SKIP and every pass-with-exclusion a gate reported, with its reason}
+
+## Uncommitted, by design
+The ledger updates in docs/plans/{plan}/ (run record, ticket statuses, checked criteria)
+are left uncommitted for your review — commit them in your own conventions.
+{plus the pre-existing site dirt list from the Run record, restated so nothing the run
+did not touch gets attributed to it}
 
 ## Recovery
 Snapshot: {name} · Branches: {list}

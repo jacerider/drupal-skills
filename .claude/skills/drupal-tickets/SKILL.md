@@ -175,3 +175,6 @@ place, so an interrupted run resumes from the files alone.
 - The graph passed all four validations, and the cycle check ran mechanically.
 - The user approved the exact table and graph that got written.
 - `plan.md` and `tickets/` exist, numbered in dependency order, every status `pending`.
+The plan directory is deliberately **left uncommitted** for the user's review; committing
+it is their step, in their own conventions. `/drupal-run` treats `docs/plans/` as pipeline
+workspace, so an uncommitted plan blocks nothing — pre-flight reads it from the tree.

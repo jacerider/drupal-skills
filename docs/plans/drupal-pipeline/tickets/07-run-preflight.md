@@ -40,3 +40,11 @@ uncommitted changes cannot tell its own work from yours.
 - Live verification (snapshot exists, branches exist, hand-rollback works) is ticket 10's
   trial. The rollback block covers all four legs: snapshot, per-repo git state, `drush cim`,
   asset rebuild.
+- **Trial finding (wps, neo-build-preparer):** the clean-tree rule as first written
+  required the site repo clean unconditionally, which blocked a package-only plan on the
+  pipeline's own uncommitted outputs. Returned to this ticket's letter — *target*
+  repositories must be clean — with the site repo scoped by role: clean outside the
+  pipeline workspace when it is a target, informational listing only when it is not. The
+  workspace (`docs/plans/`, `docs/improvements/`, `CONTEXT.md`, `docs/adr/`, `.claude/`)
+  stays uncommitted by design, per the user's decision, and is never staged into a ticket
+  commit. Pre-flight also now refuses when another plan is `in_progress`.

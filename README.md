@@ -28,9 +28,15 @@ site, copy them into that site's `.claude/skills/` (copy, never symlink):
 cp -R .claude/skills/drupal-* ~/Sites/augustAsh/wps/.claude/skills/
 ```
 
-Only the `drupal-*` directories — the site's own `neo-*` skills stay untouched. Start a
-**new session** in the site directory so they get picked up. To update after editing here,
-re-run the copy; to remove, delete the `drupal-*` directories from the site.
+Only the `drupal-*` directories — the site's own `neo-*` skills stay untouched. Add
+`.claude/skills/drupal-*` to the site's `.gitignore` so trial re-copies never show up as
+dirt. Start a **new session** in the site directory so they get picked up. To update after
+editing here, re-run the copy; to remove, delete the `drupal-*` directories from the site.
+
+**Who commits what:** the authoring skills (spec, tickets, improve) write files and leave
+them uncommitted — `CONTEXT.md`, `docs/plans/`, `docs/improvements/` are yours to review
+and commit in your own conventions, and the pipeline never counts them as dirt. The run
+commits only ticket work, inside each target repository. Nothing is ever pushed.
 
 ## 1 — `/drupal-setup` (once per site)
 
@@ -104,9 +110,10 @@ It validates the DAG (cycles reported with the path), tags genuinely parallel-sa
 
 ## 5 — `/drupal-run <plan>` (walk away)
 
-**Pre-flight refuses before touching anything**: dirty trees (named per repo), Neo DEV mode
-(`_neo.lock`), tickets whose tier the site can't verify, targets the contract doesn't
-allow. Then it takes a DDEV snapshot, creates `feature/<plan>` in the site repo and every
+**Pre-flight refuses before touching anything**: a dirty tree in any *target* repository
+(named per repo — the site repo only counts when the plan actually commits there, and the
+pipeline's own uncommitted outputs never count), Neo DEV mode (`_neo.lock`), tickets whose
+tier the site can't verify, targets the contract doesn't allow, another plan mid-flight. Then it takes a DDEV snapshot, creates `feature/<plan>` in the site repo and every
 target package, and writes the rollback block into `plan.md` — all four legs: database, git
 state, exported config, built assets.
 

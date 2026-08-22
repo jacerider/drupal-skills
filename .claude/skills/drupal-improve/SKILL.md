@@ -172,3 +172,6 @@ inside the package repo, and nothing is pushed.
 The backlog reflects the scan — every candidate graded, evidenced, statused, nothing
 rejected re-proposed — the report has been rendered and opened, and the user either has
 the exact `/drupal-spec` command for their pick or has left the backlog to stand.
+The backlog file is deliberately **left uncommitted** for the user's review; committing it
+is their step. `/drupal-run` treats `docs/improvements/` as pipeline workspace, so it
+blocks nothing.
