@@ -13,6 +13,7 @@ export type StatusKind =
   | 'complete'
   | 'failed'
   | 'ready'
+  | 'drafting'
   | 'open'
   | 'planned'
   | 'rejected'
@@ -24,6 +25,9 @@ const KNOWN: ReadonlySet<string> = new Set([
   'complete',
   'failed',
   'ready',
+  // A plan whose ticket files are being written right now: `/drupal-tickets` writes plan.md
+  // first with this status and flips it to `ready` once every ticket exists.
+  'drafting',
   'open',
   'planned',
   'rejected',
@@ -64,6 +68,29 @@ export function parseStatus(value: string | undefined): Status | undefined {
 /** Fold a status token for comparison without building a full Status. */
 export function statusKind(value: string | undefined): StatusKind {
   return parseStatus(value)?.kind ?? 'unknown';
+}
+
+/**
+ * How far through a ticket a status is, for comparing two records of the same ticket.
+ *
+ * `/drupal-run` writes the ticket file at every transition but only rewrites `plan.md`'s row
+ * on success (SKILL.md steps 3, 5 and 6). The table is a completion log, so a ticket file
+ * that is *ahead* of the table is the normal state of every ticket in flight and of every
+ * failed one — not a disagreement. Only the table running ahead of the file means something
+ * went wrong. `undefined` for statuses that carry no progress, which never compare.
+ */
+export function progressRank(kind: StatusKind): number | undefined {
+  switch (kind) {
+    case 'pending':
+      return 0;
+    case 'in-progress':
+    case 'failed':
+      return 1;
+    case 'complete':
+      return 2;
+    default:
+      return undefined;
+  }
 }
 
 /**

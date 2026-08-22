@@ -1,7 +1,13 @@
 import * as path from 'path';
 import type { Plan, Ticket } from '../model';
 import { findSection, findTitleLine, plainText, readMetaBlock, readSections, readTable, readTitle } from './meta';
-import { parseBlockedBy, parseStatus, parseTargets, parseTicketNumber } from './normalize';
+import {
+  parseBlockedBy,
+  parseStatus,
+  parseTargets,
+  parseTicketNumber,
+  progressRank,
+} from './normalize';
 import { parseTicket } from './ticket';
 
 export interface PlanInput {
@@ -17,10 +23,12 @@ export interface PlanInput {
 /**
  * Assemble a plan from its directory's files.
  *
- * The ticket files are the ledger — `/drupal-run` updates them in place as it walks, so
- * plan.md's table can lag behind a run in flight. Where both declare a status the file wins,
- * and the disagreement is recorded as a problem rather than hidden. Where only the table has
- * one, as in this repo's own plan, the table supplies it.
+ * The ticket files are the ledger. `/drupal-run` writes them at every transition but rewrites
+ * plan.md's row only when a ticket succeeds, so the table is a completion log that trails the
+ * files by design — a running ticket reads `in-progress` in its file and `pending` in the
+ * table, and a failed one never reaches the table at all. Where both declare a status the
+ * file wins, silently; only the table running *ahead* of a file is reported. Where only the
+ * table has one, as in this repo's own plan, the table supplies it.
  */
 export function parsePlan(input: PlanInput): Plan {
   const problems: string[] = [];
@@ -60,13 +68,20 @@ export function parsePlan(input: PlanInput): Plan {
     }
   }
 
+  const declaredStatus = parseStatus(meta?.get('status')) ?? parseSpecStatus(input.specContent);
+  const drafting = declaredStatus?.kind === 'drafting';
+
   const numbers = [...new Set([...fromFiles.keys(), ...fromTable.keys()])].sort((a, b) => a - b);
   const tickets: Ticket[] = numbers.map((number) => {
     const file = fromFiles.get(number);
     const row = fromTable.get(number);
 
     if (!file && row) {
-      problems.push(`Ticket ${pad(number)} is in the plan table but has no file.`);
+      // While `/drupal-tickets` is writing, plan.md's table is complete and the ticket files
+      // are still arriving. Rows without files are the expected state, not a defect.
+      if (!drafting) {
+        problems.push(`Ticket ${pad(number)} is in the plan table but has no file.`);
+      }
       return {
         number,
         title: row.title,
@@ -91,10 +106,16 @@ export function parsePlan(input: PlanInput): Plan {
       merged.status = parseStatus(row!.status);
       merged.statusSource = 'table';
     } else if (merged.status && row!.status) {
+      // The run rewrites plan.md's row only when a ticket succeeds, so the table trailing the
+      // file is how a ticket in flight — or a failed one — is supposed to look. Only the
+      // table claiming progress the ticket file does not have is worth reporting.
       const tableStatus = parseStatus(row!.status);
-      if (tableStatus && tableStatus.kind !== merged.status.kind) {
+      const tableRank = tableStatus ? progressRank(tableStatus.kind) : undefined;
+      const fileRank = progressRank(merged.status.kind);
+      if (tableRank !== undefined && fileRank !== undefined && tableRank > fileRank) {
         problems.push(
-          `Ticket ${pad(number)}: file says ${merged.status.kind}, plan table says ${tableStatus.kind} — the file wins.`,
+          `Ticket ${pad(number)}: the plan table says ${tableStatus!.kind}, but the ticket file says ${merged.status.kind}. ` +
+            `The table only advances when a ticket succeeds, so it should never be ahead — the file wins.`,
         );
       }
     }
@@ -110,7 +131,7 @@ export function parsePlan(input: PlanInput): Plan {
     dir: input.dir,
     planFile: input.planFile,
     specFile: input.specFile,
-    declaredStatus: parseStatus(meta?.get('status')) ?? parseSpecStatus(input.specContent),
+    declaredStatus,
     objective: readObjective(meta?.get('objective'), sections, input.specContent),
     tickets,
     problems,

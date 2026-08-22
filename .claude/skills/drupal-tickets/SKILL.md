@@ -158,7 +158,32 @@ are the tiers what you'd have chosen? Iterate until approved.
 
 ## Step 5: Write the plan
 
-Only after approval. `docs/plans/<plan>/`:
+Only after approval. `docs/plans/<plan>/`, **in this order** — the order is the point, and the
+reason is below:
+
+### 5a. `plan.md` first, status `drafting`
+
+Everything it needs is already settled: step 4's table and graph are what the user approved.
+Write the whole container now — spec link, objective, an empty **Run record** (`Snapshot: —`,
+`Branches: —`, `Rollback: —` — pre-flight fills it), the ticket table with every Status
+`pending`, the dependency graph, the frontier at start — with one difference:
+
+```markdown
+**Status:** drafting
+```
+
+`drafting` means *the ticket files are being written right now*. It is not a runnable state:
+`/drupal-run` takes `ready` or `in_progress` and must not pick up a plan whose tickets are
+half-written.
+
+**Why this file comes first.** Until it exists, a plan directory holding only `spec.md` is
+indistinguishable from one nobody has touched in a week — there is no way to tell "tickets are
+being built" from "tickets were never started", and an interrupted ticketing leaves nothing
+behind saying so. Writing the container first makes the work visible while it happens: the
+plan, its objective and its full ticket list are on disk immediately, and the ticket files
+land into a table that already expects them.
+
+### 5b. The ticket files
 
 - **`tickets/NN-slug.md`**, numbered from `01` in dependency order (blockers before blocked):
 
@@ -184,10 +209,15 @@ Only after approval. `docs/plans/<plan>/`:
   No file paths or code snippets — they stale fast. Exception: a snippet that *encodes a
   decision* (a schema, a settings shape) earns its place, trimmed to the decision.
 
-- **`plan.md`** — the container, in the format `docs/plans/drupal-pipeline/plan.md` itself
-  demonstrates: status `ready`, spec link, objective, an empty **Run record** (`Snapshot: —`,
-  `Branches: —`, `Rollback: —` — pre-flight fills it), the ticket table with a Status column
-  all `pending`, the dependency graph, and the frontier at start.
+### 5c. Flip the plan to `ready`
+
+Every ticket file written and numbered → change `plan.md`'s `**Status:**` from `drafting` to
+`ready`. That single edit is what hands the plan to `/drupal-run`, and it happens last, so a
+plan is never runnable before its tickets exist.
+
+Interrupted before this? The plan stays `drafting`, which is the honest record: the table says
+what was approved, and the gap between it and `tickets/` says exactly how far the writing got.
+Re-run `/drupal-tickets` on the same plan to finish it — do not re-interview.
 
 The ticket files are the run's ledger: `/drupal-run` marks criteria and flips `Status:` in
 place, so an interrupted run resumes from the files alone.
@@ -198,7 +228,9 @@ place, so an interrupted run resumes from the files alone.
   objects; isolated tags are justified three ways.
 - The graph passed all four validations, and the cycle check ran mechanically.
 - The user approved the exact table and graph that got written.
-- `plan.md` and `tickets/` exist, numbered in dependency order, every status `pending`.
+- `plan.md` and `tickets/` exist, numbered in dependency order, every ticket status `pending`.
+- `plan.md` was written **before** the ticket files and its own status ends at `ready` — a
+  plan left `drafting` means the writing did not finish.
 The plan directory is deliberately **left uncommitted** for the user's review; committing
 it is their step, in their own conventions. `/drupal-run` treats `docs/plans/` as pipeline
 workspace, so an uncommitted plan blocks nothing — pre-flight reads it from the tree.

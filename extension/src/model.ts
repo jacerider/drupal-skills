@@ -81,9 +81,15 @@ export type TicketState =
   | 'frontier'
   | 'blocked'
   | 'pending'
+  | 'unwritten'
   | 'unknown';
 
 export function ticketState(ticket: Ticket, plan: Plan): TicketState {
+  // A row the approved table declares but `/drupal-tickets` has not written yet. Calling it
+  // ready to start would be wrong twice over: there is no file to work from, and the run
+  // cannot pick the plan up at all while it is drafting.
+  if (ticket.file === undefined && plan.declaredStatus?.kind === 'drafting') return 'unwritten';
+
   const kind = ticket.status?.kind;
   if (kind === 'complete' || kind === 'in-progress' || kind === 'failed') return kind;
   // `pending`, or no status anywhere: the DAG decides which of the two states the files
@@ -165,9 +171,27 @@ export function planProgress(plan: Plan): PlanProgress {
 }
 
 /** Rolled-up plan state for the tree row and the status bar. */
-export type PlanState = 'complete' | 'in-progress' | 'failed' | 'ready' | 'unticketed' | 'unknown';
+export type PlanState =
+  | 'complete'
+  | 'in-progress'
+  | 'failed'
+  | 'ready'
+  | 'drafting'
+  | 'unticketed'
+  | 'unknown';
+
+/** How many of the plan table's tickets have a file yet — the drafting progress axis. */
+export function ticketsWritten(plan: Plan): { written: number; total: number } {
+  return {
+    written: plan.tickets.filter((t) => t.file !== undefined).length,
+    total: plan.tickets.length,
+  };
+}
 
 export function planState(plan: Plan): PlanState {
+  // `/drupal-tickets` writes plan.md first and flips it to `ready` once every ticket file
+  // exists, so this is the one state that is true while another skill is mid-write.
+  if (plan.declaredStatus?.kind === 'drafting') return 'drafting';
   if (!plan.planFile || plan.tickets.length === 0) return 'unticketed';
 
   const progress = planProgress(plan);
@@ -196,14 +220,24 @@ export function tierBadge(tier: string | undefined): string | undefined {
   return token !== undefined && TIERS.has(token) ? token : undefined;
 }
 
-/** `/drupal-run` accepts a plan whose status is `ready` or `in_progress`. */
+/**
+ * `/drupal-run` accepts a plan whose status is `ready` or `in_progress`.
+ *
+ * A `drafting` plan is deliberately excluded: its ticket files are still being written, and
+ * the run must not pick up a half-written plan.
+ */
 export function isRunnable(plan: Plan): boolean {
   if (!plan.planFile || plan.tickets.length === 0) return false;
   const state = planState(plan);
   return state === 'ready' || state === 'in-progress' || state === 'failed';
 }
 
-/** `/drupal-tickets` accepts a spec whose `tickets/` is missing or empty. */
+/**
+ * `/drupal-tickets` accepts a spec whose `tickets/` is missing or empty — and also a plan left
+ * `drafting` by an interrupted run of it, which is resumed rather than re-interviewed.
+ */
 export function isTicketable(plan: Plan): boolean {
-  return plan.specFile !== undefined && plan.tickets.length === 0;
+  if (plan.specFile === undefined) return false;
+  if (planState(plan) === 'drafting') return true;
+  return plan.tickets.length === 0;
 }

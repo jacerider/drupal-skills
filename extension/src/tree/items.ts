@@ -7,6 +7,7 @@ import {
   isTicketable,
   planProgress,
   planState,
+  ticketsWritten,
   tierBadge,
   ticketState,
   unmetBlockers,
@@ -25,6 +26,7 @@ const TICKET_ICON: Record<TicketState, { icon: string; color?: string }> = {
   frontier: { icon: 'play', color: 'charts.yellow' },
   blocked: { icon: 'lock', color: 'disabledForeground' },
   pending: { icon: 'circle-outline', color: 'disabledForeground' },
+  unwritten: { icon: 'ellipsis', color: 'disabledForeground' },
   unknown: { icon: 'question', color: 'disabledForeground' },
 };
 
@@ -33,6 +35,7 @@ const PLAN_ICON: Record<PlanState, { icon: string; color?: string }> = {
   'in-progress': { icon: 'sync~spin', color: 'charts.blue' },
   failed: { icon: 'error', color: 'charts.red' },
   ready: { icon: 'circle-large-outline', color: 'charts.yellow' },
+  drafting: { icon: 'loading~spin', color: 'charts.purple' },
   unticketed: { icon: 'note', color: 'charts.purple' },
   unknown: { icon: 'question', color: 'disabledForeground' },
 };
@@ -145,11 +148,19 @@ function planItem(plan: Plan, id: string): vscode.TreeItem {
   item.id = id;
 
   const bits: string[] = [];
-  if (state === 'unticketed') bits.push('spec only — no tickets');
-  else bits.push(`${progress.complete}/${progress.total}`);
-  if (state === 'failed') bits.push('halted');
-  else if (next.length > 0 && state !== 'complete') {
-    bits.push(`next: ${next.map((t) => pad(t.number)).join(', ')}`);
+  if (state === 'drafting') {
+    // While the tickets are being written, the useful number is how many exist, not how many
+    // are done — they are all `pending` by definition.
+    const { written, total } = ticketsWritten(plan);
+    bits.push('writing tickets', `${written}/${total}`);
+  } else if (state === 'unticketed') {
+    bits.push('spec only — no tickets');
+  } else {
+    bits.push(`${progress.complete}/${progress.total}`);
+    if (state === 'failed') bits.push('halted');
+    else if (next.length > 0 && state !== 'complete') {
+      bits.push(`next: ${next.map((t) => pad(t.number)).join(', ')}`);
+    }
   }
   item.description = bits.join(' · ');
 
@@ -179,7 +190,9 @@ function ticketItem(plan: Plan, ticket: Ticket, id: string): vscode.TreeItem {
   item.id = id;
 
   const bits: string[] = [];
-  if (state === 'blocked') {
+  if (state === 'unwritten') {
+    bits.push('not written yet');
+  } else if (state === 'blocked') {
     bits.push(`blocked by ${unmetBlockers(ticket, plan).map((b) => pad(b.number)).join(', ')}`);
   } else if (state === 'frontier') {
     bits.push('ready');
@@ -213,7 +226,15 @@ function planTooltip(
   md.appendMarkdown(`**${plan.name}** — ${state}\n\n`);
   if (plan.objective) md.appendMarkdown(`${plan.objective}\n\n`);
 
-  if (plan.tickets.length === 0) {
+  if (state === 'drafting') {
+    const { written, total } = ticketsWritten(plan);
+    md.appendMarkdown(
+      `\`/drupal-tickets\` is writing this plan — ${written} of ${total} ticket files exist.\n\n` +
+        'The table below was approved before writing started; rows without a file yet are ' +
+        'expected. It becomes runnable when the last ticket lands and the status flips to ' +
+        '`ready`.\n\n',
+    );
+  } else if (plan.tickets.length === 0) {
     md.appendMarkdown('A spec with no tickets yet.\n\n');
   } else {
     md.appendMarkdown(

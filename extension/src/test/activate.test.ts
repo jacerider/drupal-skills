@@ -233,12 +233,42 @@ test('inconsistencies surface as their own branch rather than being swallowed', 
   const problems = nodes.find((n) => n.node.kind === 'problems');
   assert.ok(problems, 'a plan with problems must show them');
   const messages = nodes.filter((n) => n.node.kind === 'problem').map((n) => n.node.message);
-  assert.ok(messages.some((m: string) => /file says failed, plan table says in-progress/.test(m)));
+  assert.ok(messages.some((m: string) => /Ticket 07: the plan table says complete/.test(m)));
+  // Ticket 02's file is ahead of the table, which is the run behaving normally.
+  assert.equal(messages.some((m: string) => /Ticket 02/.test(m)), false);
 
   // The halted plan is still runnable — resuming it is the whole point.
-  const plan = nodes.find((n) => n.node.kind === 'plan')!;
+  const plan = nodes.find((n) => n.node.kind === 'plan' && n.node.plan.name === 'halted-run')!;
   assert.match(plan.item.contextValue, /\brunnable\b/);
   assert.match(String(plan.item.description), /halted/);
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
+test('a plan mid-ticketing is shown as being written, and offers only /drupal-tickets', async () => {
+  const { provider, subscriptions } = await activateWith([path.join(FIXTURES, 'synthetic')]);
+  const nodes = walk(provider);
+  const plan = nodes.find((n) => n.node.kind === 'plan' && n.node.plan.name === 'being-written')!;
+
+  assert.match(String(plan.item.description), /writing tickets · 2\/4/);
+  assert.equal(plan.item.iconPath.id, 'loading~spin');
+  assert.match(plan.item.contextValue, /\bticketable\b/);
+  assert.doesNotMatch(plan.item.contextValue, /\brunnable\b/);
+  assert.match(plan.item.tooltip.value, /is writing this plan — 2 of 4 ticket files exist/);
+
+  // The rows still waiting for a file are dimmed, not advertised as ready to start.
+  const ticket = (n: number) =>
+    nodes.find(
+      (x) => x.node.kind === 'ticket' && x.node.plan.name === 'being-written' && x.node.ticket.number === n,
+    )!;
+  assert.equal(ticket(3).item.iconPath.id, 'ellipsis');
+  assert.match(String(ticket(3).item.description), /not written yet/);
+  assert.equal(ticket(1).item.iconPath.id, 'play');
+
+  // And none of it is reported as an inconsistency.
+  assert.equal(
+    nodes.some((n) => n.node.kind === 'problems' && n.node.plan.name === 'being-written'),
+    false,
+  );
   for (const disposable of subscriptions) disposable.dispose();
 });
 

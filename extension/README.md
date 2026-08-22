@@ -77,9 +77,47 @@ comparison but keep their raw string for display; an unrecognized status renders
 rather than being coerced; and metadata is only ever read from the contiguous block under a
 heading, because prose further down uses the same bold styling for emphasis.
 
-Where a ticket file and the plan table disagree, **the file wins** — the run writes the ticket
-first and does not always reach the table — and the disagreement is shown as an inconsistency
-rather than hidden.
+## The table trails the files, by design
+
+`/drupal-run` writes a ticket file at every transition, but rewrites `plan.md`'s row only when
+a ticket **succeeds** (SKILL.md steps 3, 5 and 6):
+
+| Step | Ticket file | `plan.md` table |
+|---|---|---|
+| 3 — the ticket starts | `in-progress` | untouched |
+| 5 — the ticket fails | `failed` | untouched |
+| 6 — the ticket succeeds | `complete` | row updated |
+
+So the table is a **completion log, not a live mirror**. Every ticket in flight reads
+`in-progress` in its file and `pending` in the table, and a failed ticket never reaches the
+table at all. That is not a disagreement, and the sidebar says nothing about it — it just
+shows the file's status, which is the true one.
+
+The table running **ahead** of a ticket file is the only direction worth reporting: since the
+table advances only on success, it can never legitimately claim progress the file does not
+have. That means a hand-edit or a half-finished write, and it shows as an inconsistency.
+
+## Watching a plan get written
+
+`/drupal-tickets` writes `plan.md` **first**, with `**Status:** drafting` and the full ticket
+table it just got approved, then the ticket files, then flips the status to `ready`. So a plan
+being broken into tickets shows up as it happens:
+
+```
+✎ neo-build-scope-constant     writing tickets · 2/4
+    ▶ 01  First slice                    ready · lint
+    ·  02  Second slice                   blocked by 01 · unit
+    …  03  Third slice                    not written yet · unit
+    …  04  Fourth slice                   not written yet · unit
+```
+
+Rows waiting for their file are dimmed and say so rather than being advertised as ready to
+start — there is nothing to work from yet, and the run cannot pick the plan up at all while it
+is `drafting`. That state offers `/drupal-tickets` and never `/drupal-run`, so an interrupted
+ticketing is resumed rather than half-executed.
+
+Before this, a plan mid-ticketing was indistinguishable from one nobody had touched: both read
+`spec only — no tickets`.
 
 ## Installing it
 

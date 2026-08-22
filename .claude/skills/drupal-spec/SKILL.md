@@ -19,6 +19,9 @@ Read `$SITE/.claude/drupal.md` first. It names the gates, tiers and repositories
 tickets will eventually declare, and a spec that proposes work the site cannot verify is wrong
 before it starts.
 
+A **site-only feature is the common case**: the spec's tickets then target the site repo
+alone, and nothing downstream assumes a package is involved.
+
 ## Asking the user
 
 **Every question this skill puts to the user goes through the AskUserQuestion tool** — at

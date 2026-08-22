@@ -23,12 +23,14 @@ and a status the vocabulary does not know.
 | 04 | Fourth, blocked on a ticket nobody wrote | 99 (Ghost) | pkg | unit | pending |
 | 05 | Fifth, in a state we do not know | 01 (First, and done) | pkg | unit | marinating |
 | 06 | Sixth, in the table with no file | 01 (First, and done) | pkg | lint | pending |
+| 07 | Seventh, where the table claims work the file has not done | 01 (First, and done) | pkg | unit | complete |
 
 ## Dependency graph
 
 ```
 01 ─┬─► 02 ─► 03
     ├─► 05
-    └─► 06
+    ├─► 06
+    └─► 07
 99 ─► 04
 ```

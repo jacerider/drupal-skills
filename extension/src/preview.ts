@@ -16,6 +16,7 @@ import {
   planProgress,
   planState,
   ticketState,
+  ticketsWritten,
   tierBadge,
   unmetBlockers,
 } from './model';
@@ -42,13 +43,16 @@ async function main(): Promise<void> {
         isTicketable(plan) ? '/drupal-tickets' : undefined,
       ].filter(Boolean);
 
+      const written = ticketsWritten(plan);
       const summary =
-        plan.tickets.length === 0
-          ? 'spec only — no tickets'
-          : `${progress.complete}/${progress.total}` +
-            (next.length > 0 && state !== 'complete'
-              ? ` · next: ${next.map((t) => pad(t.number)).join(', ')}`
-              : '');
+        state === 'drafting'
+          ? `writing tickets · ${written.written}/${written.total}`
+          : plan.tickets.length === 0
+            ? 'spec only — no tickets'
+            : `${progress.complete}/${progress.total}` +
+              (next.length > 0 && state !== 'complete'
+                ? ` · next: ${next.map((t) => pad(t.number)).join(', ')}`
+                : '');
       console.log(
         `  ${glyph(state)} ${plan.name}  [${state}] ${summary}` +
           (actions.length > 0 ? `  → ${actions.join(', ')}` : ''),
@@ -57,7 +61,9 @@ async function main(): Promise<void> {
       for (const ticket of plan.tickets) {
         const tState = ticketState(ticket, plan);
         const bits: string[] = [];
-        if (tState === 'blocked') {
+        if (tState === 'unwritten') {
+          bits.push('not written yet');
+        } else if (tState === 'blocked') {
           bits.push(`blocked by ${unmetBlockers(ticket, plan).map((b) => pad(b.number)).join(', ')}`);
         } else if (tState === 'frontier') {
           bits.push('READY');
@@ -115,6 +121,10 @@ function glyph(state: string): string {
       return '·';
     case 'ready':
       return '○';
+    case 'drafting':
+      return '✎';
+    case 'unwritten':
+      return '…';
     case 'unticketed':
       return '◇';
     default:

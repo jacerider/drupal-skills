@@ -9,6 +9,7 @@ import {
   isRunnable,
   isTicketable,
   ticketState,
+  ticketsWritten,
   type Plan,
 } from '../model';
 import { readCheckboxes, readMetaBlock, readTable } from '../parse/meta';
@@ -242,15 +243,40 @@ test('a spec with no tickets is ticketable, not runnable', async () => {
   assert.match(p.objective ?? '', /render path an owner/);
 });
 
-test('a halted run: the ticket file beats the plan table, and says so', async () => {
+test('a halted run: the ticket file beats the plan table', async () => {
   const p = await plan(SYNTHETIC, 'halted-run');
   assert.equal(byNumber(p, 2).status?.kind, 'failed');
-  assert.ok(
-    p.problems.some((m) => /Ticket 02: file says failed, plan table says in-progress/.test(m)),
-    `expected a contradiction problem, got ${JSON.stringify(p.problems)}`,
-  );
   assert.equal(planState(p), 'failed');
   assert.ok(isRunnable(p));
+});
+
+test('the table trailing the file is the run working normally, not a problem', async () => {
+  // /drupal-run marks a ticket in-progress and failed in its file only; plan.md's row moves
+  // when a ticket *succeeds*. So the table trailing is how every ticket in flight looks.
+  const p = await plan(SYNTHETIC, 'halted-run');
+  assert.equal(byNumber(p, 2).status?.kind, 'failed'); // table still says in-progress
+  assert.equal(
+    p.problems.some((m) => /Ticket 02/.test(m)),
+    false,
+    `a trailing table must be silent, got ${JSON.stringify(p.problems)}`,
+  );
+
+  // The same holds for a live run: file in-progress, table pending.
+  const live = await plan(WPS, 'neo-build-exit-codes');
+  assert.equal(
+    live.problems.some((m) => /plan table/.test(m)),
+    false,
+    `got ${JSON.stringify(live.problems)}`,
+  );
+});
+
+test('the table running ahead of the file is reported — it can only be a bad write', async () => {
+  const p = await plan(SYNTHETIC, 'halted-run');
+  assert.equal(byNumber(p, 7).status?.kind, 'pending');
+  assert.ok(
+    p.problems.some((m) => /Ticket 07: the plan table says complete, but the ticket file says pending/.test(m)),
+    `expected the backwards case to be reported, got ${JSON.stringify(p.problems)}`,
+  );
 });
 
 test('a halted run: an unknown status stays unknown, a ghost blocker is reported', async () => {
@@ -274,6 +300,45 @@ test('a halted run: a table row with no ticket file is kept and flagged', async 
 test('a failed ticket blocks what follows it', async () => {
   const p = await plan(SYNTHETIC, 'halted-run');
   assert.equal(ticketState(byNumber(p, 3), p), 'blocked');
+});
+
+// ------------------------------------------- a plan mid-way through ticketing
+
+test('a plan being written reports what exists, not what is done', async () => {
+  const p = await plan(SYNTHETIC, 'being-written');
+  assert.equal(p.declaredStatus?.kind, 'drafting');
+  assert.equal(planState(p), 'drafting');
+  assert.deepEqual(ticketsWritten(p), { written: 2, total: 4 });
+  // Every ticket is `pending` by definition while drafting, so the done count says nothing.
+  assert.equal(planProgress(p).complete, 0);
+});
+
+test('a plan being written is offered to /drupal-tickets, never to /drupal-run', async () => {
+  const p = await plan(SYNTHETIC, 'being-written');
+  assert.equal(isRunnable(p), false, 'the run must not pick up a half-written plan');
+  assert.ok(isTicketable(p), 'resuming an interrupted ticketing is the useful action');
+});
+
+test('rows awaiting their file are not offered as ready to start', async () => {
+  const p = await plan(SYNTHETIC, 'being-written');
+  assert.equal(ticketState(byNumber(p, 3), p), 'unwritten');
+  assert.equal(ticketState(byNumber(p, 4), p), 'unwritten');
+  // 01 has a file and no blockers, so it is genuinely the frontier-to-be.
+  assert.equal(ticketState(byNumber(p, 1), p), 'frontier');
+  assert.equal(ticketState(byNumber(p, 2), p), 'blocked');
+});
+
+test('a table row with no file is silent while drafting, reported once ready', async () => {
+  const drafting = await plan(SYNTHETIC, 'being-written');
+  assert.deepEqual(
+    drafting.problems,
+    [],
+    `a plan mid-write must be quiet, got ${JSON.stringify(drafting.problems)}`,
+  );
+
+  // The same shape in a finished plan is a real defect.
+  const halted = await plan(SYNTHETIC, 'halted-run');
+  assert.ok(halted.problems.some((m) => /Ticket 06 is in the plan table but has no file/.test(m)));
 });
 
 // ------------------------------------------------------------------ scanning

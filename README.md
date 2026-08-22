@@ -80,6 +80,13 @@ session that ran the scan.
 
 ## 3 — `/drupal-spec [request | module N] [--auto]` (a request becomes a spec)
 
+**Planning a new site feature is this skill.** Describe the feature —
+`/drupal-spec "member directory with filterable specialties"` — and the frontier
+interview, the glossary, and the ADR discipline do the rest (that combination is the
+`grill-with-docs` idea, vendored). No module, no backlog, no package required: tickets
+targeting only the site repo are the normal case, and the whole pipeline downstream works
+the same.
+
 Three ways in:
 
 - **A feature request** — `/drupal-spec` plus the ask. It explores the codebase first
@@ -98,6 +105,12 @@ Three ways in:
 Add `--auto` to take every recommended answer without being asked — the spec then carries
 an **Assumed decisions** section listing each one, so review means scanning assumptions
 instead of answering questions. Only a genuinely unrankable question still stops.
+
+**Versus Claude's plan mode:** plan mode designs *this session's* work and evaporates
+with it. `/drupal-spec` leaves durable artifacts — `spec.md`, glossary, ADRs — that feed
+`/drupal-tickets` → `/drupal-run` with gates, a snapshot, and per-repository commits.
+Exploratory work that stays in-session: plan mode. Anything that should end as tickets, a
+run, and a committed record: this skill.
 
 Either way the interview runs in frontier rounds — every question numbered with a
 recommendation, must-answers separated from stated defaults — maintaining `CONTEXT.md` as

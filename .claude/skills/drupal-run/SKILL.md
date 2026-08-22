@@ -173,6 +173,11 @@ scriptable from this record alone, not reconstructed from memory in the morning:
 Four lines of rollback, four legs: database, git state per branched repository, exported
 config, built assets.
 
+Then set the plan's own `**Status:** in_progress` in the same write. This is the flag the
+refusal above reads: a plan only becomes `in_progress` here, so leaving it `ready` while a run
+is under way means a second run against a second plan sees no reason to refuse, and two runs
+share one database. Write it before the first ticket, not after.
+
 ### 5. Establish the run fingerprint
 
 Read `docs/plans/{plan}/.phase-fingerprint` and handle **three distinct states** —
@@ -244,8 +249,13 @@ any `FAIL` fails the ticket.
 
 First failure → retry the ticket **with the gate's failure output in context**, so the retry
 is informed rather than hopeful. Second failure → mark it `Status: failed` with the gate
-name and output in the ticket file, and **halt the entire run** — straight to Part 3's
-halted report. Do not continue to unblocked tickets: execution is serial because state is
+name and output in the ticket file, **update its row in `plan.md` to `failed`**, and **halt
+the entire run** — straight to Part 3's halted report. The plan's own status stays
+`in_progress`; that is what makes the halt resumable.
+
+Updating the row matters because the table is otherwise only touched on success: leave it and
+`plan.md` shows the failed ticket as `pending`, making a halted plan indistinguishable from
+one that never started to anyone reading the file cold. Do not continue to unblocked tickets: execution is serial because state is
 shared, so every subsequent ticket would build on the damage, and there is no independent
 parallel track whose progress justifies pressing on.
 
@@ -296,6 +306,13 @@ site's last line and the run does not get to overrule it.
 
 Append every commit to the Run record as it lands: repository, short sha, subject, ticket.
 **Nothing is ever pushed.**
+
+### Close the plan
+
+Every ticket `complete` → set the plan's own `**Status:** complete` in `plan.md`. A halted run
+leaves it `in_progress`, which is what makes it resumable and what keeps the two states apart
+on disk: `in_progress` with a `failed` ticket is a halt, `in_progress` with none is a run still
+under way or one that died mid-ticket.
 
 ### The end state
 
