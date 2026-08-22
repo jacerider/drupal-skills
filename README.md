@@ -1,0 +1,138 @@
+# Drupal Agent Pipeline
+
+Eight skills that carry a piece of Drupal work from intake to committed code, with
+verification built for Drupal rather than for a fast JS test suite. This repo is where they
+are developed; they run inside a real DDEV site.
+
+**Status: pre-trial.** Six of the eight exist; `/drupal-triage` and `/drupal-handoff` wait
+on the first end-to-end trial (ticket 10), and nothing is promoted to `~/.claude/skills`
+until that trial passes. Design record: [docs/plans/drupal-pipeline/](docs/plans/drupal-pipeline/).
+
+| Skill | One line | Exists |
+|---|---|---|
+| `/drupal-setup` | Once per site: write the site contract, print the pipeline | ✅ |
+| `/drupal-improve` | Scan a module for graded improvement candidates | ✅ |
+| `/drupal-spec` | Interview a request into a spec | ✅ |
+| `/drupal-tickets` | Break a spec into tiered tickets with a validated DAG | ✅ |
+| `/drupal-run` | Execute the tickets unattended; commit per repository; report | ✅ |
+| `/drupal-review` | Review a branch on two axes, across every repo it touches | ✅ |
+| `/drupal-triage` | Intake state machine for incoming requests | after trial |
+| `/drupal-handoff` | Compact an interrupted run for a fresh context | after trial |
+
+## 0 — Install into a site for trial
+
+Skills here are only visible to sessions started in this directory. To trial them on a real
+site, copy them into that site's `.claude/skills/` (copy, never symlink):
+
+```bash
+cp -R .claude/skills/drupal-* ~/Sites/augustAsh/wps/.claude/skills/
+```
+
+Only the `drupal-*` directories — the site's own `neo-*` skills stay untouched. Start a
+**new session** in the site directory so they get picked up. To update after editing here,
+re-run the copy; to remove, delete the `drupal-*` directories from the site.
+
+## 1 — `/drupal-setup` (once per site)
+
+Inspects the site — DDEV project, gates, config layout, splits, which `jacerider/*`
+packages are commit-eligible git checkouts — and writes **the site contract**,
+`.claude/drupal.md`. Every other skill reads it instead of asking.
+
+- It detects from evidence, not intent: a `grumphp.yml` with no `vendor/bin/grumphp` is
+  recorded as the mirage it is.
+- It ends by printing the **resolved pipeline**: what fires at each of the five phases
+  (`pre-run` · `pre-ticket` · `verify` · `pre-commit` · `post-run`).
+- Read the file it writes; it is meant to be hand-edited, and it is committed.
+- Re-running later reports drift against the site instead of overwriting.
+
+## 2 — `/drupal-improve <module>` (optional — generates work)
+
+Point it at a module (typically a `jacerider/*` checkout) or let it find hot spots from git
+history. It runs the full-module sweeps the gates deliberately don't, grades candidates
+(Strong / Worth exploring / Speculative) with evidence and blast radius, and keeps a
+backlog at `docs/improvements/<module>.md`. Pick a candidate and it starts `/drupal-spec`
+warm. Read-only — safe anywhere, anytime.
+
+## 3 — `/drupal-spec` (a feature becomes a spec)
+
+Explores the codebase first (exported config is the data model), then interviews in
+frontier rounds — every question numbered with a recommendation, must-answers separated
+from stated defaults. Maintains `CONTEXT.md` as terms resolve; offers an ADR only when a
+decision is hard to reverse, surprising, *and* a real trade-off. A fully-specified request
+skips the interview. Output: `docs/plans/<plan>/spec.md`.
+
+## 4 — `/drupal-tickets` (a spec becomes a plan)
+
+Vertical slices, each declaring **blocked-by**, **target repository**, and **tier**:
+
+- `lint` — phpcs + phpstan on changed files. The floor under everything.
+- `unit` — a PHPUnit test at a real seam, written first and observed red.
+- `config` — a scoped export; the ticket enumerates its expected config objects and any
+  drift outside that list halts the run.
+- `visual` — build + screenshot checked against the acceptance criteria.
+
+It validates the DAG (cycles reported with the path), tags genuinely parallel-safe tickets
+`isolated`, and shows you the table, the graph, and every config ticket's object list
+**before writing anything**. Output: `docs/plans/<plan>/plan.md` + `tickets/`.
+
+## 5 — `/drupal-run <plan>` (walk away)
+
+**Pre-flight refuses before touching anything**: dirty trees (named per repo), Neo DEV mode
+(`_neo.lock`), tickets whose tier the site can't verify, targets the contract doesn't
+allow. Then it takes a DDEV snapshot, creates `feature/<plan>` in the site repo and every
+target package, and writes the rollback block into `plan.md` — all four legs: database, git
+state, exported config, built assets.
+
+Then the walk: serial by default, each ticket verified at its tier, one retry with the
+failure output in context, then a **full halt** — no ticket runs on damaged state. One
+commit per ticket **per repository** (never `git add -A` at the site root — package
+checkouts are gitignored there), Conventional Commits with gitmoji, every pre-commit hook
+firing normally. **Nothing is ever pushed.**
+
+The morning report lists every commit (repository, subject, ticket), repeats the rollback
+block, and on a halt names the ticket, the gate, and its output. Review with `pkg tower`;
+resume with `/drupal-run <plan>` — progress lives in the ticket files, so it continues
+rather than restarts.
+
+## 6 — `/drupal-review <branch|plan>` (before you keep it)
+
+Two independent passes, side by side: **Standards** (what phpcs can't see — injection,
+cache metadata, access, Twig escaping, update hooks) and **Spec** (checked acceptance
+criteria are audited as claims; scope creep in a shared package is flagged loudly). Works
+across every repository the branch touches, and on branches the pipeline didn't make.
+
+## Extending — a site joins the pipeline without editing it
+
+Any agent or skill on the site declaring a `phase:` in its frontmatter is discovered and
+runs; `order:` sorts within a phase, `tier:` scopes a verify step. A site file overrides a
+bundled gate of the same `name`. No registry anywhere.
+
+```yaml
+---
+name: my-site-check
+phase: verify
+tier: always
+---
+```
+
+Debugging: `.claude/skills/drupal-run/discover-phases.sh` with no arguments prints all five
+phases with explicit empty markers — the fastest answer to "why didn't my step fire?".
+Details: [PHASES.md](.claude/skills/drupal-run/PHASES.md) ·
+[TIERS.md](.claude/skills/drupal-run/TIERS.md) ·
+contract format: [SITE-CONTRACT.md](.claude/skills/drupal-setup/SITE-CONTRACT.md).
+
+## The wps trial (ticket 10)
+
+What "tested" means before anything promotes — pick one real feature that:
+
+1. covers `unit`, `config` **and** `visual` tiers;
+2. touches the site repo **and** at least one `jacerider/*` package;
+3. runs unattended: `/drupal-spec` → `/drupal-tickets` → `/drupal-run`, then walk away.
+
+While it runs (or after), deliberately make one out-of-scope config change and confirm the
+scope check halts with that object named. In the morning: did the report tell you enough
+without the transcript? Findings go back into the skills here, then the trial repeats or
+`bin/sync.sh` (ticket 14) promotes to `~/.claude/skills`.
+
+Development conventions for this repo itself: [AGENT.md](AGENT.md). Tests:
+`./tests/run-tests.sh`.
