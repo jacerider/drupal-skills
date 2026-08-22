@@ -1,0 +1,186 @@
+---
+name: drupal-spec
+description: "Interview a feature request into a spec at docs/plans/<plan>/spec.md, maintaining the site glossary as terms resolve and offering ADRs sparingly. Use when a Drupal feature needs specifying before tickets, or when a triage brief marked ready-for-agent needs turning into a plan."
+disable-model-invocation: true
+---
+
+# /drupal-spec
+
+Turn a feature request into a spec complete enough that ticket-writing needs no further
+questions. Discover the codebase first, then interview in frontier rounds; maintain the
+glossary as terms resolve, never batched to the end.
+
+Assembled from four sources and standalone by design — the grilling and domain-modeling logic
+below is vendored, not borrowed from any installed plugin, because this pipeline must not
+depend on something that can be uninstalled underneath it.
+
+Read `$SITE/.claude/drupal.md` first. It names the gates, tiers and repositories this spec's
+tickets will eventually declare, and a spec that proposes work the site cannot verify is wrong
+before it starts.
+
+## Step 0: The fully-specified check
+
+If the request already settles **scope, data model, and integration points** — a triage brief
+that names the bundle, the fields and the display, say — do a brief existence check (do the
+named entities, views and modules actually exist?) and **skip the interview entirely**. Go
+straight to Step 4. Interviewing a complete request teaches the user to stop writing complete
+requests.
+
+An under-specified request continues below. The two are ends of a spectrum: skip the questions
+whose answers the request already contains, ask the rest.
+
+## Step 1: Discover the codebase
+
+Before asking anything. The user's time is spent on decisions; facts come from the site.
+
+On a Drupal site the exported config **is** the data model, so the sync directory answers most
+of it without touching the database:
+
+```bash
+ls config/node.type.*.yml config/taxonomy.vocabulary.*.yml config/views.view.*.yml \
+   config/field.storage.*.yml 2>/dev/null
+grep -l "{domain terms from the request}" config/*.yml
+```
+
+- **Entity types, bundles, fields** — `node.type.*`, `field.storage.*`, `field.field.*`,
+  `media.type.*`, and their view/form displays.
+- **Views and pages** — `views.view.*`, and which displays route where.
+- **Patterns to conform to** — the custom modules and themes: how services are registered,
+  which plugin types exist, how the Neo components are structured. Read the nearest neighbour
+  to the requested feature, because the new work should read like it.
+- **The glossary and ADRs** — `CONTEXT.md` at the site root and `docs/adr/`, if they exist.
+  Every term the spec uses must come from the glossary or be added to it.
+- **Greenfield vs. extension** — what already exists that this request overlaps, extends, or
+  duplicates.
+
+## Step 2: Permutation and hidden-axis brainstorm
+
+For each noun and verb in the request, enumerate the plausible interpretations. Then the
+**hidden axes** — decisions the request almost certainly never considered but the implementer
+needs settled. Surface the ones a senior Drupal builder catches and a junior misses:
+
+- Content model: new bundle vs. new fields on an existing one vs. a vocabulary term?
+- Revisionable, translatable, publishable? Who edits it, with which role?
+- Display: a view, a controller, a block, a Neo component? Where does it route?
+- Storage: config entity, content entity, third-party settings, a Neo site setting?
+- Which repository does each part belong to — the site, or a `jacerider/*` package shared by
+  thirty sites? Site-specific behaviour in a shared package is a decision, not a default.
+- Migration of existing content, and what deploys: config, code, or both.
+
+Keep only permutations that meaningfully change **scope, data model, or architecture**. Field
+naming, UI minutiae and other bikesheds are the implementer's to default.
+
+## Step 3: Interview in frontier rounds
+
+Present findings first, so the questions land on shared ground:
+
+> **What I found** — {existing bundles/views/patterns; greenfield vs. extension; the glossary
+> terms already covering parts of this}
+>
+> **Key axes to resolve** — {one to three sentences naming what genuinely shapes the design}
+
+Then work the interview as a **design tree**: every decision branches into the decisions that
+hang off it. The **frontier** is every question whose prerequisites are already settled — the
+questions askable *now* without guessing at answers not yet heard. Ask the whole frontier in
+one round; a question depending on another question still open in this round belongs to a
+later round.
+
+Each round splits into two lists:
+
+**Must answer** — decisions that force a rewrite if assumed wrong. Numbered, each with a
+recommendation:
+
+> ❓ **Q1 — {title}**: {the question, with the real options}
+>
+> ➡️ {your recommended answer, and the one-line reason}
+
+**Will default** — safe to assume, stated so they can be overridden:
+
+> - {dimension}: {the default}
+
+Facts are never the user's job. A frontier question needing a fact from the site (does this
+field exist? which display renders that?) gets looked up, not asked; only the questions
+downstream of a pending lookup wait for it. No cap on rounds or questions — the interview ends
+when the frontier is empty, and not before. An empty frontier with silent assumptions left is
+not an empty frontier.
+
+### Glossary, inline
+
+Vendored from domain-modeling, and it runs *during* the rounds, never after:
+
+- **The moment a term resolves, write it to `CONTEXT.md`** at the site root — create the file
+  on the first term if it does not exist. One or two sentences per term, what it IS, with the
+  rejected synonyms under `_Avoid_`. Only terms specific to this site's domain; general Drupal
+  vocabulary (node, view, block) does not belong.
+- **Challenge conflicts immediately.** When the user's word collides with the glossary —
+  "`CONTEXT.md` defines *listing* as the /programs view; you seem to mean the card component.
+  Which is it?" — settle it before building on it. A later session must not find two names for
+  one thing, or one name for two.
+- **Sharpen fuzzy terms** by proposing a precise one and asking. Where code and the user
+  disagree about how something works, surface the contradiction rather than picking a side.
+
+### ADRs, sparingly
+
+Offer an ADR **only** when all three hold:
+
+1. **Hard to reverse** — changing it later costs something real.
+2. **Surprising without context** — a future reader would ask why on earth.
+3. **A genuine trade-off** — real alternatives existed and one was chosen for reasons.
+
+All three, or no ADR — and when declining one the user floats, **say which criterion fails**.
+Write accepted ADRs to `docs/adr/NNNN-slug.md`, numbered past the highest existing; a
+paragraph is enough. The value is recording *that* and *why*, not filling sections.
+
+## Step 4: Write the spec
+
+`docs/plans/<plan>/spec.md`, kebab-case plan name derived from the feature. The format is the
+one this pipeline's own spec demonstrates:
+
+```markdown
+# Spec: {Feature Name}
+
+**Plan:** `{plan-name}`
+**Created:** {YYYY-MM-DD}
+**Status:** ready
+**Source:** {the request, and how many interview rounds it took}
+
+## Problem Statement
+{the problem from the user's perspective — what is wrong or missing today}
+
+## Solution
+{the solution from the user's perspective, one level above implementation}
+
+## User Stories
+{a numbered, extensive list: As a <actor>, I want <feature>, so that <benefit>}
+
+## Implementation Decisions
+{every decision the interview settled: content model, storage, display, routing,
+which repository each part lands in, integration points. Glossary vocabulary
+throughout. No file paths or code snippets — they stale fast.}
+
+## Testing Decisions
+{how each part of this will be verified, in the tiers the site contract offers:
+which parts have a real seam (unit), which are config with enumerable objects,
+which are visual. If a part fits no tier above lint, say so here rather than
+letting ticket-writing discover it.}
+
+## Out of Scope
+{what was explicitly excluded, and the near-misses the interview declined}
+
+## Further Notes
+{anything that shaped the spec but fits no section above}
+```
+
+Testing Decisions is where this diverges from the generic template and it is load-bearing:
+`/drupal-tickets` assigns tiers from it, and a `config` ticket's expected-objects list starts
+from the config objects this section names. A spec that cannot say how a piece will be
+verified has an unsettled decision in it, and the frontier was not actually empty.
+
+## Done when
+
+- The frontier is empty: every branch of the design tree visited, nothing silently assumed.
+- `spec.md` is written, and every term in it is in `CONTEXT.md`.
+- Every settled decision that met the three ADR criteria has its ADR; every declined one was
+  declined out loud with the failing criterion named.
+- Ticket-writing could start cold from the spec alone — that is the test, and the user has
+  confirmed it before this skill ends.

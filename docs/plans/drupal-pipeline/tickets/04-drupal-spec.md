@@ -28,11 +28,16 @@ Output is `docs/plans/<plan>/spec.md` in the format this plan's own spec demonst
 
 ## Acceptance criteria
 
-- [ ] Explores the codebase before asking anything.
-- [ ] Asks in rounds, each question numbered and carrying a recommendation.
-- [ ] Separates must-answer questions from stated defaults.
-- [ ] Updates `CONTEXT.md` at the moment a term resolves, not at the end.
-- [ ] Challenges a term that conflicts with the existing glossary rather than accepting it.
-- [ ] Offers an ADR only when all three criteria hold, and says which one fails when it declines.
-- [ ] Writes a spec matching the established format, including Out of Scope.
-- [ ] Handles a fully-specified request by skipping the interview instead of asking anyway.
+- [x] Explores the codebase before asking anything.
+- [x] Asks in rounds, each question numbered and carrying a recommendation.
+- [x] Separates must-answer questions from stated defaults.
+- [x] Updates `CONTEXT.md` at the moment a term resolves, not at the end.
+- [x] Challenges a term that conflicts with the existing glossary rather than accepting it.
+- [x] Offers an ADR only when all three criteria hold, and says which one fails when it declines.
+- [x] Writes a spec matching the established format, including Out of Scope.
+- [x] Handles a fully-specified request by skipping the interview instead of asking anyway.
+
+## Implementation notes
+
+- The live-feature interview run is deferred to ticket 10's trial, per this plan's testing
+  decisions; authoring criteria are checked here.
