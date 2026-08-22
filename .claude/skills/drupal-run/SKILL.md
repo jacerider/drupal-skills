@@ -265,6 +265,18 @@ site's last line and the run does not get to overrule it.
 Append every commit to the Run record as it lands: repository, short sha, subject, ticket.
 **Nothing is ever pushed.**
 
+### The end state
+
+**The run's last git action in each repository is its final ticket commit.** Every target
+repository is left **checked out on `feature/{plan}`**, deliberately: the checkout is the
+code the site runs, so the browser shows the run's result while the user reviews in Tower.
+
+Merging into `develop`, rebasing, or switching branches afterwards is the user's review
+verdict, not the run's. Adoption is the same class of decision as pushing — `pkg push`
+publishes `develop` to every site, so work auto-merged to `develop` is one habitual push
+away from production before anyone has reviewed it. The report hands the user the adoption
+commands; the run never runs them.
+
 ### The report
 
 Run `post-run` first (even on a halt — a site's cleanup step wants to fire either way). Then
@@ -292,6 +304,16 @@ did not touch gets attributed to it}
 ## Recovery
 Snapshot: {name} · Branches: {list}
 {the rollback block from the Run record, repeated verbatim}
+
+## After review — your verdict, not the run's
+Every target repo is left on feature/{plan}; the site is running the result now.
+Adopt (per repository):
+  git -C {repo-path} checkout {prior-branch} && \
+    git merge --ff-only feature/{plan} && git branch -d feature/{plan}
+  (--ff-only should always hold — pre-flight branched from the tip. If it refuses,
+  something else moved {prior-branch} mid-run: stop and look before merging.)
+Discard: the rollback block above.
+Publish: pkg push, when and if you choose.
 
 ## On a halt only
 Ticket {NN} — {title}: failed GATE {name} twice.

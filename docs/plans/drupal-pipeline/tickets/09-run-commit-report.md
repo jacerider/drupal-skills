@@ -40,3 +40,11 @@ to a shared package is never something discovered later.
 
 - The multi-repo two-commit test runs live in ticket 10. Message format is restated inline
   (standalone rule) and matches the user's commit-message skill; hooks are never bypassed.
+- **Trial finding (wps, neo-build-preparer):** the first live run correctly left the
+  feature branch checked out and un-merged — but the skill had never *said* that was the
+  end state, and the user had to ask whether it was intended. Now specified: the run's
+  last git action in each repository is its final ticket commit; every target repo is left
+  on `feature/{plan}` (the checkout is the running code, so review sees the result live);
+  merging into `develop` is the user's review verdict, handed to them as ff-only commands
+  in the report. Adoption is publishing-adjacent — `pkg push` ships `develop` everywhere —
+  so the run never does it.

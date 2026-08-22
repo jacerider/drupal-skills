@@ -124,9 +124,12 @@ checkouts are gitignored there), Conventional Commits with gitmoji, every pre-co
 firing normally. **Nothing is ever pushed.**
 
 The morning report lists every commit (repository, subject, ticket), repeats the rollback
-block, and on a halt names the ticket, the gate, and its output. Review with `pkg tower`;
-resume with `/drupal-run <plan>` — progress lives in the ticket files, so it continues
-rather than restarts.
+block, and on a halt names the ticket, the gate, and its output. Every target repo is left
+**checked out on `feature/<plan>`, un-merged** — the site runs the result while you review
+in `pkg tower`, and the report gives the merge-and-delete commands for when you adopt it.
+The run never merges into `develop`: adoption, like pushing, is your decision. Resume with
+`/drupal-run <plan>` — progress lives in the ticket files, so it continues rather than
+restarts.
 
 ## 6 — `/drupal-review <branch|plan>` (before you keep it)
 
