@@ -50,18 +50,43 @@ packages are commit-eligible git checkouts — and writes **the site contract**,
 Point it at a module (typically a `jacerider/*` checkout) or let it find hot spots from git
 history. It runs the full-module sweeps the gates deliberately don't, grades candidates
 (Strong / Worth exploring / Speculative) with evidence and blast radius, opens a visual
-HTML report, and keeps a backlog at `docs/improvements/<module>.md`. Then
-`/drupal-spec <module> <n>` picks a candidate up from the backlog and grills you through
-the design — constraints, interface, migration — straight into the spec. Read-only — safe
+HTML report, and keeps a backlog at `docs/improvements/<module>.md`. Read-only — safe
 anywhere, anytime.
 
-## 3 — `/drupal-spec` (a feature becomes a spec)
+```
+/drupal-improve neo_build        →  scan, grade, open the report, write the backlog
+```
 
-Explores the codebase first (exported config is the data model), then interviews in
-frontier rounds — every question numbered with a recommendation, must-answers separated
-from stated defaults. Maintains `CONTEXT.md` as terms resolve; offers an ADR only when a
-decision is hard to reverse, surprising, *and* a real trade-off. A fully-specified request
-skips the interview. Output: `docs/plans/<plan>/spec.md`.
+The scan ends by asking which candidate to pursue. **Picking one does not start the design
+conversation here** — it hands you the exact next command:
+
+```
+/drupal-spec neo_build 3         →  take candidate 3 from the backlog into a spec
+```
+
+Run that now, in a new session, or next week — the backlog file carries everything the
+interview needs (evidence is quoted into it at scan time), so nothing depends on the
+session that ran the scan.
+
+## 3 — `/drupal-spec` (a request becomes a spec)
+
+Two ways in:
+
+- **A feature request** — `/drupal-spec` plus the ask. It explores the codebase first
+  (exported config is the data model), then interviews toward a spec.
+- **A backlog candidate** — `/drupal-spec <module> <n>`, e.g. `/drupal-spec neo_build 3`.
+  It loads that candidate and its quoted evidence from `docs/improvements/<module>.md` —
+  no re-scan — and grills through the refactor's open decisions: constraints, the new
+  interface, what moves behind it, migration order, what survives, out of scope. On the
+  way out it marks the backlog entry `planned` with the plan link — or `rejected` with the
+  reason, if the interview honestly kills the candidate (a valid outcome; no spec is
+  written and future scans won't re-pitch it).
+
+Either way the interview runs in frontier rounds — every question numbered with a
+recommendation, must-answers separated from stated defaults — maintaining `CONTEXT.md` as
+terms resolve and offering an ADR only when a decision is hard to reverse, surprising,
+*and* a real trade-off. A fully-specified request skips the interview entirely. Output:
+`docs/plans/<plan>/spec.md`.
 
 ## 4 — `/drupal-tickets` (a spec becomes a plan)
 
