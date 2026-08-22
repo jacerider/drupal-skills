@@ -207,6 +207,13 @@ readings: the site changed (update the contract), or the contract already correc
 detection (keep it — the `jost` grumphp prose is exactly such a correction). Apply only the
 confirmed updates, touch only the sections they live in, and never touch **Notes**.
 
+**New and re-detached packages are the expected drift, not an anomaly.** A growing site adds
+`jacerider/*` packages over time, and every `composer update` re-detaches the ones it
+touched — so the common re-run is: `composer require`/`update`, `pkg setup --apply`, then
+this skill, confirm the `+` and `≠` repository rows, done. Only the mechanical columns
+update; a row's hand-written `May commit` policy and reason carry over unless the user says
+otherwise.
+
 If nothing differs, say so in one line and print the resolved pipeline (Step 5) anyway — that
 is the cheap half of the re-run and the half most likely to have changed underneath.
 

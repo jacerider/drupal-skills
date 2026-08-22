@@ -54,6 +54,22 @@ Parse every ticket. Refuse the whole run, naming each offender, if any ticket:
   silently downgrades;
 - has `Tier: config` and no `## Expected config objects` list.
 
+### 1b. Re-verify every target repository live
+
+The contract's Repositories table is policy plus a *cache* of mechanical state, and Composer
+may have run since setup did. For each repository any ticket targets:
+
+```bash
+git -C "$REPO" symbolic-ref -q --short HEAD || echo DETACHED
+```
+
+Refuse on any mismatch with the contract's row, naming the repository and the fix:
+`DETACHED` where the contract says `develop` means a Composer update re-detached it — a run
+branching there would root its work on the released tag, quietly diverging from `develop` —
+so the answer is `pkg work {name}`, then `/drupal-setup` to re-sync the table, then re-run.
+A target directory that is no longer a git checkout at all gets the same refusal shape.
+Never "fix" the contract from here: pre-flight verifies, setup updates, the user confirms.
+
 ### 2. Refuse a dirty tree
 
 For the site repo **and every repository any ticket targets**:

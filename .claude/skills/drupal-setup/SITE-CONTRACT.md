@@ -161,8 +161,27 @@ package installed from source. Each gets its own commit. This table is the allow
 Composer installs at the released tag, and committing there strands the commit on no branch.
 That package is excluded until somebody runs `pkg work <name>`.
 
-Keep this list honest rather than exhaustive: it records what is eligible **today**. Re-run
-`/drupal-setup` after a Composer update and it reports the drift.
+**The table holds two different things, with different owners.** The *policy* — may a run
+commit here, and why not — is the contract's alone; no tool can infer that
+`views_ajax_history` will never be a target or that a package is deliberately held back. The
+*mechanical columns* — checkout or not, which branch, detached — are a cache of what the
+working tree answers live, and they go stale the moment Composer runs: `composer require`
+adds a package this table has never heard of, `composer update` re-detaches ones it lists as
+`develop`.
+
+Three touchpoints keep the cache honest, and all three name the same remedy rather than
+guessing:
+
+1. **After any Composer change** — `pkg setup --apply`, then re-run `/drupal-setup`: drift
+   mode reports the new, gone, and changed rows and updates the table on confirmation. This
+   is the normal path for a growing site, not an exception.
+2. **At planning** — `/drupal-tickets` treats an on-disk checkout missing from this table as
+   a stale cache, not as forbidden work, and says to re-run setup.
+3. **At pre-flight** — `/drupal-run` re-verifies every target live before branching and
+   refuses on a mismatch, so a stale `develop` row can never start a run from a detached tag.
+
+Nothing machine-edits this table silently. Drift mode shows the diff and asks — the policy
+half is hand-written judgement, and a tool that "fixes" the table can erase it.
 
 ### Default tiers
 

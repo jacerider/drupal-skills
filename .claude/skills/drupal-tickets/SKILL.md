@@ -50,8 +50,13 @@ ticket run against state that does not exist yet.
 **Target** — the repositories it commits to, each a row from the contract's Repositories
 table with `May commit: yes`. A ticket naming an ineligible or unlisted repository is
 invalid **now**, at planning time — pre-flight would only reject it later and waste the run.
-Work that belongs in a `jacerider/*` package the site has no eligible checkout of goes back
-to the spec, not into a site-repo workaround.
+
+One distinction before rejecting: an unlisted target that **exists on disk as a checkout**
+(`web/modules/contrib/{name}/.git` is there) usually means the contract is stale — the
+package arrived after setup last ran. The remedy is `pkg setup --apply` if it is detached,
+then `/drupal-setup` (drift mode) to add the row, then validate again — not routing real
+work away because a cache lagged. Only work in a package the site genuinely has no source
+checkout of goes back to the spec, never into a site-repo workaround.
 
 **Tier** — proposed from the contract's Default tiers table, from what the ticket touches:
 
