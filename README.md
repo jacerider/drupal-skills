@@ -49,9 +49,10 @@ packages are commit-eligible git checkouts — and writes **the site contract**,
 
 Point it at a module (typically a `jacerider/*` checkout) or let it find hot spots from git
 history. It runs the full-module sweeps the gates deliberately don't, grades candidates
-(Strong / Worth exploring / Speculative) with evidence and blast radius, and keeps a
-backlog at `docs/improvements/<module>.md`. Pick a candidate and it starts `/drupal-spec`
-warm. Read-only — safe anywhere, anytime.
+(Strong / Worth exploring / Speculative) with evidence and blast radius, opens a visual
+HTML report, and keeps a backlog at `docs/improvements/<module>.md`. Pick a candidate and
+it grills you through the design — constraints, interface, migration — into a brief that
+lets `/drupal-spec` skip its interview. Read-only — safe anywhere, anytime.
 
 ## 3 — `/drupal-spec` (a feature becomes a spec)
 

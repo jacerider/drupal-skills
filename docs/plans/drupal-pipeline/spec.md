@@ -100,13 +100,15 @@ an oversight.
   no single tracker owns. Replaced by local markdown in the site repo.
 - **mattpocock's seam and deep-module vocabulary.** Drupal prescribes its seams — services,
   plugins, hooks, event subscribers — so the advice to invent them does not apply.
-- **`improve-codebase-architecture`'s presentation and dependencies.** Its scan loop is
-  taken (see the table above — it became `/drupal-improve`), but not its CDN-built HTML
-  report (a markdown backlog in the site repo replaces it, so candidates survive the
-  session and rejections are not re-litigated), and not its calls into the
-  `codebase-design`/`grilling`/`domain-modeling` skills — everything it needs is vendored,
-  like every other skill here. The seam-invention advice stays rejected for site work;
-  package internals are ordinary PHP architecture, which is exactly where the scan aims.
+- **`improve-codebase-architecture`'s dependencies.** Its scan loop, grilling loop, and
+  visual report are all taken (it became `/drupal-improve`) — the first wps trial showed
+  the report and the grilling earn their keep in practice. What stays rejected: the
+  Tailwind/Mermaid **CDN** build (the report is self-contained inline-CSS HTML in the temp
+  dir, with a committed markdown backlog as the durable record the original never had),
+  and its runtime calls into the `codebase-design`/`grilling`/`domain-modeling` skills —
+  everything is vendored, like every other skill here. The seam-invention advice stays
+  rejected for site work; package internals are ordinary PHP architecture, which is
+  exactly where the scan aims.
 
 ## User Stories
 

@@ -109,25 +109,90 @@ site repo (not the package) is deliberate: writing into the package checkout wou
 repo pre-flight requires clean. Known cost, recorded: another site scanning the same module
 does not see this backlog.
 
-End the scan with a one-line **top recommendation** and the question: which one, if any?
+## Step 3b: Render the report, and open it
 
-## Step 4: Roll the chosen one into the pipeline
+The backlog is the record; a scan is *judged* visually. Write a self-contained HTML report
+to the temp directory — nothing lands in the repo — and open it before asking anything:
 
-- The user picks a candidate → mark it `planned`, then start `/drupal-spec` with the
-  candidate **and its evidence** as the request. The scan already did the discovery, so the
-  interview starts warm — the questions left are the genuine decisions (exact interface,
-  migration order, what stays out of scope), not the facts.
-- The user rejects one with a load-bearing reason → mark it `rejected` with the reason. If
-  the reason is hard to reverse, surprising without context, *and* a real trade-off, offer
-  an ADR — all three or none, and say which failed when declining.
-- Nothing chosen → the backlog holds; that was still a useful scan.
+```bash
+REPORT="${TMPDIR:-/tmp}/drupal-improve-{module}-{YYYYMMDD-HHMM}.html"
+open "$REPORT"    # macOS
+```
 
-The resulting plan targets the package's repository, so everything downstream already
-works: pre-flight branches the package, the gates verify at the declared tiers, commits
-land inside the package repo, and nothing is pushed.
+**Self-contained means it**: inline CSS, no CDN scripts, no external requests — it must
+render offline and still render in a year. Design it properly rather than dumping the
+markdown into tags:
+
+- A header: module, scan date, and the sweep in numbers (files, churn window, findings per
+  tool, test coverage counted against services with behaviour).
+- One card per candidate: the strength grade as a colour-coded badge, files, friction with
+  the evidence quoted, the change, blast radius, verifying tier.
+- A **before/after visual** per candidate, hand-built from divs/SVG — boxes and arrows are
+  enough. Show the shape of the problem: the wide interface collapsing to a narrow one, the
+  scattered call sites gathering behind a seam, the procedural block moving into a service.
+- A closing **top recommendation** section: which one first, and why.
+
+Re-running against a module whose backlog already exists re-renders the report from it even
+when the scan adds nothing new — the report is presentation, regenerated at will; the
+backlog file is the truth.
+
+Then tell the user the report path, give the one-line top recommendation in the terminal
+too, and ask: which one, if any?
+
+## Step 4: Grill the chosen candidate
+
+A picked candidate is not handed off — it is **grilled to a shared understanding right
+here**, because the questions a refactor turns on are decisions, and every one silently
+assumed now resurfaces as a rewrite later.
+
+Work it as a design tree in **frontier rounds** — the same mechanic `/drupal-spec` uses,
+vendored: each round asks every question whose prerequisites are settled, numbered, each
+with a recommended answer; facts get looked up, never asked; a question depending on an
+answer still open this round waits for the next. Done when the frontier is empty.
+
+The refactor's tree, roughly in dependency order:
+
+1. **Constraints** — what cannot change: the public API sites call, config schemas already
+   deployed, behaviour other `neo_*` packages depend on.
+2. **The deepened interface** — its exact shape, in glossary vocabulary. What does a caller
+   see, and what disappears behind it?
+3. **What sits behind the seam** — what moves in, what dissolves, what the deletion test
+   already condemned.
+4. **Migration order** — expand–contract for anything public: what is added beside the old,
+   how call sites move in batches, when the old form dies.
+5. **What survives** — which existing tests still hold, which new seams need tests, and the
+   tier each resulting ticket verifies at.
+6. **Out of scope** — the neighbouring improvements this plan deliberately does not absorb.
+
+Side effects happen inline, as decisions crystallise: a resolved term goes into
+`CONTEXT.md` the moment it resolves; a decision that is hard to reverse, surprising without
+context, *and* a genuine trade-off gets an ADR offered — all three or none, naming the
+failing criterion when declining.
+
+**Settle the answers into a brief** appended under the candidate's backlog entry: the
+settled decisions, tight, in glossary vocabulary. Then mark the candidate `planned`.
+
+If instead the user **rejects** the candidate with a load-bearing reason → `rejected` with
+the reason, and offer an ADR framed as "so a future scan does not re-suggest this" when the
+reason meets the three-part test. Nothing chosen → the backlog and report stand; that was
+still a useful scan.
+
+## Step 5: Hand off to the pipeline
+
+This skill cannot invoke `/drupal-spec` (it is user-invoked by design), so end by saying
+exactly what to run:
+
+> Run `/drupal-spec {module}: {candidate name}` — the brief is in
+> `docs/improvements/{module}.md`, and the interview will skip: the decisions are settled.
+
+`/drupal-spec`'s fully-specified check reads the brief, verifies the named things exist,
+and goes straight to writing the spec. From there it is ordinary pipeline work: the plan
+targets the package's repository, pre-flight branches it, the gates verify at the declared
+tiers, commits land inside the package repo, and nothing is pushed.
 
 ## Done when
 
-The backlog file reflects the scan — every candidate graded, evidenced, and statused;
-nothing rejected re-proposed — and either a chosen candidate has started `/drupal-spec`, or
-the user has explicitly left the backlog to stand.
+The backlog reflects the scan — every candidate graded, evidenced, statused, nothing
+rejected re-proposed — and the report has been rendered and opened. If a candidate was
+picked: its frontier is empty, its brief is in the backlog, and the user has the exact
+`/drupal-spec` command to run next.
