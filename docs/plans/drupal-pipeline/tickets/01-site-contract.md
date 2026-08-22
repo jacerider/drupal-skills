@@ -21,9 +21,9 @@ nuance a schema cannot.
 
 ## Acceptance criteria
 
-- [ ] A documented template with every field named and its purpose stated.
-- [ ] A worked example filled in for `~/Sites/augustAsh/wps`, including its Pantheon `config/`
+- [x] A documented template with every field named and its purpose stated.
+- [x] A worked example filled in for `~/Sites/augustAsh/wps`, including its Pantheon `config/`
       layout and the `dev` config_split.
-- [ ] The format states explicitly which splits a run must never write.
-- [ ] Absent optional gates are representable — a site with no phpstan is valid.
-- [ ] A second example for a site with a different layout, proving the format generalises.
+- [x] The format states explicitly which splits a run must never write.
+- [x] Absent optional gates are representable — a site with no phpstan is valid.
+- [x] A second example for a site with a different layout, proving the format generalises.
