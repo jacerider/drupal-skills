@@ -100,9 +100,11 @@ an oversight.
   no single tracker owns. Replaced by local markdown in the site repo.
 - **mattpocock's seam and deep-module vocabulary.** Drupal prescribes its seams — services,
   plugins, hooks, event subscribers — so the advice to invent them does not apply.
-- **`improve-codebase-architecture`'s dependencies.** Its scan loop, grilling loop, and
-  visual report are all taken (it became `/drupal-improve`) — the first wps trial showed
-  the report and the grilling earn their keep in practice. What stays rejected: the
+- **`improve-codebase-architecture`'s dependencies.** Its scan loop and visual report are
+  taken (they became `/drupal-improve`), and its grilling loop is too — but it lives in
+  `/drupal-spec`'s candidate entry mode rather than in the scan skill, so the frontier
+  interview exists exactly once. The first wps trial showed the report and the grilling
+  earn their keep in practice. What stays rejected: the
   Tailwind/Mermaid **CDN** build (the report is self-contained inline-CSS HTML in the temp
   dir, with a committed markdown backlog as the durable record the original never had),
   and its runtime calls into the `codebase-design`/`grilling`/`domain-modeling` skills —

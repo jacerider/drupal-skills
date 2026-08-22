@@ -27,17 +27,10 @@ site can run.
 
 ## Entry modes
 
-- **`/drupal-improve {module}`** — the full scan: Steps 1–3b, then pick and grill.
-- **`/drupal-improve {module} {candidate}`** — a number or name that matches an entry in
-  `docs/improvements/{module}.md`: **skip the sweeps entirely**. Load that candidate's
-  entry and its quoted evidence from the backlog, re-read the files it names to get
-  current, and go straight to Step 4's grilling. This is the resume path — grilling in a
-  fresh session needs only the backlog, which is exactly why evidence lives in the file
-  rather than in the conversation that found it.
-- A named candidate that is `rejected` is settled — say so, quote the recorded reason, and
-  stop rather than re-litigating. One already `planned` points at its plan. A partial brief
-  under an `open` candidate means an earlier grilling was interrupted: treat its settled
-  decisions as settled and resume the frontier from what is still open.
+- **`/drupal-improve {module}`** — the full scan: Steps 1–3b, then the pick.
+- **`/drupal-improve {module} {candidate}`** — a courtesy redirect: working a specific
+  candidate is `/drupal-spec {module} {candidate}`'s job (it reads the backlog entry and
+  interviews from there). Say so, print that command, and stop — do not re-scan.
 
 ## Step 1: Pick the target and scope the scan
 
@@ -153,60 +146,29 @@ backlog file is the truth.
 Then tell the user the report path, give the one-line top recommendation in the terminal
 too, and ask: which one, if any?
 
-## Step 4: Grill the chosen candidate
+## Step 4: Record the decision
 
-A picked candidate is not handed off — it is **grilled to a shared understanding right
-here**, because the questions a refactor turns on are decisions, and every one silently
-assumed now resurfaces as a rewrite later.
+This skill's job ends at the pick — the interview that turns a candidate into a spec is
+`/drupal-spec`'s, which knows how to read the backlog. Three outcomes:
 
-Work it as a design tree in **frontier rounds** — the same mechanic `/drupal-spec` uses,
-vendored: each round asks every question whose prerequisites are settled, numbered, each
-with a recommended answer; facts get looked up, never asked; a question depending on an
-answer still open this round waits for the next. Done when the frontier is empty.
+- **Picked** → say exactly what to run, and stop (this skill cannot invoke another):
 
-The refactor's tree, roughly in dependency order:
+  > Run `/drupal-spec {module} {number}` — it reads the candidate and its evidence from
+  > `docs/improvements/{module}.md`, grills you through the open decisions, writes the
+  > spec, and marks the entry `planned`.
 
-1. **Constraints** — what cannot change: the public API sites call, config schemas already
-   deployed, behaviour other `neo_*` packages depend on.
-2. **The deepened interface** — its exact shape, in glossary vocabulary. What does a caller
-   see, and what disappears behind it?
-3. **What sits behind the seam** — what moves in, what dissolves, what the deletion test
-   already condemned.
-4. **Migration order** — expand–contract for anything public: what is added beside the old,
-   how call sites move in batches, when the old form dies.
-5. **What survives** — which existing tests still hold, which new seams need tests, and the
-   tier each resulting ticket verifies at.
-6. **Out of scope** — the neighbouring improvements this plan deliberately does not absorb.
+- **Rejected with a load-bearing reason** → `rejected` with the reason in the backlog, and
+  an ADR offered — framed as "so a future scan does not re-suggest this" — when the reason
+  is hard to reverse, surprising without context, *and* a real trade-off. All three or
+  none, naming the failing criterion when declining.
+- **Nothing chosen** → the backlog and report stand; that was still a useful scan.
 
-Side effects happen inline, as decisions crystallise: a resolved term goes into
-`CONTEXT.md` the moment it resolves; a decision that is hard to reverse, surprising without
-context, *and* a genuine trade-off gets an ADR offered — all three or none, naming the
-failing criterion when declining.
-
-**Settle the answers into a brief** appended under the candidate's backlog entry: the
-settled decisions, tight, in glossary vocabulary. Then mark the candidate `planned`.
-
-If instead the user **rejects** the candidate with a load-bearing reason → `rejected` with
-the reason, and offer an ADR framed as "so a future scan does not re-suggest this" when the
-reason meets the three-part test. Nothing chosen → the backlog and report stand; that was
-still a useful scan.
-
-## Step 5: Hand off to the pipeline
-
-This skill cannot invoke `/drupal-spec` (it is user-invoked by design), so end by saying
-exactly what to run:
-
-> Run `/drupal-spec {module}: {candidate name}` — the brief is in
-> `docs/improvements/{module}.md`, and the interview will skip: the decisions are settled.
-
-`/drupal-spec`'s fully-specified check reads the brief, verifies the named things exist,
-and goes straight to writing the spec. From there it is ordinary pipeline work: the plan
-targets the package's repository, pre-flight branches it, the gates verify at the declared
-tiers, commits land inside the package repo, and nothing is pushed.
+From `/drupal-spec` onward it is ordinary pipeline work: the plan targets the package's
+repository, pre-flight branches it, the gates verify at the declared tiers, commits land
+inside the package repo, and nothing is pushed.
 
 ## Done when
 
 The backlog reflects the scan — every candidate graded, evidenced, statused, nothing
-rejected re-proposed — and the report has been rendered and opened. If a candidate was
-picked: its frontier is empty, its brief is in the backlog, and the user has the exact
-`/drupal-spec` command to run next.
+rejected re-proposed — the report has been rendered and opened, and the user either has
+the exact `/drupal-spec` command for their pick or has left the backlog to stand.

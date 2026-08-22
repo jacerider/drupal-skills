@@ -41,3 +41,7 @@ Output is `docs/plans/<plan>/spec.md` in the format this plan's own spec demonst
 
 - The live-feature interview run is deferred to ticket 10's trial, per this plan's testing
   decisions; authoring criteria are checked here.
+- Trial addition: Step 0b, the improvement-candidate entry mode —
+  `/drupal-spec {module} {n}` reads a `/drupal-improve` backlog entry as a partially
+  specified request, interviews over the refactor design tree, writes the spec, and
+  maintains the backlog status. Killing a candidate honestly is a valid outcome.

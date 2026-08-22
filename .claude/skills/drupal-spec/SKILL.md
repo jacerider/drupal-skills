@@ -29,6 +29,36 @@ requests.
 An under-specified request continues below. The two are ends of a spectrum: skip the questions
 whose answers the request already contains, ask the rest.
 
+## Step 0b: An improvement candidate
+
+`/drupal-spec {module} {number-or-name}`, matching an entry in
+`docs/improvements/{module}.md`, is the resume path from `/drupal-improve` — a
+**partially specified request**: the facts are settled (the scan's quoted evidence), the
+decisions are open, and closing open decisions is exactly this skill's job.
+
+- Load the candidate's entry and evidence from the backlog; re-read the files it names so
+  the picture is current. That replaces most of Step 1 — do not re-scan the module.
+- Skip Step 2's brainstorm: the candidate *is* the axis. Interview per Step 3, with the
+  refactor's design tree as the frontier, roughly in dependency order:
+  1. **Constraints** — what cannot change: the public API sites call, config schemas
+     already deployed, behaviour other packages depend on.
+  2. **The new interface** — its exact shape, in glossary vocabulary: what a caller sees,
+     and what disappears behind it.
+  3. **What sits behind it** — what moves in, what dissolves, what was already condemned.
+  4. **Migration order** — expand–contract for anything public: what is added beside the
+     old, how call sites move in batches, when the old form dies.
+  5. **What survives** — which existing tests hold, which new seams need tests, the tier
+     each resulting ticket verifies at.
+  6. **Out of scope** — the neighbouring candidates this plan deliberately does not absorb.
+- Write the spec as usual (Step 4), then update the backlog entry:
+  `planned → docs/plans/{plan}/`.
+- An interview may honestly **kill the candidate** — that is a success, not a failure.
+  Mark it `rejected — {reason}` in the backlog, offer an ADR on the three-part test so a
+  future scan does not re-suggest it, and write no spec.
+- A candidate already `rejected` is settled: quote the recorded reason and stop. One
+  already `planned` points at its plan. Decisions a previous interrupted session recorded
+  in the entry stay settled; resume the frontier from what is still open.
+
 ## Step 1: Discover the codebase
 
 Before asking anything. The user's time is spent on decisions; facts come from the site.

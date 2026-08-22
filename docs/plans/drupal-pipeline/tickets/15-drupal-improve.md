@@ -26,9 +26,8 @@ public API, and expand–contract for anything sites depend on.
 - [x] Every candidate carries evidence, blast radius, the tier its tickets would verify at, and a strength grade.
 - [x] Uses `CONTEXT.md` vocabulary and does not re-litigate ADRs.
 - [x] Maintains `docs/improvements/<module>.md` as a backlog — open, planned (with plan link), rejected (with reason) — and re-scans never re-propose rejected candidates.
-- [x] Grills the chosen candidate in frontier rounds — constraints, interface, seam, migration, surviving tests, scope — settling a brief into the backlog before any handoff.
 - [x] Renders a self-contained HTML report (inline CSS, no CDN) to the temp directory and opens it; the committed backlog stays the durable record.
-- [x] Ends with the exact `/drupal-spec` command, whose fully-specified check reads the brief and skips the interview.
+- [x] A pick ends with the exact `/drupal-spec {module} {n}` command; the grilling itself lives in `/drupal-spec`'s candidate entry mode, so the frontier mechanic has one home.
 - [x] Fully standalone: no reference to any installed plugin.
 
 ## Implementation notes
@@ -38,6 +37,9 @@ public API, and expand–contract for anything sites depend on.
 - **Trial findings (wps, neo_build):** the first live scan wrote the backlog but never
   grilled — the handoff to `/drupal-spec` was a dead end, since a user-invoked skill cannot
   be launched by the model — and the dropped HTML report was missed in practice. Both
-  folded back: the grilling loop is vendored into Step 4 and settles a brief the spec skill
-  can skip its interview on; the report returned as Step 3b, self-contained rather than
-  CDN-built, presentation-only beside the committed backlog.
+  folded back: the report returned as Step 3b, self-contained rather than CDN-built,
+  presentation-only beside the committed backlog; the grilling first landed here, then
+  moved to `/drupal-spec {module} {n}` (its Step 0b) on a second finding — vendoring the
+  frontier mechanic twice would drift, and a backlog candidate is exactly the partially
+  specified request that skill exists to close. The intermediate "brief" is gone: the
+  grilling's output is the spec itself.
