@@ -29,11 +29,11 @@ Tiers are cumulative: `unit`, `config` and `visual` all run `lint` first.
 
 ## Acceptance criteria
 
-- [ ] Each gate is a separate file declaring `phase: verify`.
-- [ ] `lint` scopes to changed files, not the whole codebase.
-- [ ] `unit` fails a ticket where the test was written after the implementation.
-- [ ] `config` fails when the export diff touches an undeclared object, and prints that diff.
-- [ ] `config` refuses to write `config-dev/` or any excluded split, even if asked.
-- [ ] `visual` captures a screenshot and states what it checked against.
-- [ ] A gate whose tool is absent on this site is skipped with a stated reason, not failed.
-- [ ] Every gate reports pass/fail machine-readably so the executor can branch on it.
+- [x] Each gate is a separate file declaring `phase: verify`.
+- [x] `lint` scopes to changed files, not the whole codebase.
+- [x] `unit` fails a ticket where the test was written after the implementation.
+- [x] `config` fails when the export diff touches an undeclared object, and prints that diff.
+- [x] `config` refuses to write `config-dev/` or any excluded split, even if asked.
+- [x] `visual` captures a screenshot and states what it checked against.
+- [x] A gate whose tool is absent on this site is skipped with a stated reason, not failed.
+- [x] Every gate reports pass/fail machine-readably so the executor can branch on it.
