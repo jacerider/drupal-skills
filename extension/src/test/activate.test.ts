@@ -173,9 +173,10 @@ test('launch actions prefill a new session and never send it', async () => {
   await recorder.commands.get('drupalPipeline.ticketPlan')!(unticketed.node);
   assert.equal(recorder.prompts[1], '/drupal-tickets neo-build-hidden-state');
 
-  const candidate = nodes.find((n) => n.node.kind === 'candidate' && n.node.candidate.ordinal === 7)!;
+  const candidate = nodes.find((n) => n.node.kind === 'candidate' && n.node.candidate.ordinal === 10)!;
+  assert.equal(candidate.node.candidate.status?.kind, 'open');
   await recorder.commands.get('drupalPipeline.specCandidate')!(candidate.node);
-  assert.equal(recorder.prompts[2], '/drupal-spec neo_build 7');
+  assert.equal(recorder.prompts[2], '/drupal-spec neo_build 10');
 
   const backlog = nodes.find((n) => n.node.kind === 'backlog')!;
   await recorder.commands.get('drupalPipeline.improve')!(backlog.node);
@@ -186,6 +187,53 @@ test('launch actions prefill a new session and never send it', async () => {
   assert.equal(launches.length, 4);
   assert.ok(launches.every((e) => e.command === 'claude-vscode.editor.open'));
   assert.ok(launches.every((e) => e.args[0] === undefined), 'sessionId must be undefined');
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
+test('every candidate can be specced, whatever its status', async () => {
+  const { recorder, provider, subscriptions } = await activateWith([path.join(FIXTURES, 'wps')]);
+  const nodes = walk(provider);
+  const candidate = (n: number) =>
+    nodes.find((x) => x.node.kind === 'candidate' && x.node.candidate.ordinal === n)!;
+
+  // An open one goes straight through — the primary flow.
+  await recorder.commands.get('drupalPipeline.specCandidate')!(candidate(11).node);
+  assert.deepEqual(recorder.prompts, ['/drupal-spec neo_build 11']);
+  assert.equal(recorder.warnings.length, 0);
+
+  // One that already produced a plan asks first, and dismissing it does nothing.
+  const planned = candidate(1);
+  assert.equal(planned.node.candidate.status?.kind, 'planned');
+  await recorder.commands.get('drupalPipeline.specCandidate')!(planned.node);
+  assert.equal(recorder.prompts.length, 1, 'a dismissed dialog must not launch anything');
+  assert.match(recorder.warnings[0], /already planned as neo-build-preparer/);
+
+  // Confirming launches the same prompt the user asked for.
+  recorder.answerWarningWith = 'Spec it again';
+  await recorder.commands.get('drupalPipeline.specCandidate')!(planned.node);
+  assert.equal(recorder.prompts[1], '/drupal-spec neo_build 1');
+
+  // Choosing the other button reveals the plan instead of launching.
+  recorder.answerWarningWith = 'Go to the plan';
+  await recorder.commands.get('drupalPipeline.specCandidate')!(planned.node);
+  assert.equal(recorder.prompts.length, 2);
+  assert.equal(recorder.treeView.revealed.at(-1).node.plan.name, 'neo-build-preparer');
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
+test('a planned candidate names its plan on the row, not only in the tooltip', async () => {
+  const { provider, subscriptions } = await activateWith([path.join(FIXTURES, 'wps')]);
+  const nodes = walk(provider);
+  const candidate = (n: number) =>
+    nodes.find((x) => x.node.kind === 'candidate' && x.node.candidate.ordinal === n)!;
+
+  // The link the backlog records is the one thing the row is asked for; a bare "planned"
+  // makes every planned candidate look identical.
+  assert.equal(candidate(9).item.description, 'planned → neo-build-flat-declarations');
+  assert.equal(candidate(1).item.description, 'planned → neo-build-preparer');
+
+  // Open candidates keep the strength grade — that is their triage signal.
+  assert.equal(candidate(10).item.description, 'open · Moderate');
   for (const disposable of subscriptions) disposable.dispose();
 });
 

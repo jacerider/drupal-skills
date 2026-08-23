@@ -16,6 +16,8 @@ export interface Recorder {
   treeView: any;
   statusBar: any;
   warnings: string[];
+  /** Button label the next `showWarningMessage` returns, or undefined to dismiss. */
+  answerWarningWith?: string;
   /** Prompts handed to `claude-vscode.editor.open`. */
   prompts: string[];
   workspaceFolders: { uri: { fsPath: string }; name: string; index: number }[];
@@ -166,9 +168,11 @@ export function createStub(roots: string[]) {
         };
         return recorder.statusBar;
       },
-      async showWarningMessage(message: string, ..._rest: any[]) {
+      async showWarningMessage(message: string, ...rest: any[]) {
         recorder.warnings.push(message);
-        return undefined;
+        const buttons = rest.filter((r) => typeof r === 'string');
+        const answer = recorder.answerWarningWith;
+        return answer !== undefined && buttons.includes(answer) ? answer : undefined;
       },
       async showQuickPick(items: any[]) {
         return items[0];

@@ -17,7 +17,10 @@ export function parseBacklog(file: string, content: string): Backlog {
 
   for (const section of readSections(lines)) {
     if (section.level !== 3) continue;
-    const meta = readMetaBlock(section.body, 0);
+    // A candidate is entirely metadata: its `**Friction:**` and `**Change:**` values run for
+    // paragraphs and may carry a fenced code block, so the block runs to the next heading
+    // rather than stopping at the first blank line.
+    const meta = readMetaBlock(section.body, 0, { toSectionEnd: true });
     const statusValue = meta.get('status');
     const status = parseStatus(statusValue);
 

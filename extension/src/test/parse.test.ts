@@ -110,6 +110,43 @@ test('readMetaBlock stops at the blank line, so prose bold is not read as metada
   assert.equal(meta.has('deliberately not tested'), false);
 });
 
+test('readMetaBlock: the strict mode still stops before prose styled like metadata', () => {
+  // A ticket puts a short block under its `#`, then `##` sections of prose that use the same
+  // bold-key styling for emphasis. Reading to the section end here would swallow it.
+  const lines = [
+    '**Status:** complete',
+    '',
+    'Loose prose that is not metadata.',
+    '',
+    '**Deliberately not tested:** that the two paths now 404.',
+  ];
+  assert.deepEqual(readMetaBlock(lines, 0).keys(), ['status']);
+  // The lenient mode is opt-in, and reads the lot — which is why only backlogs use it.
+  assert.deepEqual(readMetaBlock(lines, 0, { toSectionEnd: true }).keys(), [
+    'status',
+    'deliberately not tested',
+  ]);
+});
+
+test('readMetaBlock: a fence protects blank lines and #-comments inside a value', () => {
+  const lines = [
+    '**Friction:** the loop dispatches by name:',
+    '',
+    '```php',
+    '',
+    '# not a heading',
+    'foreach ($x as $k) {}',
+    '```',
+    '',
+    'and the key is dropped silently.',
+    '**Status:** open',
+  ];
+  const meta = readMetaBlock(lines, 0, { toSectionEnd: true });
+  assert.equal(meta.get('status'), 'open');
+  assert.match(meta.get('friction') ?? '', /foreach/);
+  assert.match(meta.get('friction') ?? '', /dropped silently/);
+});
+
 test('readMetaBlock folds a wrapped value into one string', () => {
   const lines = [
     '**Status:** planned → docs/plans/neo-build-tailwind-stylesheet/ (spec 2026-08-22; was blocked on',
@@ -358,10 +395,12 @@ test('scanning a workspace finds every plan and backlog under docs/', async () =
 test('backlog candidates are numbered by position, the way /drupal-spec addresses them', async () => {
   const [backlog] = await scanBacklogs(WPS);
   assert.equal(backlog.module, 'neo_build');
-  assert.equal(backlog.candidates.length, 8);
+  assert.ok(backlog.candidates.length >= 8);
+  // Ordinals are positional and gapless — that is exactly what `/drupal-spec <module> <n>`
+  // resolves, so a gap here would send the skill to the wrong candidate.
   assert.deepEqual(
     backlog.candidates.map((c) => c.ordinal),
-    [1, 2, 3, 4, 5, 6, 7, 8],
+    backlog.candidates.map((_, i) => i + 1),
   );
 
   const first = backlog.candidates[0];
@@ -373,7 +412,34 @@ test('backlog candidates are numbered by position, the way /drupal-spec addresse
   const stillOpen = backlog.candidates.filter((c) => c.status?.kind === 'open');
   assert.deepEqual(
     stillOpen.map((c) => c.ordinal),
-    [7, 8],
+    [10, 11],
+  );
+});
+
+test('a candidate value may span blank lines and a fenced code block', async () => {
+  // Candidate #10's `**Friction:**` carries a PHP snippet, so `**Status:** open` sits twenty
+  // lines and two blank lines below the first key. Stopping at the first blank line lost it,
+  // and an unparsed status meant the candidate offered no action at all.
+  const [backlog] = await scanBacklogs(WPS);
+  const tenth = backlog.candidates.find((c) => c.ordinal === 10);
+  assert.ok(tenth);
+  assert.equal(tenth.status?.kind, 'open');
+  assert.equal(tenth.strength, 'Moderate');
+  assert.match(tenth.friction ?? '', /method_exists/, 'the fenced snippet belongs to Friction');
+  assert.ok(tenth.change, 'keys after the fence must still be read');
+  assert.ok(tenth.verifiedBy);
+
+  // Nothing below the candidate leaks into it: the next heading still ends the block.
+  assert.doesNotMatch(tenth.status?.raw ?? '', /\s/);
+});
+
+test('every candidate in a real backlog parses to a known status', async () => {
+  const [backlog] = await scanBacklogs(WPS);
+  const unknown = backlog.candidates.filter((c) => c.status?.kind === 'unknown' || !c.status);
+  assert.deepEqual(
+    unknown.map((c) => c.ordinal),
+    [],
+    'an unparsed status silently strips a candidate of its actions',
   );
 });
 

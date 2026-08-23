@@ -141,7 +141,7 @@
         },
         {
           "command": "drupalPipeline.specCandidate",
-          "when": "view == drupalPipeline.tree && viewItem =~ /^candidate\\b.*\\bopen\\b/",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^candidate\\b/",
           "group": "1_launch"
         },
         {

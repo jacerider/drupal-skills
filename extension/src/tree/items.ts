@@ -122,7 +122,7 @@ export function toTreeItem(node: Node): vscode.TreeItem {
         vscode.TreeItemCollapsibleState.None,
       );
       item.id = node.id;
-      item.description = [c.status?.raw, c.strength].filter(Boolean).join(' · ');
+      item.description = candidateDescription(c);
       item.iconPath = candidateIcon(kind, c.strength);
       item.contextValue = `candidate ${kind}`;
       item.tooltip = candidateTooltip(node.backlog.module, c);
@@ -314,6 +314,25 @@ function candidateTooltip(
   return md;
 }
 
+/**
+ * What a candidate's row says after its title.
+ *
+ * A candidate that produced a plan is best identified by *which* plan — that is the link the
+ * backlog records and the one thing the row is asked for. Strength is the triage signal for
+ * candidates still open and carries no information once one has been planned, so it gives up
+ * the space.
+ */
+function candidateDescription(candidate: import('../model').Candidate): string {
+  const status = candidate.status;
+  if (status?.kind === 'planned') {
+    return candidate.planLink ? `planned → ${candidate.planLink}` : 'planned';
+  }
+  if (status?.kind === 'open') {
+    return ['open', candidate.strength].filter(Boolean).join(' · ');
+  }
+  return [status?.raw, candidate.strength].filter(Boolean).join(' · ');
+}
+
 function candidateIcon(kind: string, strength: string | undefined): vscode.ThemeIcon {
   if (kind === 'planned') return themeIcon('arrow-right', 'charts.blue');
   if (kind === 'rejected') return themeIcon('circle-slash', 'disabledForeground');
@@ -323,6 +342,7 @@ function candidateIcon(kind: string, strength: string | undefined): vscode.Theme
   switch (strength?.trim().toLowerCase()) {
     case 'strong':
       return themeIcon('lightbulb-autofix', 'charts.yellow');
+    case 'moderate':
     case 'worth exploring':
       return themeIcon('lightbulb', 'charts.foreground');
     default:

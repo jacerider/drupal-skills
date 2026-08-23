@@ -251,7 +251,11 @@ service retiring the `:5173` hardcode and unifying the two PHP/Node probes; `Sta
 with the three statics kept as docblock-deprecated wrappers and `BuildAdvisor` moved to `@?neo_build`;
 `preventAlter` made an instance flag; `getLibrary()` given `?NeoLibrary`; the dead `host`/`https`
 settings deleted end to end. ADR 0002 records deriving the render-time scope instead of persisting it.
-**Not** absorbed: the DDEV env var (#8) and the scope plugin type (#7), both left untouched.)
+**Not** absorbed: the scope plugin type (#7), left untouched. Spec amended 2026-08-22 to absorb the
+surviving part of #8 after that candidate was rejected — the dev server reads the DDEV origin through
+`getenv()` and refuses when it is absent, at `neo:build:dev:enable`, on the status report and in
+`neo-vite.cjs`'s `buildServer()`; it depends on the dev-mode toggle being a fatal step, which
+docs/plans/neo-build-exit-codes/ already built.)
 
 ### Scope is a plugin type that nothing consults
 
@@ -271,7 +275,23 @@ third scope is planned; that is a grill question.
 **Blast radius:** internals; `drush neo-scopes --format=json` is consumed by `neo-cli.cjs` and
 must keep its shape.
 **Verified by:** unit/kernel.
-**Status:** open
+**Status:** planned → docs/plans/neo-build-scope-constant/ (spec 2026-08-22; option (b) chosen —
+the plugin type, its YAML, its service and its alter hook are deleted for a backed `Scope` enum
+carrying id, label, description and theme name. No site in nine has ever added a scope, nothing
+implements the alter hook, and every declared `neo: scope:` value is front or back.)
+**Evidence corrections:** the count was five call sites; it is seven. The plugin type does *not*
+buy nothing — it is the build CLI's only source of truth for the scope list, and the enum inherits
+that role. Two frictions the candidate did not name are absorbed: (1) `NeoBuildInlineEvent` calls
+the scope a *theme name* and `neo_form` reads it as a theme id, working only because scope ids and
+theme machine names collide — renamed outright, `neo_form` moves with it and narrows its settings
+form to the two scopes; (2) the admin-theme pruning in `neoBuildScopes()` makes the front scope
+unreachable from the build CLI on any site whose default theme is also its admin theme —
+`carpenters-vr` and `nasrcc-oowl` — while `drush neo front` still prepares it; the pruning is
+deleted, taking the command's only theme-manager dependency with it. Also settled: scope identity
+(a scope's id **is** its theme's machine name) is promoted to a rule; the dead `NEO_SCOPE` export
+is deleted; the corrected active-scope rule is settled here and implemented by
+docs/plans/neo-build-hidden-state/, with ADR 0002 amended in place. An ADR for closing the set was
+declined — not hard to reverse.
 
 ### DDEV assumptions baked into the runtime
 
@@ -286,5 +306,153 @@ not an accident, and every known site is DDEV.
 **Change:** One `$settings['neo']['dev_server_url']` with DDEV as the default source — only when
 a non-DDEV site appears.
 **Blast radius:** public config key; expand–contract trivial (new key, DDEV fallback).
+**Verified by:** unit.
+**Status:** rejected — the trigger the candidate set itself is unmet, and two of its three sites
+were stale. Checked 2026-08-22 across 45 local sites: every site carrying `neo_build` runs DDEV,
+the four non-DDEV checkouts (`ashenrayne`, `busted-ne`, `exo-skeleton`, `wps-v1`) have no
+`neo_build`, no site sets `$settings['neo']` at all, no site uses a hostname outside `.ddev.site`,
+and neither the sites nor the package have CI. A settings key and a fallback branch in both PHP
+and Node that no environment can exercise would be debugged the day the first non-DDEV site
+appears anyway. `neoBuildInstall()` is already non-DDEV-safe (`file_exists()` on
+`.ddev/config.yaml`, `is_dir()` on `.ddev`, and a `getenv('DDEV_PROJECT')` branch on its closing
+message), and the port hardcode this shares code with belongs to #6. What survived is a guard, not
+portability, folded into docs/plans/neo-build-hidden-state/ (spec amended 2026-08-22): the dev
+server service reads the origin through `getenv()`, `drush neo:build:dev:enable` refuses and names
+the variable when it is absent, `neo:build:status` reports that cause instead of `":5173/"`, and
+`buildServer()` in `neo-vite.cjs` refuses instead of composing `"undefined:5173"`. The `.ddev.site`
+CORS regex is deliberately unchanged — once the server refuses without the variable, the regex is
+unreachable off DDEV. An ADR was declined: not hard to reverse. Do not re-suggest without a real
+non-DDEV target.
+
+---
+
+## Review 2026-08-22 — `/drupal-review neo-build-tailwind-stylesheet`
+
+Three candidates raised by the two-axis review of `feature/neo-build-tailwind-stylesheet`
+(`neo_build` 7 commits off `develop`, `neo_font` 1). None is a defect in what the plan asked
+for — the plan's byte gate held and no acceptance criterion was falsely checked. All three are
+things the plan's own removals left behind or newly exposed, verified in this checkout rather
+than inferred. Numbering continues the 2026-08-21 scan.
+
+### camelCase and nested selectors survived on evidence, with nothing recording why
+
+**Strength:** Strong
+**Where:** `src/Generator/TailwindStylesheet.php` — `convertPropertyName()` (154),
+`processNestedProperties()` (287), `normalizeNestedSelector()`, `formatRule()`'s recursion;
+`addRule()` (363) calls the pair unconditionally. Consumer:
+`web/themes/contrib/neo_theme/neo_base/neo_base.info.yml`.
+**Friction:** The `neo-build-tailwind-stylesheet` spec ordered both removed — "*`convertPropertyName()`,
+`processNestedProperties()`, `normalizeNestedSelector()` and `formatRule()`'s recursion go*" —
+on the finding that neither had a user across seven sites, and Out of Scope explicitly declined
+"*Keeping camelCase or nested-selector support against a future need*". Ticket 05 refused the
+removal on hard evidence: the byte gate moved 46 lines, because `neo_base` — the shared base
+theme every site inherits — declares its form utilities exactly that way:
+
+```yaml
+    .form-label:
+      display: block
+      marginBottom: calc(var(--spacing))
+      fontSize: var(--form-item-label-font-size, var(--text-sm))
+    .form-item-border:
+      borderColor: 'var(--form-item-border)'
+      '&:hover':
+        borderColor: 'var(--form-item-border-hover)'
+```
+
+The refusal was correct and was honestly marked `[!]`. **The protection is what is missing.**
+Ticket 02 deliberately excluded camelCase and nesting from the characterisation suite, so the one
+stylesheet behaviour now *proven* load-bearing on all seven sites is the only one the new 265-line
+suite does not pin. Neither method's docblock says a word about `neo_base`. The evidence lives
+solely in `docs/plans/neo-build-tailwind-stylesheet/tickets/05-*.md` — inside `/docs`, which
+`.gitignore` line 140 excludes, so it exists on one machine and reaches no other developer. The
+next reader of the class meets two private helpers with no caller-facing justification and the
+spec's own instruction to delete them.
+**Change:** Characterisation tests for both paths — a camelCase property emitted kebab-cased, and
+a `'&:hover'` key emitted as its own nested rule — plus a docblock on each method naming
+`neo_base.info.yml` as the live consumer and the seven-site blast radius. No behaviour change.
+**Blast radius:** none as proposed (tests and docblocks only). The behaviour being protected has
+every site's form styling behind it.
+**Verified by:** unit.
+**Status:** planned → docs/plans/neo-build-flat-declarations/ (spec 2026-08-22) — **the interview
+reversed the proposal.** Rather than pin the machinery and explain it, the plan migrates its one
+consumer and deletes it: every info.yml `utilities:` block in `neo_theme` moves into an import
+entrypoint, `convertPropertyName()`, `processNestedProperties()`, `normalizeNestedSelector()` and
+`formatRule()`'s recursion go, and prepare refuses a camelCase name or an array value with a
+message naming the extension, the selector and the key. ADR 0003 records the rule.
+**Evidence corrections:** the candidate's premise — that the protection is what is missing — was
+right about the gap and wrong about the remedy, because it did not weigh the migration target.
+`neo_base/src/css/_utilities.css` is an `import: true` entrypoint already holding **forty-plus
+`@utility` blocks with nested `&:hover` written as plain CSS**, next door to the nine utilities
+saying the same thing in YAML; the info.yml route was the minority spelling, not the only one.
+Three further facts settled the plan: outside `neo_theme`, across every `neo:` block on all nine
+sites, there are **zero** camelCase keys and **zero** nested selectors, so the consumer surface is
+one package; `neo_build` and `neo_theme` have no dependency between them, so a new `neo_build`
+beside an old `neo_base` is installable today and fails silently, which is why the refusal is fatal
+and a Composer conflict backs it; and `.gitignore:140` excludes `/docs`, so the docblock and README
+— not an ADR — are the record that travels. The seven-site figure the candidate inherited is nine.
+Also verified in the container: the `'@apply …': {}` form the README and skill both document emits
+an at-rule followed by an empty block, and is refused by the same rule that refuses nesting.
+
+### `getTailwindInfo()` still offers a `base` key that is now silently dropped
+
+**Strength:** Moderate
+**Where:** `src/NeoExtension.php:213-221` (defaults and docblock), consumed by
+`src/Preparer.php:227-232`.
+**Friction:** Removing `addTailwindBase()` closed the subscriber route, but the *info.yml* route
+is still advertised and now fails silently. `getTailwindInfo()` keeps `'base' => []` among its
+defaults and its docblock still promises "*base: Base styles to include*", while the preparer
+dispatches by method name:
+
+```php
+foreach ($extension->getTailwindInfo() as $key => $data) {
+  $method = 'addTailwind' . ucfirst($key);
+  if (method_exists($collection, $method)) {
+    $collection->$method($data);
+  }
+}
+```
+
+With `addTailwindBase()` gone, `method_exists()` is FALSE and a `neo: base:` block in any
+extension's info file is discarded with no notice, no warning and no failure — prepare reports
+success. No info.yml on this site uses it; the module ships to roughly thirty. `method_exists()`
+dispatch means every future collection method removal has the same shape.
+**Change:** Drop `base` from the defaults and the docblock; and make the loop's `else` a prepare
+warning naming the unhandled key, so the next removal is loud instead of quiet. The prepare result
+already carries notices and warnings.
+**Blast radius:** a documented info.yml key leaves — but it reaches nothing today, so removing it
+changes no output. The warning is new prepare output.
+**Verified by:** unit.
+**Status:** open
+
+### A `--` key in component data fatals the build instead of being refused
+
+**Strength:** Moderate
+**Where:** `src/Generator/TailwindCssGenerator.php:61-67`; `TailwindStylesheet::addRule()` (363).
+**Friction:** The plan removed the CSS generator's component-variable branch on the reasoning that
+a custom property in component data is a caller error rather than something to emit as a bare
+declaration inside `@layer components`. Refusing it is right; the refusal is a `TypeError`:
+
+```php
+// Component data is rules only. A `--` key here would have to be emitted
+// as a bare declaration inside `@layer components`, which is not valid
+// CSS; custom properties belong in the theme, which the loop above routes
+// to the stylesheet's `@theme` block.
+foreach ($collection->getTailwindComponents() as $key => $value) {
+  $css->addRule($key, $value, 'components');
+}
+```
+
+`addRule(string $selector, array $properties, ?string $layer = NULL)` takes an array, and a
+variable's value is a string. Reproduced in the container: `addRule('--card-pad', '2rem',
+'components')` throws `TypeError: Argument #2 ($properties) must be of type array, string given`
+— uncaught, inside `drush neo:build`. The old branch routed exactly that to `addCssVariable()`,
+and the deleted `TailwindCssGeneratorTest` case exercised `'--card-pad' => '2rem'` specifically.
+The comment is also inaccurate: the theme loop above reads `getTailwindTheme()` only, so a `--`
+key arriving in *component* data is not "routed by the loop above" — it is routed nowhere.
+**Change:** Guard the loop — skip a `--` key with a prepare warning naming the extension, or throw
+an `\InvalidArgumentException` that says what is wrong. Either way a subscriber gets a message
+rather than a stack trace. Fix the comment's second sentence while there.
+**Blast radius:** turns an uncaught fatal into a named failure or a warning; only reachable by a
+subscriber passing a custom property in components, which none does today.
 **Verified by:** unit.
 **Status:** open

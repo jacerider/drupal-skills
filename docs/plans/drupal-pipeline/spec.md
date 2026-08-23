@@ -29,7 +29,7 @@ Neither is adoptable as-is. The half each is missing is the half the other has.
 
 ## Solution
 
-A standalone set of eight skills that carry a piece of Drupal work from intake to committed
+A standalone set of nine skills that carry a piece of Drupal work from intake to committed
 code, with a verification model built for Drupal rather than for a fast JavaScript test
 suite.
 
@@ -168,6 +168,9 @@ an oversight.
     context can resume it.
 26. As a developer, I want to review a branch on two axes — standards and faithfulness to the
     spec — so that a passing test suite is not mistaken for correct work.
+27. As a maintainer, I want a module's whole improvement backlog planned unattended — one
+    pick, then specs and tickets per candidate — so that I review one portfolio table
+    instead of interviewing each candidate.
 
 ## Implementation Decisions
 
@@ -185,7 +188,7 @@ and Drupal.org's "issue" are retired so that no word means two things.
 - A run operates in one working tree containing N git repositories: the site repo plus every
   `jacerider/*` package it touches. Commits fan out per repository.
 
-### The eight skills
+### The nine skills
 
 | Skill | Responsibility | Build order |
 |---|---|---|
@@ -195,12 +198,15 @@ and Drupal.org's "issue" are retired so that no word means two things.
 | `/drupal-run` | Unattended execution: pre-flight, frontier walk, verify, commit, report. | 1 |
 | `/drupal-review` | Dual-axis review — standards and spec faithfulness. | 2 |
 | `/drupal-improve` | Scan a module for improvement candidates; keep a backlog; feed `/drupal-spec`. | 2 |
+| `/drupal-backlog` | Plan a whole backlog unattended: a serial subagent per candidate runs spec then tickets with `--auto`; one portfolio table out. Never runs. | 2 |
 | `/drupal-triage` | Intake state machine for incoming requests. | 3 |
 | `/drupal-handoff` | Compact a long run for a fresh context. | 4 |
 
 `/drupal-improve` is the one skill that **generates** intake rather than carrying it: it
 scans a module — typically a `jacerider/*` package, from within a site that installs it —
 and its chosen candidates enter the pipeline through `/drupal-spec` like any other request.
+`/drupal-backlog` is pure composition of this pipeline's own skills — no prior art — and
+stops at plans: N runs back-to-back would mean N adoption verdicts and entangled branches.
 
 ### Extension phases
 

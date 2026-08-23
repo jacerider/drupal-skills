@@ -35,23 +35,55 @@ export function normalizeKey(key: string): string {
   return key.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+export interface MetaOptions {
+  /**
+   * Read to the end of the section instead of stopping at the first blank line.
+   *
+   * The two file kinds genuinely differ. A ticket or plan puts a short contiguous block under
+   * its `#` and then `##` sections of prose, so reading must stop early or prose styled with
+   * bold keys (`**Deliberately not tested:**`) is mistaken for metadata. A backlog candidate
+   * is *entirely* metadata: everything under its `###` belongs to some field, and a value may
+   * run for twenty lines with blank lines and a fenced code block inside it.
+   */
+  toSectionEnd?: boolean;
+}
+
 /**
  * Read the metadata block that begins at or after `start`.
  *
- * Leading blank lines are skipped. Reading stops at the first blank line or heading, so the
- * block is only ever the contiguous run immediately under a heading — never prose below it.
- * A line that does not open a new key is folded into the current key's value, which is how
- * wrapped values like the backlog's multi-line `Status:` survive intact.
+ * Leading blank lines are skipped, and a line that does not open a new key is folded into the
+ * current key's value — which is how wrapped values like the backlog's multi-line `Status:`
+ * survive intact. Fenced code blocks are tracked so a `#` comment or a blank line inside one
+ * is never mistaken for a heading or a terminator.
  */
-export function readMetaBlock(lines: string[], start = 0): MetaBlock {
+export function readMetaBlock(lines: string[], start = 0, options: MetaOptions = {}): MetaBlock {
   const entries = new Map<string, string>();
   let i = start;
   while (i < lines.length && lines[i].trim() === '') i++;
 
   let current: string | undefined;
+  let fence: string | undefined;
+
   for (; i < lines.length; i++) {
     const line = lines[i];
-    if (line.trim() === '' || line.startsWith('#')) break;
+
+    const fenceMatch = /^\s*(```+|~~~+)/.exec(line);
+    if (fenceMatch) {
+      if (fence === undefined) fence = fenceMatch[1][0];
+      else if (fenceMatch[1][0] === fence) fence = undefined;
+      append(entries, current, line);
+      continue;
+    }
+    if (fence !== undefined) {
+      append(entries, current, line);
+      continue;
+    }
+
+    if (line.startsWith('#')) break;
+    if (line.trim() === '') {
+      if (!options.toSectionEnd) break;
+      continue;
+    }
 
     const match = KEY_LINE.exec(line);
     if (match) {
@@ -60,12 +92,17 @@ export function readMetaBlock(lines: string[], start = 0): MetaBlock {
       continue;
     }
     // A continuation of the value above. Anything before the first key is preamble prose.
-    if (current) {
-      const existing = entries.get(current) ?? '';
-      entries.set(current, existing === '' ? line.trim() : `${existing} ${line.trim()}`);
-    }
+    append(entries, current, line);
   }
   return new Meta(entries);
+}
+
+function append(entries: Map<string, string>, key: string | undefined, line: string): void {
+  if (!key) return;
+  const text = line.trim();
+  if (text === '') return;
+  const existing = entries.get(key) ?? '';
+  entries.set(key, existing === '' ? text : `${existing} ${text}`);
 }
 
 /** Index of the first line matching `# `, or -1. */

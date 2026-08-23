@@ -43,9 +43,15 @@ repository and commits, so a misclick must not be able to start one.
 | plan, `ready` / `in_progress` / halted | Run this plan | `/drupal-run <plan>` |
 | plan with a spec and no tickets | Break into tickets | `/drupal-tickets <plan>` |
 | ticket, `failed` | Diagnose failure | a read-only diagnosis prompt naming the ticket file |
-| candidate, `open` | Spec this candidate | `/drupal-spec <module> <n>` |
+| candidate, any status | Spec this candidate | `/drupal-spec <module> <n>` |
 | candidate, `planned → …` | Go to plan | reveals that plan in the tree |
 | backlog module | Rescan module | `/drupal-improve <module>` |
+
+Every numbered backlog candidate can be taken into a spec, whatever its status — the ordinal
+in the label is the one `/drupal-spec <module> <n>` resolves. `open` ones launch straight from
+the hover button; one that already produced a plan asks first, since re-speccing it interviews
+from scratch and writes a second plan for the same candidate, and offers to reveal the
+existing plan instead.
 
 There is deliberately **no "run a single ticket"**. `/drupal-run` owns the frontier walk, the
 gates and the commit fan-out; a per-ticket launch would route around all three.

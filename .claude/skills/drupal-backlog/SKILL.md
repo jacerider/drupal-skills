@@ -1,0 +1,137 @@
+---
+name: drupal-backlog
+description: "Plan a module's improvement backlog unattended: pick candidates once, then a serial subagent per candidate writes the spec and tickets with --auto; ends with one portfolio table and a suggested run order. Use when a docs/improvements/<module>.md backlog should become ready plans without interviewing each one."
+argument-hint: "[module]"
+disable-model-invocation: true
+---
+
+# /drupal-backlog
+
+Turn a module's improvement backlog into ready plans while you are elsewhere. Thin
+orchestration over two skills that already know how to work unattended: for each chosen
+candidate, a fresh subagent follows `/drupal-spec` in candidate mode with `--auto`, then
+`/drupal-tickets --auto` on the plan it wrote. The real deliverable is the closing
+**portfolio pass** — one table to review instead of N spec files.
+
+**It plans; it never runs.** N runs back-to-back would mean N snapshots, N adoption
+verdicts, and cross-plan branch entanglement. Plans come out of here; `/drupal-run` takes
+them one at a time, with review between.
+
+## Asking the user
+
+**Every question this skill puts to the user goes through the AskUserQuestion tool** — at
+the moment it arises, mid-step included, not restated as prose. Options are the genuine
+alternatives, the recommended one first and labelled "(Recommended)" with its one-line
+reason; an open-ended question still goes through the tool, whose built-in free-text path
+carries the user's own words. If a question is worth stopping for, it is worth making
+answerable in one click — a prose paragraph the user must answer by essay is the failure
+this rule ends.
+
+This skill asks **twice, at most**: which module (when none is named), and which
+candidates. Then nothing until the summary — that is the contract that lets the user leave.
+
+## Step 1: Resolve the module
+
+An argument names the backlog: `docs/improvements/{module}.md`. Bare invocation → list
+every backlog file that holds at least one `open` candidate and ask which. No such file →
+say so and point at `/drupal-improve`; do not invent candidates.
+
+Read `$SITE/.claude/drupal.md`, the backlog, `CONTEXT.md`, and the names and scopes of
+every existing `docs/plans/*/` — later candidates must be able to see earlier plans, this
+batch's and before.
+
+## Step 2: Pick once
+
+One AskUserQuestion, **multi-select**: every `open` candidate, strongest first, each
+option carrying grade and the one-line friction. Strong and Worth exploring are
+recommended; Speculative candidates are listed, not recommended — a speculative plan costs
+as much to review as a strong one. An entry already marked `needs decision` is shown with
+its question, so the user can answer it here and include it.
+
+After this question the batch is unattended. Do not ask again until Step 5.
+
+## Step 3: One subagent per candidate, serially
+
+**Serial is deliberate.** Candidates in one backlog share `CONTEXT.md`, `docs/adr/`, and
+the backlog file — concurrent writers race on all three — and candidate 3's spec should
+*see* candidate 1's plan, because they often touch the same service. Fresh context per
+candidate is the point; simultaneity is not. The user is not waiting.
+
+Spawn one subagent per chosen candidate, strongest first, each with this brief, fields
+filled concretely — a subagent inherits nothing from this conversation:
+
+```
+You are planning ONE improvement candidate as part of an unattended batch.
+Site root: {absolute path}. Work there.
+
+1. Follow `.claude/skills/drupal-spec/SKILL.md` exactly, in its candidate entry
+   mode (Step 0b), for module `{module}`, candidate `{n} — {name}`. Treat `--auto`
+   as set, and read that skill's "In a batch" section: there is no user here.
+2. When `docs/plans/{plan}/spec.md` exists, follow
+   `.claude/skills/drupal-tickets/SKILL.md` exactly, with `--auto`, for that plan.
+3. Plans already written this batch: {plan — one-line scope; …}. Do not duplicate
+   their work. If this candidate overlaps one, say so in the spec's Further Notes
+   and keep this plan to what is distinct.
+4. Leave everything uncommitted. Run nothing, snapshot nothing, branch nothing.
+5. Your final line is EXACTLY one of:
+   PLANNED {plan} tickets={n} tiers={comma list} targets={comma list} assumed={m}
+   NEEDS_DECISION {candidate}: {the one question, verbatim}
+   FAILED {candidate}: {reason}
+```
+
+Wait for each subagent to finish before starting the next. Subagents cannot invoke a
+user-invoked skill, but they can follow a `SKILL.md` as instructions — the run skill's
+gates rely on exactly this.
+
+## Step 4: Collect and record
+
+Per result:
+
+- **`PLANNED`** — confirm `docs/plans/{plan}/` holds `spec.md`, `plan.md` and `tickets/`,
+  and that the backlog entry now reads `planned → docs/plans/{plan}/`. Fix the entry if the
+  subagent left it behind; never fix the plan.
+- **`NEEDS_DECISION`** — the candidate hit a question auto mode would not answer. Leave it
+  `open`, append `needs decision: {question}` to its entry, continue. Planning shares no
+  state, so skipping is safe — this is the one place the pipeline continues past a stop.
+- **`FAILED`** — record `batch failed: {reason}` on the entry, continue. A second
+  consecutive failure is a signal about the batch, not the candidate: stop and report.
+
+Never retry silently. A candidate gets one subagent.
+
+## Step 5: The portfolio pass
+
+After the last candidate, the part a loop could not do:
+
+```markdown
+## Batch — {module}, {YYYY-MM-DD}
+
+| Plan | Tickets | Tiers | Targets | Assumed | From candidate |
+|---|---|---|---|---|---|
+| {plan} | {n} | {…} | {…} | {m} | {n — name} |
+
+**Overlaps:** {plan A ↔ plan B: same target {repo} / config object {name} / file {path}}
+**Suggested run order:** {strongest first; overlapping plans adjacent, the one the other
+builds on first; one line of why}
+**Assumed decisions, aggregated:** {per plan, the ones most likely to want a human —
+load-bearing interface or migration choices first}
+**Skipped:** {candidate — needs decision: {question}} · {candidate — failed: {reason}}
+```
+
+Present it, and **append it to the backlog file** under a `## Batches` heading so it
+survives the session. Overlaps come from the plans' ticket files — shared targets, shared
+expected config objects, shared files named — not from memory of what the subagents said.
+
+## Step 6: Hand off
+
+End by naming the first command in the suggested order:
+
+> Review the table, then `/drupal-run {first-plan}` — one plan at a time, `/drupal-review`
+> and adopt between runs.
+
+Everything written is uncommitted workspace; nothing was run, snapshotted, or branched.
+
+## Done when
+
+Every chosen candidate ended `planned` with a real plan directory, or `open` with its
+recorded question or failure; the portfolio table is presented and appended; and the user
+holds the first run command. Nothing was executed.

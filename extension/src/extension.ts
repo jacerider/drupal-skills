@@ -98,9 +98,28 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
     vscode.commands.registerCommand('drupalPipeline.specCandidate', async (node: Node) => {
       if (node?.kind !== 'candidate') return;
-      await openPrefilledSession(
-        `/drupal-spec ${node.backlog.module} ${node.candidate.ordinal}`,
-      );
+      const { backlog, candidate } = node;
+
+      // A candidate that already produced a plan is the one case worth a question: re-speccing
+      // it interviews from scratch and writes a second plan for the same work. Offered rather
+      // than blocked — re-speccing an abandoned plan is legitimate.
+      if (candidate.status?.kind === 'planned' && candidate.planLink) {
+        const spec = 'Spec it again';
+        const goto = 'Go to the plan';
+        const choice = await vscode.window.showWarningMessage(
+          `Candidate #${candidate.ordinal} is already planned as ${candidate.planLink}.`,
+          { modal: true, detail: 'Speccing it again interviews from scratch and writes a second plan for the same candidate.' },
+          goto,
+          spec,
+        );
+        if (choice === goto) {
+          await vscode.commands.executeCommand('drupalPipeline.gotoPlan', node);
+          return;
+        }
+        if (choice !== spec) return;
+      }
+
+      await openPrefilledSession(`/drupal-spec ${backlog.module} ${candidate.ordinal}`);
     }),
 
     vscode.commands.registerCommand('drupalPipeline.improve', async (node?: Node) => {

@@ -29,6 +29,15 @@ carries the user's own words. If a question is worth stopping for, it is worth m
 answerable in one click — a prose paragraph the user must answer by essay is the failure
 this rule ends.
 
+## In a batch
+
+When a `/drupal-backlog` subagent is following this skill, `--auto` is implied and there is
+no user to ask. A judgement nobody can make here — a target the contract cannot honor, a
+tier the site cannot run, a slice that will not decompose — is not worked around: stop and
+end with the exact line `NEEDS_DECISION {plan}: {question}`; a mechanical failure ends
+with `FAILED {plan}: {reason}`. The batch records either and continues. Validation is
+never skipped.
+
 ## No plan named
 
 Selection is deterministic, never improvised. Scan `docs/plans/*/`: a spec is **ticketable**

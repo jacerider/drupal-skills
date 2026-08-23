@@ -12,6 +12,7 @@ until that trial passes. Design record: [docs/plans/drupal-pipeline/](docs/plans
 |---|---|---|
 | `/drupal-setup` | Once per site: write the site contract, print the pipeline | ✅ |
 | `/drupal-improve [module]` | Scan a module for graded improvement candidates | ✅ |
+| `/drupal-backlog [module]` | Plan a whole backlog unattended: spec + tickets per candidate | ✅ |
 | `/drupal-spec [request \| module N] [--auto]` | Interview a request into a spec | ✅ |
 | `/drupal-tickets [plan] [--auto]` | Break a spec into tiered tickets with a validated DAG | ✅ |
 | `/drupal-run [plan]` | Execute the tickets unattended; commit per repository; report | ✅ |
@@ -77,6 +78,17 @@ conversation here** — it hands you the exact next command:
 Run that now, in a new session, or next week — the backlog file carries everything the
 interview needs (evidence is quoted into it at scan time), so nothing depends on the
 session that ran the scan.
+
+## 2b — `/drupal-backlog [module]` (optional — plan a whole backlog, unattended)
+
+One multi-select up front — every open candidate with its grade, Strong + Worth exploring
+recommended — then it walks the list **serially**: a fresh subagent per candidate follows
+`/drupal-spec --auto` then `/drupal-tickets --auto`, so each plan is written in its own
+context and later candidates can see earlier plans. A candidate that hits a genuinely
+unrankable question is skipped and left `open` with the question recorded; the batch
+continues. It ends with one **portfolio table** — plans, tickets, tiers, targets, assumed
+decisions, cross-plan overlaps — and a suggested run order, appended to the backlog file.
+It plans; it never runs. Then `/drupal-run` one plan at a time, reviewing between.
 
 ## 3 — `/drupal-spec [request | module N] [--auto]` (a request becomes a spec)
 

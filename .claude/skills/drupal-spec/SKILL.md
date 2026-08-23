@@ -51,6 +51,15 @@ Two things auto mode never does:
 - **Pick the work item.** Bare `/drupal-spec --auto` still presents the backlog picker —
   choosing what to spend a plan on is not a design question.
 
+## In a batch
+
+When a `/drupal-backlog` subagent is following this skill, `--auto` is implied and **there
+is no user on the other end**. A question auto mode would stop for — a genuinely unrankable
+one — is not asked: stop, leave the candidate `open`, and end with the exact line
+`NEEDS_DECISION {candidate}: {question}` so the batch records it and moves on. Everything
+else is unchanged — same discovery, same frontier walked in order, same `## Assumed
+decisions` section, same backlog bookkeeping, everything left uncommitted.
+
 ## Nothing given
 
 Bare `/drupal-spec`, with no request in the message and none standing earlier in the

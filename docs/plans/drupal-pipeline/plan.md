@@ -3,7 +3,7 @@
 **Status:** ready
 **Created:** 2026-08-21
 **Spec:** [spec.md](spec.md)
-**Objective:** Build an eight-skill pipeline that carries Drupal feature work from intake to
+**Objective:** Build a nine-skill pipeline that carries Drupal feature work from intake to
 committed code, with verification built for Drupal rather than for a fast JS test suite.
 
 ## Run record
@@ -33,6 +33,7 @@ Populated by `/drupal-run` at pre-flight. Empty until a run starts.
 | 13 | [/drupal-handoff](tickets/13-drupal-handoff.md) | 01, 10 | aro | Cold resumption | pending |
 | 14 | [Promote to global](tickets/14-promote-to-global.md) | 10 | aro + `~/.claude` | Runs from another site | pending |
 | 15 | [/drupal-improve](tickets/15-drupal-improve.md) | 01, 04 | aro | Real scan of a jacerider package | complete |
+| 16 | [/drupal-backlog](tickets/16-drupal-backlog.md) | 04, 05, 15 | aro | Real backlog, one pick, N plans | complete |
 
 ## Dependency graph
 
@@ -44,14 +45,15 @@ Populated by `/drupal-run` at pre-flight. Empty until a run starts.
 01 ─► 04 ─► 05 ──────────┘                          ├─► 13
                                                      └─► 14
 01 ─► 11
-01 ─► 04 ─► 15
+01 ─► 04 ─► 15 ─┐
+      04, 05 ───┴─► 16
 ```
 
 **Frontier at start:** 01, 02, 04, 11 — four tickets with no blockers.
 
-**Frontier now:** 10 alone. Tickets 01–09, 11 and 15 are complete; 12, 13 and 14 stay
-blocked until the end-to-end trial has run on a live site and its findings are folded back
-in.
+**Frontier now:** 10 alone. Tickets 01–09, 11, 15 and 16 are complete; 12, 13 and 14
+stay blocked until the end-to-end trial has run on a live site and its findings are folded
+back in.
 
 ## Notes
 
