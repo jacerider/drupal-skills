@@ -76,6 +76,10 @@ than one repository.
 - Skills are **standalone**. Do not add a dependency on `mattpocock-skills` or any other
   plugin — the pipeline runs unattended against production sites and must not depend on
   something that can be uninstalled underneath it.
+- **Orchestrators stay thin.** Anything that loops over units of work (`/drupal-run`,
+  `/drupal-backlog`) spawns a fresh subagent per unit, briefs it by pointers (paths, never
+  pasted content), and reads one structured line back. A session that does the work itself
+  across many units fills its context and degrades exactly when it matters most.
 
 ## Two hazards worth not rediscovering
 

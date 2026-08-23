@@ -41,3 +41,11 @@ so an interrupted run resumes rather than restarts.
 
 - The deliberate-failure halt test runs live in ticket 10. Resumption trusts the ticket-file
   ledger (`Status:` + checked criteria), and the Run record marks pre-flight as already done.
+- **Design finding (after the wps trial):** Part 2 had the orchestrator implement every
+  ticket and run every gate in one accumulating context — the ralph-plugin failure mode
+  rebuilt by hand, ported from HCF. Restructured as a thin orchestrator: a fresh
+  implementer subagent and a fresh, independent verifier subagent per ticket, briefed by
+  pointers, each returning one structured line; tool output goes to
+  `docs/plans/{plan}/.verify/` logs. Sources: the smart-zone/dumb-zone argument against
+  single-session persistence, and mattpocock's `implement-spec` (thin orchestrator,
+  pointer-only communication; its worktree concurrency does not transfer to one database).

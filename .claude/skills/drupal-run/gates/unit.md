@@ -47,7 +47,9 @@ its absence makes the whole tier decorative.
 
 ### 2. The test fails without the implementation
 
-Independent of what the ticket claims. This is the mechanical check, and it is what actually
+Independent of what the ticket claims — and you are independent of whoever wrote it: this
+gate runs in a verifier subagent that did not implement the ticket, which is what makes the
+check below honest rather than self-graded. This is the mechanical check, and it is what actually
 catches a test written after the code:
 
 1. Stash the implementation only, keeping the test files:

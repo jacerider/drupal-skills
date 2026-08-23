@@ -96,6 +96,15 @@ an oversight.
   parallel tracks; not safe serially on a shared database. Replaced by retry-once-then-halt.
 - **mattpocock's `implement` skill.** Seven lines, human-driven, and it delegates to `tdd`.
   This is the half we are actually building.
+- **HCF's "paste the COMPLETE content verbatim" subagent briefing.** Replaced by pointers:
+  a subagent is handed paths and reads what it needs. Pasting inflates every brief and
+  every orchestrator turn with content the subagent could have read itself.
+- **The ralph-wiggum plugin's single-session persistence.** Its Stop hook keeps one session
+  alive and accumulating — every LLM has a smart zone early in its context and a dumb zone
+  after it, and the plugin guarantees the dumb zone on a long run. The original bash-loop
+  idea (fresh context per iteration, state in files) is what the thin orchestrator gives
+  within a session and what re-invoking `/drupal-run` gives across sessions. Automatic
+  re-invocation is revisited only if a run ever actually dies mid-night.
 - **mattpocock's tracker publishing.** No tracker is configured and a plan spans repositories
   no single tracker owns. Replaced by local markdown in the site repo.
 - **mattpocock's seam and deep-module vocabulary.** Drupal prescribes its seams — services,
@@ -240,6 +249,12 @@ Cumulative; `lint` is the floor under all of them.
 - Pre-flight takes a named DDEV snapshot and creates the same feature branch in every target
   repository. Both are written into the plan file so rollback is scriptable.
 - On failure: one retry with the failure output in context, then halt the entire run.
+- **Thin orchestrator.** The run session never implements, never runs a gate, never holds
+  tool output: each ticket is implemented by a fresh subagent and verified by a second
+  fresh subagent that did not write the code, each returning one structured line. Briefs
+  are pointers (paths and the fingerprint), never pasted content. The orchestrator's
+  context holds the ledger and those lines, so the last ticket of the night is judged by a
+  session as clear as the first.
 - One commit per ticket per repository, Conventional Commits with gitmoji, each repository's
   own pre-commit hook firing normally. Nothing is ever pushed.
 

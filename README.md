@@ -163,7 +163,9 @@ tier the site can't verify, targets the contract doesn't allow, another plan mid
 target package, and writes the rollback block into `plan.md` — all four legs: database, git
 state, exported config, built assets.
 
-Then the walk: serial by default, each ticket verified at its tier, one retry with the
+Then the walk: serial by default, **each ticket implemented by a fresh subagent and verified
+by a second fresh subagent that did not write the code** — the orchestrator only reads the
+ledger, spawns, and commits, so its context stays small all night. One retry with the
 failure output in context, then a **full halt** — no ticket runs on damaged state. One
 commit per ticket **per repository** (never `git add -A` at the site root — package
 checkouts are gitignored there), Conventional Commits with gitmoji, every pre-commit hook

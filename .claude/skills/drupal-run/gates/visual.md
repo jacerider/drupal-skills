@@ -46,6 +46,9 @@ front page.
 
 ### 3. Check the screenshot against the criteria
 
+You did not build this — the gate runs in a verifier subagent that did not implement the
+ticket — so look at the screenshot as a reviewer would, not as an author hoping it worked.
+
 **State what was checked against, and what was seen.** Per criterion, one line naming the
 criterion, the page and viewport, and the observation:
 

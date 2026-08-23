@@ -12,9 +12,20 @@ run either completes with a report that accounts for every commit, or halts earl
 report good enough to act on cold. Halting early with a good report beats finishing with a
 poisoned database.
 
-The executor loop is ported from HCF's plan-orchestrate, with two recorded divergences:
-serial instead of parallel workers (one shared database), and retry-once-then-halt instead of
-three-strikes-and-continue (no independent track exists to keep making progress).
+The executor loop is ported from HCF's plan-orchestrate, with three recorded divergences:
+serial instead of parallel workers (one shared database); retry-once-then-halt instead of
+three-strikes-and-continue (no independent track exists to keep making progress); and a
+**thin orchestrator** instead of a session that does the work itself.
+
+**Thin means this session never implements, never runs a gate, never holds tool output.**
+Every ticket is implemented by a fresh subagent and verified by a second fresh subagent that
+did not write the code; each returns one structured line and dies. The orchestrator's
+context holds the ledger and those lines — nothing else — so the ninth ticket of the night
+is judged by a session as clear as the first. A long run that accumulates every phpcs dump
+and every retry in one context degrades exactly when it matters most; fresh context per
+ticket is the whole defence. **Briefs are pointers, not pastes**: paths to the ticket, the
+spec, the contract, PHASES.md and TIERS.md, plus the run fingerprint. The only content ever
+pasted into a brief is a one-line failure reason and a log path on a retry.
 
 **Phase discovery** is `discover-phases.sh` beside this file, and [PHASES.md](PHASES.md) is
 its authoritative reference — the caller result table, the empty-phase silence rule, the
@@ -206,6 +217,10 @@ restarts. On entry with plan status `in_progress`, trust the files — `complete
 complete, an `in-progress` ticket continues from its unchecked criteria — and take the
 snapshot/branch step as already done (the Run record says so).
 
+The orchestrator's job in this loop is small on purpose: read the ledger, spawn, read one
+line back, commit, record. Everything heavy happens in a subagent that starts cold and ends
+when its line is returned.
+
 Loop:
 
 ### 1. Compute the frontier
@@ -222,47 +237,99 @@ Re-read the ticket files (not memory). **Ready** = `Status: pending` and every b
 **One ticket — the lowest-numbered ready one.** That is the default and the safe case: the
 tickets share a database and a config export, and concurrent workers corrupt both.
 
-The only exception: multiple ready tickets **all** tagged `Isolated: yes` may run in
-parallel as subagents. Never mix isolated and non-isolated in flight, and treat the tag as
-the planner's promise, not a thing to re-derive.
+The only exception: multiple ready tickets **all** tagged `Isolated: yes` may run at once —
+several implementer subagents in flight, each followed by its own verifier. Never mix
+isolated and non-isolated in flight, and treat the tag as the planner's promise, not a thing
+to re-derive.
 
-### 3. Execute the ticket
+### 3. Implement — a fresh implementer subagent
 
-Mark it `Status: in-progress`. Run `pre-ticket`. Then implement what `## What to build`
-says, in the repositories `Target:` names, working from the ticket, the spec, and the
-contract — a ticket needing more context than that is a planning bug worth reporting.
+Mark the ticket `Status: in-progress`, then spawn an implementer with this brief, every
+field filled concretely — it inherits nothing from this session:
 
-For a `unit` ticket the order is the discipline: write the test for one criterion, **observe
-it fail**, record the test name and failure output under `## Red evidence` in the ticket
-file, then implement until green. Per criterion, in order. The gate will revert the
-implementation and demand the red come back; evidence written after the fact does not
-survive that.
+```
+You are implementing ONE ticket of an unattended run. Site root: {absolute path}.
+Read, in this order, and work from them — do not ask for more:
+  ticket:    {absolute path to docs/plans/{plan}/tickets/NN-slug.md}
+  spec:      {absolute path to spec.md}
+  contract:  {absolute path to .claude/drupal.md}
+  phases:    {absolute path to PHASES.md}   fingerprint: {$RUN_FINGERPRINT}
+  {on a retry only:}  previous attempt failed GATE {name} — {one line}; log: {path}
 
-### 4. Verify
+1. Run the `pre-ticket` phase exactly per PHASES.md, using
+   "{absolute path to discover-phases.sh}" --phase=pre-ticket --expect="{fingerprint}".
+2. Implement what the ticket's "What to build" says, only in the repositories its
+   Target names, to its acceptance criteria. A ticket needing more context than the
+   three files above is a planning bug: say so in NOTES rather than guessing.
+3. If the ticket's tier is unit: per criterion, in order, write the test, observe it
+   fail, record the test name and the failure output under "## Red evidence" in the
+   ticket file, then implement until green. The verifier will revert your
+   implementation and demand the red come back — evidence written afterwards does
+   not survive that.
+4. Leave every change uncommitted. Do not run verify gates, do not commit, do not
+   push, do not touch any other ticket.
+5. Your final lines are EXACTLY:
+   IMPLEMENTED {NN}
+   CHANGED {repo-path}: {space-separated paths, relative to that repo}   (one per repo)
+   MESSAGE {repo-path}: {emoji type(scope): imperative subject ≤ 72 chars}  (one per repo)
+   NOTES: {one line the morning report should carry}
+   — or, if you cannot proceed —
+   BLOCKED {NN}: {reason}
+```
 
-Run the `verify` phase. From the resolved list, execute the steps whose `tier` is `lint`,
-the ticket's tier, or `always` — in resolved order. Branch on each step's final
-`GATE {name}: …` line per TIERS.md: `SKIP` passes with its reason carried to the report;
-any `FAIL` fails the ticket.
+`BLOCKED` counts as a failed attempt for retry accounting. Record the result lines in the
+ticket file under `## Run log` (attempt number, lines verbatim) — that is the ledger, not
+this conversation.
+
+### 4. Verify — a fresh verifier subagent that did not write the code
+
+Spawn a verifier with this brief:
+
+```
+You are verifying ONE ticket of an unattended run; you did not implement it.
+Site root: {absolute path}.
+  ticket:    {path}     contract: {path}     tiers: {absolute path to TIERS.md}
+  phases:    {path to PHASES.md}   fingerprint: {$RUN_FINGERPRINT}
+  changed:   {the implementer's CHANGED lines, verbatim}
+  log file:  {absolute path to docs/plans/{plan}/.verify/NN-{attempt}.log}
+
+1. Resolve the verify phase: "{discover-phases.sh}" --phase=verify --expect="{fp}",
+   handled exactly per PHASES.md. From the resolved steps, run those whose tier is
+   lint, the ticket's tier, or always — in resolved order — by reading each step's
+   file (the path column) and following it. Write every tool's full output to the
+   log file; return only the GATE lines.
+2. Mark each acceptance criterion [x] in the ticket file as you prove it; note the
+   ones you could not verify and why. Do not mark what you did not check.
+3. If every gate passed (SKIP with its contract reason counts as a pass), run the
+   pre-commit phase the same way and include its result.
+4. Your final line is EXACTLY one of:
+   VERIFIED {NN}: GATE lint: PASS · GATE {tier}: PASS — {note} · PRECOMMIT: {ok|…}
+   FAILED {NN}: GATE {name} — {one-line reason}; log={log file}
+```
+
+Record the line under the ticket's `## Run log`. The log file holds what the line
+summarises; the report links it.
 
 ### 5. On failure: retry once, then halt everything
 
-First failure → retry the ticket **with the gate's failure output in context**, so the retry
-is informed rather than hopeful. Second failure → mark it `Status: failed` with the gate
-name and output in the ticket file, **update its row in `plan.md` to `failed`**, and **halt
-the entire run** — straight to Part 3's halted report. The plan's own status stays
-`in_progress`; that is what makes the halt resumable.
+First `FAILED` or `BLOCKED` → a **fresh** implementer with the failure line and the log path
+in its brief, so the retry is informed rather than hopeful, then a fresh verifier. Second →
+mark the ticket `Status: failed` with the gate name and log path in the ticket file,
+**update its row in `plan.md` to `failed`**, and **halt the entire run** — straight to Part
+3's halted report. The plan's own status stays `in_progress`; that is what makes the halt
+resumable.
 
-Updating the row matters because the table is otherwise only touched on success: leave it and
-`plan.md` shows the failed ticket as `pending`, making a halted plan indistinguishable from
-one that never started to anyone reading the file cold. Do not continue to unblocked tickets: execution is serial because state is
-shared, so every subsequent ticket would build on the damage, and there is no independent
-parallel track whose progress justifies pressing on.
+Updating the row matters because the table is otherwise only touched on success: leave it
+and `plan.md` shows the failed ticket as `pending`, making a halted plan indistinguishable
+from one that never started to anyone reading the file cold. Do not continue to unblocked
+tickets: execution is serial because state is shared, so every subsequent ticket would build
+on the damage, and there is no independent parallel track whose progress justifies pressing
+on.
 
-### 6. On success: mark, commit, continue
+### 6. On `VERIFIED`: commit, mark, continue
 
-Check off the acceptance criteria in the ticket file. Run `pre-commit` (the phase). Commit
-per Part 3's fan-out. Mark the ticket `complete`, update its row in `plan.md`, loop.
+Commit per Part 3's fan-out from the implementer's `CHANGED` and `MESSAGE` lines. Mark the
+ticket `complete`, update its row in `plan.md`, append the commits to the Run record, loop.
 
 ---
 
@@ -270,13 +337,20 @@ per Part 3's fan-out. Mark the ticket `complete`, update its row in `plan.md`, l
 
 ### The fan-out
 
-One commit per ticket **per repository**. A ticket touching the site and two packages
-produces three commits, each staged and committed inside its own repository:
+One commit per ticket **per repository**, from the implementer's result lines: each
+`CHANGED {repo}: {paths}` is the stage list, each `MESSAGE {repo}: …` the subject. A ticket
+touching the site and two packages produces three commits, each staged and committed inside
+its own repository:
 
 ```bash
-git -C "$REPO" add {the ticket's paths in that repo}
+git -C "$REPO" add {the CHANGED paths for that repo}
 git -C "$REPO" commit -m "…"
 ```
+
+Sanity-check the `CHANGED` lines against `git -C "$REPO" status --porcelain` before staging:
+a path the implementer forgot to list is still its work and gets included; a dirty path
+under the pipeline workspace is not (below). The orchestrator stages and commits; it does
+not read the diff.
 
 **Never `git add -A` at the site root.** `web/modules/contrib/` is gitignored there, so that
 command stages none of the package work while succeeding — the run would report commits that
@@ -350,7 +424,8 @@ write the report — the last thing the run says, built for the morning:
 and this table is why none of them is ever a surprise}
 
 ## Verification notes
-{every SKIP and every pass-with-exclusion a gate reported, with its reason}
+{every SKIP and every pass-with-exclusion a gate reported, with its reason; per ticket,
+the implementer's NOTES line and the verify log path docs/plans/{plan}/.verify/NN-*.log}
 
 ## Uncommitted, by design
 The ledger updates in docs/plans/{plan}/ (run record, ticket statuses, checked criteria)

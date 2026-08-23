@@ -38,6 +38,15 @@ usually wants.
 To **replace** a bundled gate rather than add to it, give the file the gate's `name`. A site file
 overrides a global file overrides a bundled gate, entirely.
 
+## Who runs a gate
+
+In a run, gates are executed by a **verifier subagent that did not write the code** — a
+fresh context per ticket, handed the ticket, the contract, this file and the gate files by
+path. The `unit` gate's revert-and-rerun check and the `visual` gate's screenshot judgement
+rest on that independence: an author grading its own Red evidence is the thing this
+arrangement ends. Full tool output goes to the ticket's verify log; only the `GATE` lines
+travel back.
+
 ## The result contract
 
 Every gate ends with exactly one line, so the executor can branch without parsing prose:
