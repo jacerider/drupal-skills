@@ -1,12 +1,13 @@
 # Drupal Agent Pipeline
 
-Eight skills that carry a piece of Drupal work from intake to committed code, with
+Nine skills that carry a piece of Drupal work from intake to committed code, with
 verification built for Drupal rather than for a fast JS test suite. This repo is where they
 are developed; they run inside a real DDEV site.
 
-**Status: pre-trial.** Six of the eight exist; `/drupal-triage` and `/drupal-handoff` wait
-on the first end-to-end trial (ticket 10), and nothing is promoted to `~/.claude/skills`
-until that trial passes. Design record: [docs/plans/drupal-pipeline/](docs/plans/drupal-pipeline/).
+**Status: in trial on wps.** Seven of the nine exist and are being exercised on a live
+site; `/drupal-triage` and `/drupal-handoff` wait on that trial's findings (ticket 10), and
+nothing is promoted to `~/.claude/skills` until it passes. Design record:
+[docs/plans/drupal-pipeline/](docs/plans/drupal-pipeline/).
 
 | Usage (`[]` = optional) | One line | Exists |
 |---|---|---|
@@ -77,7 +78,8 @@ conversation here** — it hands you the exact next command:
 
 Run that now, in a new session, or next week — the backlog file carries everything the
 interview needs (evidence is quoted into it at scan time), so nothing depends on the
-session that ran the scan.
+session that ran the scan. To plan many candidates in one unattended pass instead, see
+§2b, `/drupal-backlog`.
 
 ## 2b — `/drupal-backlog [module]` (optional — plan a whole backlog, unattended)
 
