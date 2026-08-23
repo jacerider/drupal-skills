@@ -183,6 +183,12 @@ guessing:
 Nothing machine-edits this table silently. Drift mode shows the diff and asks — the policy
 half is hand-written judgement, and a tool that "fixes" the table can erase it.
 
+**Each repository is also a bounded context.** A package's glossary (`CONTEXT.md`) and
+decisions (`docs/adr/`) live at the package root and travel with it to every site; the
+site's, at the site root, hold only the site's own domain. This table is the context map —
+every repository in it may carry those two files, and nothing else lists them. The rules are
+in `/drupal-spec`'s `CONTEXT-FORMAT.md`.
+
 ### Default tiers
 
 Tier assignment is a judgement call, and the judgement is site-specific — a site with no

@@ -59,8 +59,9 @@ say when a module is so quiet that scanning it is probably not worth the evening
 Scanning is read-only, so a detached-HEAD checkout scans fine — but note it in the output:
 the resulting plan needs `pkg work {name}` before pre-flight will accept it.
 
-Read the site's `CONTEXT.md` and the module's docs first, and any ADRs in reach: candidates
-use the glossary's names, and an ADR is a decision already made — re-litigate one only when
+Read the module's own `CONTEXT.md` and `docs/adr/` at its package root first — that is where
+its vocabulary and settled decisions live — then the site's `CONTEXT.md` and the module's
+README: candidates use the glossary's names, and an ADR is a decision already made — re-litigate one only when
 the friction is strong enough to say so out loud, marked as such.
 
 **Read the backlog before scanning.** If `docs/improvements/{module}.md` exists, its

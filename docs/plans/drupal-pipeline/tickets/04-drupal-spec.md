@@ -20,8 +20,8 @@ Questions stay on scope, data model, integration, and architecture. Not field na
 minutiae. A "must answer" is a decision that would force a rewrite if assumed wrong; anything
 safe to assume is stated as a default the user can override.
 
-As terms resolve it maintains the site's `CONTEXT.md` glossary inline — never batched to the
-end. It offers an ADR only when a decision is hard to reverse, surprising without context,
+As terms resolve it maintains the owning repository's `CONTEXT.md` glossary inline — never
+batched to the end. It offers an ADR only when a decision is hard to reverse, surprising without context,
 and the result of a genuine trade-off. All three, or no ADR.
 
 Output is `docs/plans/<plan>/spec.md` in the format this plan's own spec demonstrates.
@@ -45,3 +45,10 @@ Output is `docs/plans/<plan>/spec.md` in the format this plan's own spec demonst
   `/drupal-spec {module} {n}` reads a `/drupal-improve` backlog entry as a partially
   specified request, interviews over the refactor design tree, writes the spec, and
   maintains the backlog status. Killing a candidate honestly is a valid outcome.
+- Trial finding (wps, 2026-08-23): after eleven plans the site `CONTEXT.md` was 389 lines,
+  ~95 % `neo_build`/`neo_font` internals, sectioned per spec ("settled by the X spec" ×9),
+  its entries carrying history and rationale; all three site ADRs were `neo_build`
+  decisions. Resolved: contexts follow repositories — a package's `CONTEXT.md` and
+  `docs/adr/` live at the package root and travel with it, the site file keeps the site's
+  domain, entries cluster by concept at definition grain, and the skill offers once to move
+  misplaced sections. Format and placement are vendored in `CONTEXT-FORMAT.md`.

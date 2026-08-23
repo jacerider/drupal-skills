@@ -107,6 +107,11 @@ an oversight.
   re-invocation is revisited only if a run ever actually dies mid-night.
 - **mattpocock's tracker publishing.** No tracker is configured and a plan spans repositories
   no single tracker owns. Replaced by local markdown in the site repo.
+- **domain-modeling's `CONTEXT-MAP.md`.** Its multi-context layout is right — one glossary
+  per bounded context — but the map file is a cache of what the site contract's Repositories
+  table already says, and here the contexts *are* the repositories. The first wps trial
+  showed why the single-file layout we vendored first does not survive module work: 389
+  lines of `neo_build` and `neo_font` internals, sectioned per spec, in the site's file.
 - **mattpocock's seam and deep-module vocabulary.** Drupal prescribes its seams — services,
   plugins, hooks, event subscribers — so the advice to invent them does not apply.
 - **`improve-codebase-architecture`'s dependencies.** Its scan loop and visual report are
@@ -196,13 +201,18 @@ and Drupal.org's "issue" are retired so that no word means two things.
 - Plans live at `docs/plans/<plan>/` in the site repo and are committed.
 - A run operates in one working tree containing N git repositories: the site repo plus every
   `jacerider/*` package it touches. Commits fan out per repository.
+- Glossaries and ADRs follow repositories: a package's `CONTEXT.md` and `docs/adr/` live at
+  the package root and travel with it to every site; the site's hold only the site's own
+  domain. The contract's Repositories table is the context map. Entries are definitions
+  clustered by concept — never a section per spec, never history or rationale — so the file
+  grows with the domain, not with the number of plans.
 
 ### The nine skills
 
 | Skill | Responsibility | Build order |
 |---|---|---|
 | `/drupal-setup` | Once per site. Detect and record the site contract; print the resolved pipeline. | 1 |
-| `/drupal-spec` | Interview to a spec; maintain the glossary; offer ADRs sparingly. | 1 |
+| `/drupal-spec` | Interview to a spec; maintain the owning repository's glossary; offer ADRs sparingly. | 1 |
 | `/drupal-tickets` | Spec to tiered tickets with blocking edges and target repos; validate the DAG. | 1 |
 | `/drupal-run` | Unattended execution: pre-flight, frontier walk, verify, commit, report. | 1 |
 | `/drupal-review` | Dual-axis review — standards and spec faithfulness. | 2 |

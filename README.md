@@ -40,9 +40,12 @@ dirt. Start a **new session** in the site directory so they get picked up. To up
 editing here, re-run the copy; to remove, delete the `drupal-*` directories from the site.
 
 **Who commits what:** the authoring skills (spec, tickets, improve) write files and leave
-them uncommitted — `CONTEXT.md`, `docs/plans/`, `docs/improvements/` are yours to review
-and commit in your own conventions, and the pipeline never counts them as dirt. The run
-commits only ticket work, inside each target repository. Nothing is ever pushed.
+them uncommitted — `docs/plans/`, `docs/improvements/`, and the `CONTEXT.md` and `docs/adr/`
+of whichever repository owns them — for you to review and commit in your own conventions;
+the pipeline never counts them as dirt, in any repository. A package's glossary and ADRs sit
+**inside the package** (see §3), so commit them with the package — until you do, that
+package is dirty and `pkg update-all` refuses. The run commits only ticket work, inside each
+target repository. Nothing is ever pushed.
 
 ## 1 — `/drupal-setup` (once per site)
 
@@ -127,10 +130,20 @@ Exploratory work that stays in-session: plan mode. Anything that should end as t
 run, and a committed record: this skill.
 
 Either way the interview runs in frontier rounds — every question numbered with a
-recommendation, must-answers separated from stated defaults — maintaining `CONTEXT.md` as
-terms resolve and offering an ADR only when a decision is hard to reverse, surprising,
-*and* a real trade-off. A fully-specified request skips the interview entirely. Output:
-`docs/plans/<plan>/spec.md`.
+recommendation, must-answers separated from stated defaults — maintaining the owning
+repository's `CONTEXT.md` as terms resolve and offering an ADR only when a decision is hard
+to reverse, surprising, *and* a real trade-off. A fully-specified request skips the
+interview entirely. Output: `docs/plans/<plan>/spec.md`.
+
+**Glossaries follow repositories.** The site's `CONTEXT.md` holds only the site's own
+domain; a package's vocabulary and ADRs live at that package's root
+(`web/modules/contrib/neo_build/CONTEXT.md`, `…/docs/adr/`) and travel with it to every
+site that installs it — so `/drupal-spec neo_build 3` on another site starts from the same
+words, not a second glossary. Entries are definitions, clustered by concept, never a
+section per spec; history and reasoning go to the plan and to ADRs. A site whose
+`CONTEXT.md` predates this rule is offered, on its next `/drupal-spec`, a move of each
+misplaced section into its package. Rules:
+[CONTEXT-FORMAT.md](.claude/skills/drupal-spec/CONTEXT-FORMAT.md).
 
 ## 4 — `/drupal-tickets [plan] [--auto]` (a spec becomes a plan)
 

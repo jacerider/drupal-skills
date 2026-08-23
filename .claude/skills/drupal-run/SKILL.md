@@ -126,10 +126,12 @@ git -C "$REPO" status --porcelain --untracked-files=all
 The clean requirement follows what the run will do to each repository, not a blanket rule —
 a package-only plan does not need a spotless site tree.
 
-First, the **pipeline workspace**: `docs/plans/`, `docs/improvements/`, `CONTEXT.md`,
-`docs/adr/`, and `.claude/` in the site repo. The skills write these and the user commits
-them on their own schedule, so uncommitted workspace files are the pipeline's *normal
-working state* — never a refusal, and never staged into a ticket commit. (Adding the
+First, the **pipeline workspace**: `docs/plans/`, `docs/improvements/` and `.claude/` in
+the site repo, and `CONTEXT.md` and `docs/adr/` at the root of **every** repository — site
+or package, because a package's glossary and ADRs live in the package. The skills write
+these and the user commits them on their own schedule, so uncommitted workspace files are
+the pipeline's *normal working state* in any repository — never a refusal, and never staged
+into a ticket commit. (Adding the
 trial-copied `.claude/skills/drupal-*` to the site's `.gitignore` keeps them out of the
 listings entirely.)
 
@@ -137,7 +139,7 @@ Then, by role:
 
 | Repository | Requirement |
 |---|---|
-| **Every target package repo** | Fully clean. Any output → refuse, printing it per repository. A run that begins with uncommitted changes cannot tell its own work from yours. |
+| **Every target package repo** | Clean **outside its workspace paths** (`CONTEXT.md`, `docs/adr/`), which are listed informationally and carried. Anything else → refuse, printing it per repository. A run that begins with uncommitted changes cannot tell its own work from yours. |
 | **The site repo, when it is a target** (site tickets, or any `config`-tier ticket) | Clean **outside the pipeline workspace** — dirt in `config/` or code paths → refuse, because the scope gate would attribute your half-finished afternoon to the first `config` ticket. Workspace dirt is *listed informationally* and carried, not refused. |
 | **The site repo, when it is not a target** | No refusal. List its non-workspace dirt in the Run record as **pre-existing, untouched by this run**, so the morning report can prove whose changes are whose. |
 
@@ -355,11 +357,12 @@ not read the diff.
 **Never `git add -A` at the site root.** `web/modules/contrib/` is gitignored there, so that
 command stages none of the package work while succeeding — the run would report commits that
 contain nothing. This is the exact bug in HCF's orchestrator (its Step 4a) and the single
-most important thing this stage gets right. Inside a *package* repo, whose root is the
-package, `add -A` is fine; the site repo stages named paths — and **never a pipeline
-workspace path** (`docs/plans/`, `docs/improvements/`, `CONTEXT.md`, `docs/adr/`,
-`.claude/`): the workspace stays uncommitted for the user's own review, and a ticket commit
-that swept it in would publish it under the wrong authorship.
+most important thing this stage gets right. Every repository stages **named paths** — the
+`CHANGED` lines plus what the sanity check adds — and **never a pipeline workspace path**:
+`docs/plans/`, `docs/improvements/`, `.claude/` in the site repo, and `CONTEXT.md` and
+`docs/adr/` at any repository's root, a package's included. The workspace stays uncommitted
+for the user's own review, and a ticket commit that swept it in would publish it under the
+wrong authorship.
 
 One exception, and it is the ticket's to claim: **a path the ticket itself names as its
 deliverable is ticket work wherever it lives**, `.claude/` included — a ticket regenerating

@@ -1,6 +1,6 @@
 ---
 name: drupal-spec
-description: "Interview a feature request into a spec at docs/plans/<plan>/spec.md, maintaining the site glossary as terms resolve and offering ADRs sparingly. Use when a Drupal feature needs specifying before tickets, or when a triage brief marked ready-for-agent needs turning into a plan."
+description: "Interview a feature request into a spec at docs/plans/<plan>/spec.md, maintaining the owning repository's glossary (site or package) as terms resolve and offering ADRs sparingly. Use when a Drupal feature needs specifying before tickets, or when a triage brief marked ready-for-agent needs turning into a plan."
 argument-hint: "[request | module candidate] [--auto]"
 disable-model-invocation: true
 ---
@@ -96,7 +96,10 @@ whose answers the request already contains, ask the rest.
 decisions are open, and closing open decisions is exactly this skill's job.
 
 - Load the candidate's entry and evidence from the backlog; re-read the files it names so
-  the picture is current. That replaces most of Step 1 — do not re-scan the module.
+  the picture is current. That replaces most of Step 1 — do not re-scan the module. Do read
+  the module's own `CONTEXT.md` and `docs/adr/` at its package root, and the site's
+  `CONTEXT.md`: the module's vocabulary is the interview's vocabulary (see
+  [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md)).
 - Skip Step 2's brainstorm: the candidate *is* the axis. Interview per Step 3, with the
   refactor's design tree as the frontier, roughly in dependency order:
   1. **Constraints** — what cannot change: the public API sites call, config schemas
@@ -137,8 +140,12 @@ grep -l "{domain terms from the request}" config/*.yml
 - **Patterns to conform to** — the custom modules and themes: how services are registered,
   which plugin types exist, how the Neo components are structured. Read the nearest neighbour
   to the requested feature, because the new work should read like it.
-- **The glossary and ADRs** — `CONTEXT.md` at the site root and `docs/adr/`, if they exist.
-  Every term the spec uses must come from the glossary or be added to it.
+- **The glossaries and ADRs** — the site's `CONTEXT.md` and `docs/adr/`, **and** those at
+  the root of every repository the request can touch (any package Step 2's "which
+  repository" axis names). Contexts follow repositories: a package's vocabulary lives in the
+  package, the site's own domain at the site root — [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md)
+  says where each term lives and how an entry is written. Every term the spec uses must come
+  from a glossary or be added to the one that owns it.
 - **Greenfield vs. extension** — what already exists that this request overlaps, extends, or
   duplicates.
 
@@ -207,18 +214,29 @@ not an empty frontier.
 
 ### Glossary, inline
 
-Vendored from domain-modeling, and it runs *during* the rounds, never after:
+Vendored from domain-modeling, and it runs *during* the rounds, never after. Format and
+placement are in [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md); the short version:
 
-- **The moment a term resolves, write it to `CONTEXT.md`** at the site root — create the file
-  on the first term if it does not exist. One or two sentences per term, what it IS, with the
-  rejected synonyms under `_Avoid_`. Only terms specific to this site's domain; general Drupal
-  vocabulary (node, view, block) does not belong.
+- **The moment a term resolves, write it to the `CONTEXT.md` of the repository that owns
+  it** — a package's term at that package's root, the site's own domain at the site root —
+  creating the file on its first term. Merge the entry into the concept cluster it belongs
+  to; never append a section per spec. One or two sentences, what it IS, the rejected
+  synonyms under `_Avoid:_` — no history, no rationale (that is an ADR's to carry, or
+  nobody's). Only terms specific to that context; general Drupal vocabulary (node, view,
+  block) does not belong.
+- **Retire what a spec replaces**: the old name moves to `_Avoid:_` on its successor and its
+  entry goes. The file says what the words mean now.
 - **Challenge conflicts immediately.** When the user's word collides with the glossary —
   "`CONTEXT.md` defines *listing* as the /programs view; you seem to mean the card component.
   Which is it?" — settle it before building on it. A later session must not find two names for
   one thing, or one name for two.
 - **Sharpen fuzzy terms** by proposing a precise one and asking. Where code and the user
   disagree about how something works, surface the contradiction rather than picking a side.
+- **Misplaced sections move first.** A site `CONTEXT.md` carrying a package's section — a
+  `##` heading naming a repository in the contract's table — or a site ADR whose `Context:`
+  names one, predates this rule. Say so once and ask (AskUserQuestion: *move now*
+  (Recommended) / *leave*) before the first term is written; auto mode and a batch take the
+  move. Content moves as-is — tightening old entries is a separate pass.
 
 ### ADRs, sparingly
 
@@ -229,8 +247,9 @@ Offer an ADR **only** when all three hold:
 3. **A genuine trade-off** — real alternatives existed and one was chosen for reasons.
 
 All three, or no ADR — and when declining one the user floats, **say which criterion fails**.
-Write accepted ADRs to `docs/adr/NNNN-slug.md`, numbered past the highest existing; a
-paragraph is enough. The value is recording *that* and *why*, not filling sections.
+Write accepted ADRs to `docs/adr/NNNN-slug.md` **in the repository that owns the decision** —
+a package's ADR inside the package — numbered past the highest existing there; a paragraph
+is enough. The value is recording *that* and *why*, not filling sections.
 
 ## Step 4: Write the spec
 
@@ -280,12 +299,15 @@ verified has an unsettled decision in it, and the frontier was not actually empt
 ## Done when
 
 - The frontier is empty: every branch of the design tree visited, nothing silently assumed.
-- `spec.md` is written, and every term in it is in `CONTEXT.md`.
+- `spec.md` is written, and every term in it is defined in the `CONTEXT.md` of the
+  repository that owns it.
 - Every settled decision that met the three ADR criteria has its ADR; every declined one was
   declined out loud with the failing criterion named.
 - Ticket-writing could start cold from the spec alone — that is the test, and the user has
   confirmed it before this skill ends.
 Everything this skill wrote — the spec, `CONTEXT.md` updates, any ADRs — is deliberately
-**left uncommitted** in the site repo for the user's review; committing it is their step,
-in their own conventions. `/drupal-run` treats these paths as pipeline workspace, so
-leaving them uncommitted blocks nothing.
+**left uncommitted, in the repository each belongs to** (a package's glossary and ADRs
+inside that package), for the user's review; committing it is their step, in their own
+conventions. `/drupal-run` treats these paths as pipeline workspace in every repository, so
+leaving them uncommitted blocks nothing — though a dirty package does block `pkg update-all`
+until its files are committed, so they travel best with the package's next commit.

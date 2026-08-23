@@ -58,8 +58,9 @@ Standards runs.
 One message, two subagents. Each gets the per-repo diffs and commit lists; subagents inherit
 no other context, so paste what each needs.
 
-**Standards subagent** also gets: the site contract's Gates section, the site's `CONTEXT.md`
-if present, and this checklist pasted in full — the things phpcs cannot see:
+**Standards subagent** also gets: the site contract's Gates section, the `CONTEXT.md` of each
+repository the branch touches (site and packages alike, where present), and this checklist
+pasted in full — the things phpcs cannot see:
 
 - `\Drupal::service()` / `\Drupal::` calls in classes where injection was available —
   constructor injection with `create()` is the convention; static calls belong in

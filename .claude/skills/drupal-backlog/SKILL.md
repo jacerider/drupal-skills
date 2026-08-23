@@ -36,8 +36,8 @@ An argument names the backlog: `docs/improvements/{module}.md`. Bare invocation 
 every backlog file that holds at least one `open` candidate and ask which. No such file →
 say so and point at `/drupal-improve`; do not invent candidates.
 
-Read `$SITE/.claude/drupal.md`, the backlog, `CONTEXT.md`, and the names and scopes of
-every existing `docs/plans/*/` — later candidates must be able to see earlier plans, this
+Read `$SITE/.claude/drupal.md`, the backlog, the module's own `CONTEXT.md` (at its package
+root) and the site's, and the names and scopes of every existing `docs/plans/*/` — later candidates must be able to see earlier plans, this
 batch's and before.
 
 ## Step 2: Pick once
@@ -52,8 +52,9 @@ After this question the batch is unattended. Do not ask again until Step 5.
 
 ## Step 3: One subagent per candidate, serially
 
-**Serial is deliberate.** Candidates in one backlog share `CONTEXT.md`, `docs/adr/`, and
-the backlog file — concurrent writers race on all three — and candidate 3's spec should
+**Serial is deliberate.** Candidates in one backlog share the module's `CONTEXT.md` and
+`docs/adr/` (and the site's), and the backlog file — concurrent writers race on every one
+of them — and candidate 3's spec should
 *see* candidate 1's plan, because they often touch the same service. Fresh context per
 candidate is the point; simultaneity is not. The user is not waiting.
 
