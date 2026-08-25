@@ -195,15 +195,20 @@
     "configuration": {
       "title": "Drupal Agent Pipeline",
       "properties": {
-        "drupalPipeline.showCompletedPlans": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show plans whose every ticket is complete."
-        },
-        "drupalPipeline.showRejectedCandidates": {
-          "type": "boolean",
-          "default": false,
-          "description": "Show backlog candidates marked rejected."
+        "drupalPipeline.finishedWork": {
+          "type": "string",
+          "enum": [
+            "group",
+            "show",
+            "hide"
+          ],
+          "enumDescriptions": [
+            "Collapse completed plans and shipped or settled candidates under a Done node.",
+            "List everything inline, newest state last.",
+            "Leave finished work out of the tree entirely."
+          ],
+          "default": "group",
+          "description": "What to do with finished work: plans whose every ticket is complete, and backlog candidates that shipped or were rejected."
         }
       }
     }

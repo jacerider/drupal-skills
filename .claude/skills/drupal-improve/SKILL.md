@@ -127,6 +127,17 @@ site repo (not the package) is deliberate: writing into the package checkout wou
 repo pre-flight requires clean. Known cost, recorded: another site scanning the same module
 does not see this backlog.
 
+**Three statuses, and no fourth.** In particular there is no `done`: `planned → {plan}` is
+not terminal, and whether that work shipped is read from the plan it names — `Status: complete`
+in its `plan.md`. Recording completion here too would be a second copy of a fact that already
+exists, free to go stale the moment a plan is resumed or rolled back. A reader wanting "what
+still needs doing" resolves the link; it does not need a new word.
+
+**A candidate folded into other work is `rejected — folded; {where it arrives}`, not `open`.**
+`rejected` means settled and never re-proposed, which is exactly the case — the work happens,
+just not as its own plan. Leaving it `open` puts it back in front of `/drupal-spec` on every
+bare invocation and in every listing of what is left to do.
+
 ## Step 3b: Render the report, and open it
 
 The backlog is the record; a scan is *judged* visually. Write a self-contained HTML report

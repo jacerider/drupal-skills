@@ -103,6 +103,54 @@ The table running **ahead** of a ticket file is the only direction worth reporti
 table advances only on success, it can never legitimately claim progress the file does not
 have. That means a hand-edit or a half-finished write, and it shows as an inconsistency.
 
+## Finished work gets out of the way
+
+A mature site is mostly history. On `wps` that is 14 completed plans and 18 candidates already
+turned into plans, against one running plan and one open candidate — so the two rows that
+matter sit under thirty-three that do not.
+
+Completed plans, and candidates that shipped or were settled, collapse into a single `Done (N)`
+node at the bottom of their section:
+
+```
+PLANS
+  ⟳ neo-font-dead-injections     1/2
+  ▸ Done (14)
+BACKLOG
+  neo_font                       0 open · 8 total
+      → #6  Two injected services…    planned → neo-font-dead-injections
+      ▸ Done (7)
+  neo_build                      all 11 done
+```
+
+Nothing is deleted or moved — expand `Done` and every finished plan is still there, still
+opening its files, still offering **Go to plan**. `drupalPipeline.finishedWork` takes `group`
+(default), `show` for a flat list, or `hide` to drop it entirely.
+
+### Shipped is derived, not recorded
+
+`/drupal-improve` keeps three statuses forever — `open`, `planned → docs/plans/{plan}/`,
+`rejected — {reason}` — and **`planned` is terminal**. A candidate whose plan shipped months
+ago reads exactly like one whose plan starts tomorrow.
+
+The missing fact is already on disk, in the plan the status names, so it is read from there
+rather than copied into the backlog where two records would drift:
+
+| Candidate | Derived from | Shown as |
+|---|---|---|
+| `open` | — | open, with its strength grade |
+| `planned → X`, X is complete | that plan's `Status: complete` | **shipped**, under Done |
+| `planned → X`, X is running | that plan's state | in flight, listed live |
+| `planned → X`, X is absent | — | **orphaned**, listed live with a warning |
+| `rejected — …` | — | settled, under Done |
+
+An orphan is deliberately *not* filed under Done: a link to a plan that is not here may mean
+the plan was never written, and tidying it away is exactly how it would stay lost.
+
+**Won't-do is `rejected — {reason}`.** The vocabulary already means settled and never
+re-proposed, which covers a candidate folded into other work. Leaving such a thing `open` puts
+it back in front of `/drupal-spec` on every bare invocation.
+
 ## Watching a plan get written
 
 `/drupal-tickets` writes `plan.md` **first**, with `**Status:** drafting` and the full ticket

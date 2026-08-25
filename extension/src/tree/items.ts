@@ -1,8 +1,10 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import {
+  candidateState,
   danglingBlockers,
   frontier,
+  isCandidateFinished,
   isRunnable,
   isTicketable,
   planProgress,
@@ -11,6 +13,7 @@ import {
   tierBadge,
   ticketState,
   unmetBlockers,
+  type CandidateState,
   type Plan,
   type PlanState,
   type Ticket,
@@ -56,6 +59,16 @@ export function toTreeItem(node: Node): vscode.TreeItem {
         { icon: node.section === 'plans' ? 'checklist' : 'lightbulb', context: 'section' },
       );
 
+    case 'group': {
+      const item = collapsible(node.label, node.id, false, {
+        icon: 'archive',
+        color: 'disabledForeground',
+        context: 'group',
+      });
+      item.tooltip = 'Finished work, kept out of the way. Expand to reach any of it.';
+      return item;
+    }
+
     case 'plan':
       return planItem(node.plan, node.id);
 
@@ -99,15 +112,24 @@ export function toTreeItem(node: Node): vscode.TreeItem {
     }
 
     case 'backlog': {
+      const total = node.backlog.candidates.length;
       const open = node.backlog.candidates.filter((c) => c.status?.kind === 'open').length;
-      const item = collapsible(node.backlog.module, node.id, open > 0, {
+      // "Live" is what decides whether this module is worth expanding: a candidate whose plan
+      // is still running is not open, but it is not finished either.
+      const live = node.backlog.candidates.filter(
+        (c) => !isCandidateFinished(candidateState(c, node.plans?.get(c.planLink ?? ''))),
+      ).length;
+
+      const item = collapsible(node.backlog.module, node.id, live > 0, {
         icon: 'package',
         context: 'backlogModule',
       });
-      item.description = `${open} open · ${node.backlog.candidates.length} total`;
+      item.description = live === 0 ? `all ${total} done` : `${open} open · ${total} total`;
       item.tooltip = new vscode.MarkdownString(
         `**${node.backlog.module}** — improvement backlog\n\n` +
-          `${open} of ${node.backlog.candidates.length} candidates still open.\n\n` +
+          (live === 0
+            ? `All ${total} candidates are shipped or settled.\n\n`
+            : `${open} of ${total} candidates still open, ${live} not yet finished.\n\n`) +
           `\`${vscode.workspace.asRelativePath(node.backlog.file)}\``,
       );
       item.command = openCommand(node.backlog.file);
@@ -117,15 +139,18 @@ export function toTreeItem(node: Node): vscode.TreeItem {
     case 'candidate': {
       const c = node.candidate;
       const kind = c.status?.kind ?? 'unknown';
+      const state = candidateState(c, node.plan);
       const item = new vscode.TreeItem(
         `#${c.ordinal}  ${c.title}`,
         vscode.TreeItemCollapsibleState.None,
       );
       item.id = node.id;
-      item.description = candidateDescription(c);
-      item.iconPath = candidateIcon(kind, c.strength);
-      item.contextValue = `candidate ${kind}`;
-      item.tooltip = candidateTooltip(node.backlog.module, c);
+      item.description = candidateDescription(c, state);
+      item.iconPath = candidateIcon(state, c.strength);
+      // The status keeps driving the menus — the actions follow what the file says, while the
+      // icon and the grouping follow what the plan makes of it.
+      item.contextValue = `candidate ${kind} ${state}`;
+      item.tooltip = candidateTooltip(node.backlog.module, c, state, node.plan);
       item.command = openCommand(node.backlog.file, c.line);
       return item;
     }
@@ -296,10 +321,28 @@ function ticketTooltip(plan: Plan, ticket: Ticket, state: TicketState): vscode.M
 function candidateTooltip(
   module: string,
   candidate: import('../model').Candidate,
+  state: CandidateState,
+  plan: Plan | undefined,
 ): vscode.MarkdownString {
   const md = new vscode.MarkdownString();
   md.appendMarkdown(`**#${candidate.ordinal} — ${candidate.title}**\n\n`);
   if (candidate.strength) md.appendMarkdown(`Strength: ${candidate.strength}\n\n`);
+
+  // The backlog never records that a candidate shipped; the plan it names does. Say which
+  // record each half of this came from, so the derivation is not mistaken for a stored field.
+  if (state === 'shipped' && plan) {
+    md.appendMarkdown(
+      `**Shipped.** The backlog records it as planned; \`${plan.name}\` is complete.\n\n`,
+    );
+  } else if (state === 'in-flight' && plan) {
+    md.appendMarkdown(`**In flight** as \`${plan.name}\` (${planState(plan)}).\n\n`);
+  } else if (state === 'orphaned') {
+    md.appendMarkdown(
+      `⚠ Points at \`docs/plans/${candidate.planLink}/\`, which is not in this workspace — ` +
+        'it may never have been written.\n\n',
+    );
+  }
+
   if (candidate.status) {
     md.appendMarkdown(`Status: \`${candidate.status.raw}\``);
     if (candidate.status.detail) md.appendMarkdown(` — ${candidate.status.detail}`);
@@ -322,21 +365,35 @@ function candidateTooltip(
  * candidates still open and carries no information once one has been planned, so it gives up
  * the space.
  */
-function candidateDescription(candidate: import('../model').Candidate): string {
-  const status = candidate.status;
-  if (status?.kind === 'planned') {
-    return candidate.planLink ? `planned → ${candidate.planLink}` : 'planned';
+function candidateDescription(
+  candidate: import('../model').Candidate,
+  state: CandidateState,
+): string {
+  const plan = candidate.planLink;
+  switch (state) {
+    case 'shipped':
+      return plan ? `shipped → ${plan}` : 'shipped';
+    case 'in-flight':
+      return plan ? `planned → ${plan}` : 'planned';
+    case 'orphaned':
+      return `planned → ${plan} (not in this workspace)`;
+    case 'settled':
+      return candidate.status?.detail
+        ? `rejected — ${elide(candidate.status.detail, 48)}`
+        : 'rejected';
+    case 'open':
+      return ['open', candidate.strength].filter(Boolean).join(' · ');
+    default:
+      return [candidate.status?.raw, candidate.strength].filter(Boolean).join(' · ');
   }
-  if (status?.kind === 'open') {
-    return ['open', candidate.strength].filter(Boolean).join(' · ');
-  }
-  return [status?.raw, candidate.strength].filter(Boolean).join(' · ');
 }
 
-function candidateIcon(kind: string, strength: string | undefined): vscode.ThemeIcon {
-  if (kind === 'planned') return themeIcon('arrow-right', 'charts.blue');
-  if (kind === 'rejected') return themeIcon('circle-slash', 'disabledForeground');
-  if (kind !== 'open') return themeIcon('question', 'disabledForeground');
+function candidateIcon(state: CandidateState, strength: string | undefined): vscode.ThemeIcon {
+  if (state === 'shipped') return themeIcon('pass-filled', 'charts.green');
+  if (state === 'in-flight') return themeIcon('arrow-right', 'charts.blue');
+  if (state === 'orphaned') return themeIcon('warning', 'charts.orange');
+  if (state === 'settled') return themeIcon('circle-slash', 'disabledForeground');
+  if (state !== 'open') return themeIcon('question', 'disabledForeground');
 
   // Open candidates are colored by how strongly the scan graded them.
   switch (strength?.trim().toLowerCase()) {
@@ -382,4 +439,9 @@ function openCommand(file: string, line?: number): vscode.Command {
 
 function pad(n: number): string {
   return String(n).padStart(2, '0');
+}
+
+function elide(value: string, budget: number): string {
+  const clean = value.replace(/\s+/g, ' ').trim();
+  return clean.length <= budget ? clean : `${clean.slice(0, budget - 1)}…`;
 }

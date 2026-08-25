@@ -2,8 +2,10 @@ import * as assert from 'assert/strict';
 import * as path from 'path';
 import { test } from 'node:test';
 import {
+  candidateState,
   danglingBlockers,
   frontier,
+  isCandidateFinished,
   planProgress,
   planState,
   isRunnable,
@@ -384,11 +386,22 @@ test('scanning a workspace finds every plan and backlog under docs/', async () =
   const ws = await scanWorkspace(WPS);
   assert.deepEqual(
     ws.plans.map((p) => p.name),
-    ['neo-build-exit-codes', 'neo-build-hidden-state', 'neo-build-preparer'],
+    [
+      'neo-build-exit-codes',
+      'neo-build-flat-declarations',
+      'neo-build-hidden-state',
+      'neo-build-preparer',
+      'neo-font-dead-injections',
+      'neo-font-declaration-refusal',
+      'neo-font-role-resolver',
+      'neo-font-selector-collision',
+      'neo-font-settings-injection',
+      'neo-font-test-suite',
+    ],
   );
   assert.deepEqual(
     ws.backlogs.map((b) => b.module),
-    ['neo_build'],
+    ['neo_build', 'neo_font'],
   );
 });
 
@@ -441,6 +454,92 @@ test('every candidate in a real backlog parses to a known status', async () => {
     [],
     'an unparsed status silently strips a candidate of its actions',
   );
+});
+
+// ------------------------------------------------ candidates that are not
+
+test('a `### Batch` record is not a candidate', async () => {
+  // /drupal-backlog appends `### Batch — {module}, {date}` under `## Batches` after every
+  // batch run. Counting those as candidates adds a phantom per run — and worse, one landing
+  // mid-file would renumber every candidate below it, which is what `/drupal-spec <module>
+  // <n>` resolves against.
+  const backlogs = await scanBacklogs(WPS);
+  const neoFont = backlogs.find((b) => b.module === 'neo_font');
+  assert.ok(neoFont);
+  assert.equal(neoFont.candidates.length, 8);
+  assert.equal(
+    neoFont.candidates.some((c) => /^Batch —/.test(c.title)),
+    false,
+  );
+});
+
+test('every candidate in every real backlog has a status and a gapless ordinal', async () => {
+  for (const backlog of await scanBacklogs(WPS)) {
+    assert.deepEqual(
+      backlog.candidates.map((c) => c.ordinal),
+      backlog.candidates.map((_, i) => i + 1),
+      `${backlog.module} ordinals must be gapless`,
+    );
+    const unreadable = backlog.candidates.filter((c) => (c.status?.kind ?? 'unknown') === 'unknown');
+    assert.deepEqual(
+      unreadable.map((c) => c.ordinal),
+      [],
+      `${backlog.module}: an unparsed status strips a candidate of its actions and its grouping`,
+    );
+  }
+});
+
+test('a status token written with emphasis still reads', async () => {
+  assert.equal(parseStatus('**rejected** — it relocates 36 lines')?.kind, 'rejected');
+  assert.equal(parseStatus('*open*')?.kind, 'open');
+  assert.equal(parseStatus('__planned__ → docs/plans/x/')?.kind, 'planned');
+
+  // Emphasis inside the tail is the author's, and carries meaning — it must survive.
+  const planned = parseStatus('planned → docs/plans/x/ — **the reporting half only.** The rest…');
+  assert.equal(planned?.kind, 'planned');
+  assert.match(planned?.detail ?? '', /\*\*the reporting half only\.\*\*/);
+});
+
+// ------------------------------------------- what a candidate actually is now
+
+test('a candidate is shipped when the plan it names is complete', async () => {
+  const workspace = await scanWorkspace(WPS);
+  const plans = new Map(workspace.plans.map((p) => [p.name, p]));
+  const backlog = workspace.backlogs.find((b) => b.module === 'neo_font')!;
+  const state = (n: number) => {
+    const c = backlog.candidates.find((x) => x.ordinal === n)!;
+    return candidateState(c, c.planLink ? plans.get(c.planLink) : undefined);
+  };
+
+  // #1 → neo-font-role-resolver, which is complete.
+  assert.equal(state(1), 'shipped');
+  // #6 → neo-font-dead-injections, which is still running.
+  assert.equal(state(6), 'in-flight');
+  // #7 and #8 are rejected — one of them written `**rejected**`.
+  assert.equal(state(7), 'settled');
+  assert.equal(state(8), 'settled');
+});
+
+test('a candidate naming a plan that is not here is orphaned, and never counted as done', async () => {
+  const workspace = await scanWorkspace(WPS);
+  const plans = new Map(workspace.plans.map((p) => [p.name, p]));
+  const backlog = workspace.backlogs.find((b) => b.module === 'neo_build')!;
+  const third = backlog.candidates.find((c) => c.ordinal === 3)!;
+
+  assert.equal(third.status?.kind, 'planned');
+  assert.equal(plans.has(third.planLink!), false, 'fixture: that plan is deliberately absent');
+  assert.equal(candidateState(third, undefined), 'orphaned');
+  // The plan may never have been written; filing it under Done is how it would stay lost.
+  assert.equal(isCandidateFinished('orphaned'), false);
+});
+
+test('finished means shipped or settled — nothing else', () => {
+  assert.equal(isCandidateFinished('shipped'), true);
+  assert.equal(isCandidateFinished('settled'), true);
+  assert.equal(isCandidateFinished('open'), false);
+  assert.equal(isCandidateFinished('in-flight'), false);
+  assert.equal(isCandidateFinished('orphaned'), false);
+  assert.equal(isCandidateFinished('unknown'), false);
 });
 
 test('a backlog with no candidates is not shown at all', async () => {

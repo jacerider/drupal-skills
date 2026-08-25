@@ -229,8 +229,14 @@ test('a planned candidate names its plan on the row, not only in the tooltip', a
 
   // The link the backlog records is the one thing the row is asked for; a bare "planned"
   // makes every planned candidate look identical.
-  assert.equal(candidate(9).item.description, 'planned → neo-build-flat-declarations');
-  assert.equal(candidate(1).item.description, 'planned → neo-build-preparer');
+  // Both plans are complete, so both candidates read as shipped and still name the plan.
+  assert.equal(candidate(9).item.description, 'shipped → neo-build-flat-declarations');
+  assert.equal(candidate(1).item.description, 'shipped → neo-build-preparer');
+  // One whose plan is not in this workspace says so rather than claiming to be finished.
+  assert.equal(
+    candidate(5).item.description,
+    'planned → neo-build-dead-weight (not in this workspace)',
+  );
 
   // Open candidates keep the strength grade — that is their triage signal.
   assert.equal(candidate(10).item.description, 'open · Moderate');
@@ -255,7 +261,13 @@ test('reveal works on a collapsed tree, where no node has been cached', async ()
   // No getChildren walk at all — nothing is cached.
   const node = provider.findPlanNode('neo-build-preparer');
   assert.ok(node, 'findPlanNode must build the node rather than rely on the cache');
-  const section = provider.getParent(node);
+  // neo-build-preparer is complete, so it lives inside the Done group. `reveal` walks parent
+  // by parent, so the group has to be its parent or the reveal would skip straight past the
+  // collapsed node and find nothing.
+  const group = provider.getParent(node);
+  assert.equal(group.kind, 'group');
+  assert.match(group.label, /^Done \(/);
+  const section = provider.getParent(group);
   assert.equal(section.kind, 'section');
   assert.equal(provider.getParent(section), undefined, 'a single folder puts sections at the root');
   assert.equal(recorder.treeView.revealed.length, 0);
@@ -344,4 +356,88 @@ test('an empty workspace shows nothing and does not throw', async () => {
   assert.deepEqual(provider.getChildren(), []);
   assert.equal(recorder.statusBar.visible, false);
   for (const disposable of subscriptions) disposable.dispose();
+});
+
+// --------------------------------------------------- finished work is folded away
+
+test('finished work is folded into one Done node, live work stays at the top', async () => {
+  const { provider, subscriptions } = await activateWith([path.join(FIXTURES, 'wps')]);
+  const plansSection = provider
+    .getChildren()
+    .find((n: any) => n.kind === 'section' && n.section === 'plans');
+  const rows = provider.getChildren(plansSection);
+
+  const groups = rows.filter((r: any) => r.kind === 'group');
+  assert.equal(groups.length, 1, 'one bucket, not one per state');
+  assert.equal(groups[0], rows.at(-1), 'the Done node sorts last');
+
+  // Every completed plan is inside it, and every live one is not.
+  const live = rows.filter((r: any) => r.kind === 'plan');
+  assert.ok(live.length > 0);
+  assert.equal(
+    live.some((r: any) => r.plan.tickets.length > 0 && r.plan.declaredStatus?.kind === 'complete'),
+    false,
+    'a completed plan must not remain in the live list',
+  );
+  assert.match(provider.getTreeItem(groups[0]).label, /^Done \(\d+\)$/);
+  assert.ok(groups[0].children.length > 5, 'the fixtures carry plenty of finished plans');
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
+test('a module with nothing live says so and collapses', async () => {
+  const { provider, subscriptions } = await activateWith([path.join(FIXTURES, 'wps')]);
+  const nodes = walk(provider);
+  const neoFont = nodes.find((n) => n.node.kind === 'backlog' && n.node.backlog.module === 'neo_font')!;
+
+  // #6 is in flight, so neo_font still has live work and stays expanded.
+  assert.equal(neoFont.item.collapsibleState, 2);
+  assert.match(String(neoFont.item.description), /0 open · 8 total/);
+
+  const candidates = provider.getChildren(neoFont.node);
+  const shown = candidates.filter((c: any) => c.kind === 'candidate');
+  assert.deepEqual(
+    shown.map((c: any) => c.candidate.ordinal),
+    [6],
+    'only the in-flight candidate is live; the rest shipped or were settled',
+  );
+  const group = candidates.find((c: any) => c.kind === 'group');
+  assert.ok(group);
+  assert.equal(group.children.length, 7);
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
+test('a shipped candidate names its plan and still offers Go to plan', async () => {
+  const { provider, subscriptions } = await activateWith([path.join(FIXTURES, 'wps')]);
+  const nodes = walk(provider);
+  const shipped = nodes.find(
+    (n) => n.node.kind === 'candidate' && n.node.candidate.ordinal === 1 && n.node.backlog.module === 'neo_font',
+  )!;
+
+  assert.equal(shipped.item.description, 'shipped → neo-font-role-resolver');
+  assert.equal(shipped.item.iconPath.id, 'pass-filled');
+  // The menus follow the file's status, so a shipped candidate is still `planned` to them.
+  assert.match(shipped.item.contextValue, /\bplanned\b/);
+  assert.match(shipped.item.contextValue, /\bshipped\b/);
+  assert.match(shipped.item.tooltip.value, /\*\*Shipped\.\*\*/);
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
+test('finishedWork "show" restores the flat list, "hide" drops it', async () => {
+  const shown = await activateWith([path.join(FIXTURES, 'wps')]);
+  shown.recorder.settings['finishedWork'] = 'show';
+  const flat = shown.provider.getChildren(
+    shown.provider.getChildren().find((n: any) => n.kind === 'section' && n.section === 'plans'),
+  );
+  assert.equal(flat.some((r: any) => r.kind === 'group'), false);
+  assert.ok(flat.every((r: any) => r.kind === 'plan'));
+  for (const d of shown.subscriptions) d.dispose();
+
+  const hidden = await activateWith([path.join(FIXTURES, 'wps')]);
+  hidden.recorder.settings['finishedWork'] = 'hide';
+  const live = hidden.provider.getChildren(
+    hidden.provider.getChildren().find((n: any) => n.kind === 'section' && n.section === 'plans'),
+  );
+  assert.equal(live.some((r: any) => r.kind === 'group'), false);
+  assert.ok(live.length < flat.length, 'hiding must actually remove rows');
+  for (const d of hidden.subscriptions) d.dispose();
 });

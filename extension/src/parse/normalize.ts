@@ -53,7 +53,16 @@ export function parseStatus(value: string | undefined): Status | undefined {
   const raw = value?.trim();
   if (!raw) return undefined;
 
-  const match = /^([A-Za-z][\w-]*)\s*(?:[—–\-→>:]+\s*(.*))?$/s.exec(raw);
+  // The status token is sometimes written with emphasis (`**rejected** — …`). Unwrap a
+  // *matched* pair at the very start and nothing else: emphasis inside the tail carries
+  // meaning the author put there (`planned → … — **the reporting half only.**`).
+  //
+  // This is a separate step rather than optional markers in the regex below, because `\w`
+  // includes `_` — and it has to, since a plan writes `in_progress`. Folded into one pattern,
+  // `__planned__` captures `planned__` and fails to match any known status.
+  const unwrapped = raw.replace(/^([*_]{1,3})(.+?)\1/s, '$2').trim();
+
+  const match = /^([A-Za-z][\w-]*)\s*(?:[—–\-→>:]+\s*(.*))?$/s.exec(unwrapped);
   if (!match) return { kind: 'unknown', raw };
 
   const token = match[1].toLowerCase().replace(/_/g, '-');

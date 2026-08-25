@@ -22,6 +22,16 @@ export function parseBacklog(file: string, content: string): Backlog {
     // rather than stopping at the first blank line.
     const meta = readMetaBlock(section.body, 0, { toSectionEnd: true });
     const statusValue = meta.get('status');
+
+    // Not every `###` is a candidate. `/drupal-backlog` appends a `### Batch — {module},
+    // {date}` under a `## Batches` heading after every batch run, and those carry no metadata
+    // block at all. Requiring a `**Status:**` — mandatory in the candidate template — excludes
+    // them by shape rather than by heading text, so the batch record can be renamed freely.
+    //
+    // This also protects the ordinal: it is what `/drupal-spec <module> <n>` resolves, so a
+    // non-candidate counted here would silently renumber every candidate below it.
+    if (statusValue === undefined) continue;
+
     const status = parseStatus(statusValue);
 
     candidates.push({

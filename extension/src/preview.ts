@@ -9,8 +9,11 @@
  */
 import * as path from 'path';
 import {
+  candidateState,
   danglingBlockers,
   frontier,
+  isCandidateFinished,
+  isPlanFinished,
   isRunnable,
   isTicketable,
   planProgress,
@@ -32,9 +35,12 @@ async function main(): Promise<void> {
     return;
   }
 
+  const plansByName = new Map(workspace.plans.map((p) => [p.name, p]));
+
   if (workspace.plans.length > 0) {
+    const done = workspace.plans.filter(isPlanFinished);
     console.log('\nPLANS');
-    for (const plan of workspace.plans) {
+    for (const plan of workspace.plans.filter((p) => !isPlanFinished(p))) {
       const state = planState(plan);
       const progress = planProgress(plan);
       const next = frontier(plan);
@@ -84,23 +90,39 @@ async function main(): Promise<void> {
       }
       for (const problem of plan.problems) console.log(`      ! ${problem}`);
     }
+    if (done.length > 0) {
+      console.log(`  ▸ Done (${done.length})   ${done.map((p) => p.name).join(', ')}`);
+    }
   }
 
   if (workspace.backlogs.length > 0) {
     console.log('\nBACKLOG');
     for (const backlog of workspace.backlogs) {
-      const open = backlog.candidates.filter((c) => c.status?.kind === 'open').length;
-      console.log(`  ${backlog.module}  ${open} open · ${backlog.candidates.length} total`);
-      for (const candidate of backlog.candidates) {
-        const kind = candidate.status?.kind ?? 'unknown';
+      const stateOf = (c: (typeof backlog.candidates)[number]) =>
+        candidateState(c, c.planLink ? plansByName.get(c.planLink) : undefined);
+      const total = backlog.candidates.length;
+      const live = backlog.candidates.filter((c) => !isCandidateFinished(stateOf(c)));
+      const done = backlog.candidates.filter((c) => isCandidateFinished(stateOf(c)));
+      const open = backlog.candidates.filter((c) => stateOf(c) === 'open').length;
+
+      console.log(
+        `  ${backlog.module}  ${live.length === 0 ? `all ${total} done` : `${open} open · ${total} total`}`,
+      );
+      for (const candidate of live) {
+        const state = stateOf(candidate);
         const action =
-          kind === 'open'
+          state === 'open'
             ? `  → /drupal-spec ${backlog.module} ${candidate.ordinal}`
             : candidate.planLink
               ? `  → ${candidate.planLink}`
               : '';
         console.log(
-          `      #${candidate.ordinal}  ${elide(candidate.title, 56)}  [${kind}] ${candidate.strength ?? ''}${action}`,
+          `      #${candidate.ordinal}  ${elide(candidate.title, 56)}  [${state}] ${candidate.strength ?? ''}${action}`,
+        );
+      }
+      if (done.length > 0) {
+        console.log(
+          `      ▸ Done (${done.length})   ${done.map((c) => `#${c.ordinal} ${stateOf(c)}`).join(', ')}`,
         );
       }
     }

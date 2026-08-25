@@ -16,6 +16,8 @@ export interface Recorder {
   treeView: any;
   statusBar: any;
   warnings: string[];
+  /** Overrides for `workspace.getConfiguration('drupalPipeline').get(key, fallback)`. */
+  settings: Record<string, any>;
   /** Button label the next `showWarningMessage` returns, or undefined to dismiss. */
   answerWarningWith?: string;
   /** Prompts handed to `claude-vscode.editor.open`. */
@@ -33,6 +35,7 @@ export function createStub(roots: string[]) {
     treeView: undefined,
     statusBar: undefined,
     warnings: [],
+    settings: {},
     prompts: [],
     workspaceFolders: roots.map((root, index) => ({
       uri: { fsPath: root },
@@ -197,7 +200,10 @@ export function createStub(roots: string[]) {
         return recorder.isTrusted;
       },
       getConfiguration() {
-        return { get: (_key: string, fallback: any) => fallback };
+        return {
+          get: (key: string, fallback: any) =>
+            key in recorder.settings ? recorder.settings[key] : fallback,
+        };
       },
       createFileSystemWatcher(pattern: any) {
         recorder.watchers.push({ pattern });

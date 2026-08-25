@@ -213,6 +213,49 @@ export function planState(plan: Plan): PlanState {
  * sentence of prose in the same slot (`**Verification:**`), which crowds a tree row out for no
  * gain — so only a real tier is worth showing as a badge, and the prose belongs in a tooltip.
  */
+/**
+ * What a backlog candidate actually is right now.
+ *
+ * The backlog alone cannot say. `/drupal-improve` maintains three statuses forever — `open`,
+ * `planned → docs/plans/{plan}/`, `rejected — {reason}` — and `planned` is terminal: a
+ * candidate whose plan shipped months ago reads exactly like one whose plan starts tomorrow.
+ * The missing fact is already on disk, in the plan the status points at, so it is derived here
+ * rather than copied into the backlog where the two records would drift.
+ */
+export type CandidateState =
+  | 'open' // needs a spec — the actionable state
+  | 'in-flight' // planned, and that plan is still being written or run
+  | 'shipped' // planned, and that plan is complete
+  | 'orphaned' // planned, but that plan is not in this workspace
+  | 'settled' // rejected: decided against, never re-proposed
+  | 'unknown';
+
+export function candidateState(candidate: Candidate, plan: Plan | undefined): CandidateState {
+  switch (candidate.status?.kind) {
+    case 'open':
+      return 'open';
+    case 'rejected':
+      return 'settled';
+    case 'planned':
+      // A link to a plan that is not here may mean the plan was never written. Filing that
+      // under Done is exactly how it would stay lost, so it stays in the live list.
+      if (!plan) return 'orphaned';
+      return planState(plan) === 'complete' ? 'shipped' : 'in-flight';
+    default:
+      return 'unknown';
+  }
+}
+
+/** Finished: no longer part of what still needs doing. */
+export function isCandidateFinished(state: CandidateState): boolean {
+  return state === 'shipped' || state === 'settled';
+}
+
+/** Finished: a complete plan is history; everything else is live work. */
+export function isPlanFinished(plan: Plan): boolean {
+  return planState(plan) === 'complete';
+}
+
 const TIERS: ReadonlySet<string> = new Set(['lint', 'unit', 'config', 'visual']);
 
 export function tierBadge(tier: string | undefined): string | undefined {
