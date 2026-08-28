@@ -22,6 +22,8 @@ export interface Recorder {
   answerWarningWith?: string;
   /** Prompts handed to `claude-vscode.editor.open`. */
   prompts: string[];
+  /** URLs handed to `env.openExternal` — the browser is the only thing that ever sees them. */
+  external: string[];
   workspaceFolders: { uri: { fsPath: string }; name: string; index: number }[];
   claudeInstalled: boolean;
   isTrusted: boolean;
@@ -37,6 +39,7 @@ export function createStub(roots: string[]) {
     warnings: [],
     settings: {},
     prompts: [],
+    external: [],
     workspaceFolders: roots.map((root, index) => ({
       uri: { fsPath: root },
       name: root.split('/').pop() ?? root,
@@ -252,10 +255,15 @@ export function createStub(roots: string[]) {
 
     Uri: {
       file: (fsPath: string) => ({ fsPath, scheme: 'file' }),
+      parse: (value: string) => ({ scheme: value.split(':')[0], toString: () => value }),
     },
 
     env: {
       clipboard: { writeText: async () => undefined },
+      async openExternal(uri: any) {
+        recorder.external.push(String(uri));
+        return true;
+      },
     },
   };
 

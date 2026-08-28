@@ -1,7 +1,7 @@
 import * as path from 'path';
 import type { Backlog, Candidate } from '../model';
 import { plainText, readMetaBlock, readSections } from './meta';
-import { parsePlanLink, parseStatus } from './normalize';
+import { parseIssueRef, parsePlanLink, parsePlanSite, parseStatus } from './normalize';
 
 /**
  * Parse `docs/improvements/<module>.md`.
@@ -40,6 +40,8 @@ export function parseBacklog(file: string, content: string): Backlog {
       strength: meta.get('strength'),
       status,
       planLink: parsePlanLink(statusValue),
+      planSite: parsePlanSite(statusValue),
+      issue: parseIssueRef(meta.get('issue')),
       where: meta.get('where'),
       friction: meta.get('friction'),
       change: meta.get('change'),

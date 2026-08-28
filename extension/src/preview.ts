@@ -61,6 +61,7 @@ async function main(): Promise<void> {
                 : '');
       console.log(
         `  ${glyph(state)} ${plan.name}  [${state}] ${summary}` +
+          (plan.issue ? `  #${plan.issue.number}` : '') +
           (actions.length > 0 ? `  → ${actions.join(', ')}` : ''),
       );
 
@@ -99,7 +100,13 @@ async function main(): Promise<void> {
     console.log('\nBACKLOG');
     for (const backlog of workspace.backlogs) {
       const stateOf = (c: (typeof backlog.candidates)[number]) =>
-        candidateState(c, c.planLink ? plansByName.get(c.planLink) : undefined);
+        candidateState(c, c.planLink ? plansByName.get(c.planLink) : undefined, workspace.site);
+      // `elsewhere` is the one state whose useful detail is not the state name.
+      const describe = (c: (typeof backlog.candidates)[number]) => {
+        const state = stateOf(c);
+        const label = state === 'elsewhere' ? `planned on ${c.planSite}` : state;
+        return c.issue ? `${label} #${c.issue.number}` : label;
+      };
       const total = backlog.candidates.length;
       const live = backlog.candidates.filter((c) => !isCandidateFinished(stateOf(c)));
       const done = backlog.candidates.filter((c) => isCandidateFinished(stateOf(c)));
@@ -117,12 +124,12 @@ async function main(): Promise<void> {
               ? `  → ${candidate.planLink}`
               : '';
         console.log(
-          `      #${candidate.ordinal}  ${elide(candidate.title, 56)}  [${state}] ${candidate.strength ?? ''}${action}`,
+          `      #${candidate.ordinal}  ${elide(candidate.title, 56)}  [${describe(candidate)}] ${candidate.strength ?? ''}${action}`,
         );
       }
       if (done.length > 0) {
         console.log(
-          `      ▸ Done (${done.length})   ${done.map((c) => `#${c.ordinal} ${stateOf(c)}`).join(', ')}`,
+          `      ▸ Done (${done.length})   ${done.map((c) => `#${c.ordinal} ${describe(c)}`).join(', ')}`,
         );
       }
     }

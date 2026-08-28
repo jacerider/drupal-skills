@@ -66,7 +66,13 @@ the friction is strong enough to say so out loud, marked as such.
 
 **Read the backlog before scanning.** If `docs/improvements/{module}.md` exists, its
 **rejected** entries are settled — never re-proposed — and its **open** entries get their
-evidence refreshed rather than duplicated.
+evidence refreshed rather than duplicated. Then read the package's issues the same way —
+`.claude/skills/drupal-improve/issues.sh list {module}` (see *Cross-site memory* below): a
+closed issue, or one labelled `rejected`, is settled on every site, and an open
+`status:planned` one is work another site already specced. Pull either into the local file
+when it is not there (`rejected — {its closing comment}` / `planned → docs/plans/{plan}/ on
+{site} (#n)`), so this scan neither re-proposes nor re-plans it. A `LOCAL` line on stdout
+means no GitHub remote or no `gh` login: say so once and continue with the file alone.
 
 ## Step 2: Sweep
 
@@ -121,11 +127,11 @@ verify is flagged, not hidden}
 
 Write or update `docs/improvements/{module}.md` in the **site repo** — the backlog, not a
 report. Ordered by strength, dated per scan, statuses maintained forever: `open`,
-`planned → docs/plans/{plan}/`, `rejected — {reason}`. The rejected entries are why a
-re-scan six months from now does not re-argue the same case, and the file living in the
-site repo (not the package) is deliberate: writing into the package checkout would dirty a
-repo pre-flight requires clean. Known cost, recorded: another site scanning the same module
-does not see this backlog.
+`planned → docs/plans/{plan}/ on {site}`, `rejected — {reason}`. The rejected entries are
+why a re-scan six months from now does not re-argue the same case. The file lives in the
+site and not the package because it is one site's work state, and a package ships to every
+site that installs it; what the other sites need to know travels as the package's GitHub
+issues instead — *Cross-site memory*, below.
 
 **Three statuses, and no fourth.** In particular there is no `done`: `planned → {plan}` is
 not terminal, and whether that work shipped is read from the plan it names — `Status: complete`
@@ -137,6 +143,31 @@ still needs doing" resolves the link; it does not need a new word.
 `rejected` means settled and never re-proposed, which is exactly the case — the work happens,
 just not as its own plan. Leaving it `open` puts it back in front of `/drupal-spec` on every
 bare invocation and in every listing of what is left to do.
+
+### Cross-site memory — the package's GitHub issues
+
+A package is installed by many sites, and each site's backlog is invisible to the others.
+The record that crosses sites is an issue on the package's own repository, kept by
+[`issues.sh`](issues.sh): created here, carried through the spec, the tickets and the run,
+and closed when git can prove the work is on the package's branch. Every publish renders the
+issue body whole from the local entry — so re-running is idempotent — and writes
+`**Issue:** owner/name#n` into the entry, so every later step finds the same issue.
+
+After the backlog is written, once per new or refreshed candidate:
+
+```
+.claude/skills/drupal-improve/issues.sh publish-candidate --site "{site root}" --module {module} --candidate {n}
+```
+
+`ISSUE …: created|updated` on stdout is the receipt. `LOCAL …` (exit 3) means the module's
+origin is not GitHub or `gh` is not logged in: one line in the output, the file stands,
+nothing else changes. Never block on it, and never ask for a login mid-scan.
+
+**Entries with no `**Issue:**` line** — a backlog that predates this — are offered once,
+through AskUserQuestion: *publish them now* (Recommended) / *keep local*. Publishing is
+`publish-candidate` per entry, as above. For a whole site with many backlogs and plans,
+`issues.sh backfill --site . --dry-run` prints what would happen and the same command
+without `--dry-run` does it, once; a second run changes nothing.
 
 ## Step 3b: Render the report, and open it
 
@@ -186,7 +217,8 @@ This skill's job ends at the pick — the interview that turns a candidate into 
 - **Rejected with a load-bearing reason** → `rejected` with the reason in the backlog, and
   an ADR offered — framed as "so a future scan does not re-suggest this" — when the reason
   is hard to reverse, surprising without context, *and* a real trade-off. All three or
-  none, naming the failing criterion when declining.
+  none, naming the failing criterion when declining. Then `publish-candidate` for that
+  entry, so the package's issue closes with the reason and no other site re-proposes it.
 - **Nothing chosen** → the backlog and report stand; that was still a useful scan.
 
 From `/drupal-spec` onward it is ordinary pipeline work: the plan targets the package's

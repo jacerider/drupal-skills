@@ -6,6 +6,7 @@ import {
   danglingBlockers,
   frontier,
   isCandidateFinished,
+  issueUrl,
   planProgress,
   planState,
   isRunnable,
@@ -17,11 +18,13 @@ import {
 import { readCheckboxes, readMetaBlock, readTable } from '../parse/meta';
 import {
   parseBlockedBy,
+  parseIssueRef,
+  parsePlanSite,
   parseStatus,
   parseTargets,
   parseTicketNumber,
 } from '../parse/normalize';
-import { scanBacklogs, scanPlan, scanPlans, scanWorkspace } from '../scan';
+import { parseDdevProject, scanBacklogs, scanPlan, scanPlans, scanSite, scanWorkspace } from '../scan';
 
 const FIXTURES = path.resolve(__dirname, '../../test-fixtures');
 const ARO = path.join(FIXTURES, 'aro');
@@ -94,6 +97,43 @@ test('parseTargets and parseTicketNumber', () => {
   assert.equal(parseTicketNumber('# 10 — End-to-end trial'), 10);
 });
 
+test('parseIssueRef: owner/name#N, with or without the backticks the skills sometimes add', () => {
+  assert.deepEqual(parseIssueRef('jacerider/neo_image#12'), { slug: 'jacerider/neo_image', number: 12 });
+  assert.deepEqual(parseIssueRef('  `jacerider/neo_image#7`  '), { slug: 'jacerider/neo_image', number: 7 });
+  // Half a reference is no reference: a bare number cannot name a repository, and a repository
+  // with no number is not an issue.
+  assert.equal(parseIssueRef('#12'), undefined);
+  assert.equal(parseIssueRef('jacerider/neo_image'), undefined);
+  assert.equal(parseIssueRef('neo_image#12'), undefined);
+  assert.equal(parseIssueRef(''), undefined);
+  assert.equal(parseIssueRef(undefined), undefined);
+});
+
+test('parsePlanSite: the word after `on` directly behind the plan link, and nothing else', () => {
+  assert.equal(parsePlanSite('planned → docs/plans/neo-image-alt-text/ on wps'), 'wps');
+  assert.equal(parsePlanSite('planned → `docs/plans/neo-image-alt-text/` on wps — note'), 'wps');
+  assert.equal(parsePlanSite('planned → docs/plans/neo-image-alt-text on wps (#12)'), 'wps');
+  assert.equal(parsePlanSite('docs/plans/x/ on my-site_2'), 'my-site_2');
+
+  // No token, no site — including the real wps value, which says `on` further down the tail
+  // (`was blocked on docs/plans/…`). That is prose, not a site.
+  assert.equal(parsePlanSite('planned → docs/plans/neo-image-alt-text/ (spec 2026-08-22)'), undefined);
+  assert.equal(
+    parsePlanSite('planned → docs/plans/a/ (spec 2026-08-22; was blocked on docs/plans/b/, which completed)'),
+    undefined,
+  );
+  assert.equal(parsePlanSite('planned → docs/plans/a/ (spec 2026-08-22) on wps'), undefined);
+  assert.equal(parsePlanSite('open'), undefined);
+  assert.equal(parsePlanSite(undefined), undefined);
+});
+
+test('issueUrl points at the issue on github.com', () => {
+  assert.equal(
+    issueUrl({ slug: 'jacerider/neo_image', number: 12 }),
+    'https://github.com/jacerider/neo_image/issues/12',
+  );
+});
+
 // --------------------------------------------------------------------- meta
 
 test('readMetaBlock stops at the blank line, so prose bold is not read as metadata', () => {
@@ -147,6 +187,21 @@ test('readMetaBlock: a fence protects blank lines and #-comments inside a value'
   assert.equal(meta.get('status'), 'open');
   assert.match(meta.get('friction') ?? '', /foreach/);
   assert.match(meta.get('friction') ?? '', /dropped silently/);
+});
+
+test('readMetaBlock: the rule between candidates is not folded into the last value', () => {
+  // A candidate is read to its section end, and the `---` separating it from the next one is
+  // the last line of that section. With `Status:` last its free-text tail hid the fold; an
+  // `Issue:` line last has an exact shape, and `owner/name#12 ---` is not it.
+  const lines = [
+    '**Status:** planned → docs/plans/x/ on wps',
+    '**Issue:** jacerider/neo_image#12',
+    '',
+    '---',
+  ];
+  const meta = readMetaBlock(lines, 0, { toSectionEnd: true });
+  assert.equal(meta.get('issue'), 'jacerider/neo_image#12');
+  assert.equal(meta.get('status'), 'planned → docs/plans/x/ on wps');
 });
 
 test('readMetaBlock folds a wrapped value into one string', () => {
@@ -533,9 +588,11 @@ test('a candidate naming a plan that is not here is orphaned, and never counted 
   assert.equal(isCandidateFinished('orphaned'), false);
 });
 
-test('finished means shipped or settled — nothing else', () => {
+test('finished means shipped, settled or planned elsewhere — nothing else', () => {
   assert.equal(isCandidateFinished('shipped'), true);
   assert.equal(isCandidateFinished('settled'), true);
+  // Nothing in this workspace is waiting on a plan another site holds.
+  assert.equal(isCandidateFinished('elsewhere'), true);
   assert.equal(isCandidateFinished('open'), false);
   assert.equal(isCandidateFinished('in-flight'), false);
   assert.equal(isCandidateFinished('orphaned'), false);
@@ -544,7 +601,87 @@ test('finished means shipped or settled — nothing else', () => {
 
 test('a backlog with no candidates is not shown at all', async () => {
   const backlogs = await scanBacklogs(SYNTHETIC);
-  assert.deepEqual(backlogs, []);
+  assert.equal(backlogs.some((b) => b.module === 'empty_module'), false);
+  assert.deepEqual(
+    backlogs.map((b) => b.module),
+    ['neo_image'],
+  );
+});
+
+// ------------------------------------------ the cross-site record: issue and site
+
+test('the site contract yields the DDEV project name, and nothing else is read from it', async () => {
+  assert.equal(await scanSite(SYNTHETIC), 'coss');
+  assert.equal((await scanWorkspace(SYNTHETIC)).site, 'coss');
+  // The wps fixture carries no contract; that is not an error, only the absence of a token.
+  assert.equal(await scanSite(WPS), undefined);
+  assert.equal((await scanWorkspace(WPS)).site, undefined);
+
+  assert.equal(parseDdevProject('## Site\n\n- **DDEV project:** `wps`\n- **Docroot:** `web`\n'), 'wps');
+  assert.equal(parseDdevProject('- **DDEV project:** wps'), 'wps');
+  assert.equal(parseDdevProject('# Site contract\n\nNo site block.\n'), undefined);
+});
+
+test('a candidate reads its issue and the site its plan was written on', async () => {
+  const [backlog] = await scanBacklogs(SYNTHETIC);
+  assert.equal(backlog.module, 'neo_image');
+  const [first, second, third, fourth] = backlog.candidates;
+
+  assert.deepEqual(first.issue, { slug: 'jacerider/neo_image', number: 12 });
+  assert.equal(first.planLink, 'neo-image-alt-text');
+  assert.equal(first.planSite, 'wps');
+
+  // Backticks around the link and the issue are tolerated, as they are for the link today.
+  assert.deepEqual(second.issue, { slug: 'jacerider/neo_image', number: 7 });
+  assert.equal(second.planLink, 'halted-run');
+  assert.equal(second.planSite, 'coss');
+
+  // The pre-issue shape parses exactly as before: a link, no site, no issue.
+  assert.equal(third.planLink, 'neo-image-single-source');
+  assert.equal(third.planSite, undefined);
+  assert.equal(third.issue, undefined);
+  assert.equal(fourth.status?.kind, 'open');
+  assert.equal(fourth.issue, undefined);
+});
+
+test('a plan reads its issue from plan.md, and the candidate that produced it names the same one', async () => {
+  const p = await plan(SYNTHETIC, 'halted-run');
+  assert.deepEqual(p.issue, { slug: 'jacerider/neo_image', number: 7 });
+  const [backlog] = await scanBacklogs(SYNTHETIC);
+  assert.deepEqual(backlog.candidates[1].issue, p.issue);
+
+  // A plan with no `**Issue:**` line, and a spec-only plan with no plan.md at all.
+  assert.equal((await plan(SYNTHETIC, 'being-written')).issue, undefined);
+  assert.equal((await plan(WPS, 'neo-build-hidden-state')).issue, undefined);
+});
+
+test('planned on another site is elsewhere; the same link with no site token is still orphaned', async () => {
+  const workspace = await scanWorkspace(SYNTHETIC);
+  const plans = new Map(workspace.plans.map((p) => [p.name, p]));
+  const [backlog] = workspace.backlogs;
+  const [first, second, third] = backlog.candidates;
+  assert.equal(workspace.site, 'coss');
+
+  // #1 is planned on wps; the plan is in wps's docs/plans/, so its absence here is expected.
+  assert.equal(plans.has(first.planLink!), false, 'fixture: that plan is deliberately absent');
+  assert.equal(candidateState(first, undefined, workspace.site), 'elsewhere');
+  // #2 is planned on this very site, and the plan is here — the site token changes nothing.
+  assert.equal(candidateState(second, plans.get(second.planLink!), workspace.site), 'in-flight');
+  // #3 names no site, so a missing plan is still the warning it always was.
+  assert.equal(candidateState(third, undefined, workspace.site), 'orphaned');
+});
+
+test('without a site token of its own, a workspace keeps calling a missing plan orphaned', async () => {
+  const [backlog] = await scanBacklogs(SYNTHETIC);
+  const [first] = backlog.candidates;
+  assert.equal(first.planSite, 'wps');
+  // No contract here: it cannot know whether it is wps, so it cannot rule the plan out.
+  assert.equal(candidateState(first, undefined, undefined), 'orphaned');
+  // A contract saying this *is* wps, and no plan: the plan should be here and is not.
+  assert.equal(candidateState(first, undefined, 'wps'), 'orphaned');
+  // A local plan always wins over the token, whatever site it names.
+  const local = await plan(SYNTHETIC, 'halted-run');
+  assert.equal(candidateState(first, local, 'coss'), 'in-flight');
 });
 
 test('a workspace with nothing to show scans clean rather than throwing', async () => {

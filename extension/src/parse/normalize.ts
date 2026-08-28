@@ -148,6 +148,27 @@ export function parsePlanLink(value: string | undefined): string | undefined {
   return /docs\/plans\/([A-Za-z0-9._-]+)/.exec(value)?.[1];
 }
 
+/**
+ * The site a `planned → docs/plans/<name>/ on <site>` status was planned on.
+ *
+ * A plan lives in one site's uncommitted `docs/plans/`, but the backlog that names it can be
+ * read from any site that installs the package — so the status tail records *which* site, as
+ * the DDEV project name. The token has to follow the plan link directly: `on` is an ordinary
+ * word further down the free-text tail (`… was blocked on docs/plans/…`), and reading it from
+ * anywhere in the tail would invent a site out of prose.
+ */
+export function parsePlanSite(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  return /docs\/plans\/[A-Za-z0-9._-]+\/?`?\s+on\s+([A-Za-z0-9_-]+)/.exec(value)?.[1];
+}
+
+/** `owner/name#N` — the GitHub issue on the package repo, as an `**Issue:**` line records it. */
+export function parseIssueRef(value: string | undefined): { slug: string; number: number } | undefined {
+  const match = /^\s*`?\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)\s*`?\s*$/.exec(value ?? '');
+  if (!match) return undefined;
+  return { slug: match[1], number: parseInt(match[2], 10) };
+}
+
 /** `01-site-contract.md` / `# 01 — Title` → 1. */
 export function parseTicketNumber(value: string): number | undefined {
   const match = /^\s*#*\s*(\d+)/.exec(value);

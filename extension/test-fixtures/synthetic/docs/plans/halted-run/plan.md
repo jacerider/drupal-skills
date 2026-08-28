@@ -2,6 +2,7 @@
 
 **Status:** in_progress
 **Spec:** [spec.md](spec.md)
+**Issue:** jacerider/neo_image#7
 **Created:** 2026-08-22
 **Objective:** Synthetic. Covers the states no real plan on disk carries yet: a `failed` ticket,
 a ticket file that disagrees with the plan table, a blocker naming a ticket that does not exist,

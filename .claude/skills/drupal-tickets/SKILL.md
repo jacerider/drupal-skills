@@ -224,6 +224,12 @@ Every ticket file written and numbered → change `plan.md`'s `**Status:**` from
 `ready`. That single edit is what hands the plan to `/drupal-run`, and it happens last, so a
 plan is never runnable before its tickets exist.
 
+Then tell the package: `.claude/skills/drupal-improve/issues.sh publish-plan --site "{site
+root}" --plan {plan}`. It moves the plan's GitHub issue to `status:planned` with the ticket
+table in its body — or creates the issue now, for a spec-first plan whose target repositories
+were unknown until this step — and records `**Issue:**` in `plan.md`. `LOCAL` on stdout means
+no target is on GitHub or `gh` is not logged in: one line, and nothing waits on it.
+
 Interrupted before this? The plan stays `drafting`, which is the honest record: the table says
 what was approved, and the gap between it and `tickets/` says exactly how far the writing got.
 Re-run `/drupal-tickets` on the same plan to finish it — do not re-interview.

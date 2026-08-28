@@ -116,11 +116,15 @@ which is a normal and honest state as long as the findings are filed.
 
 - **File as improvement candidates (Recommended)** — append each to its module's
   `docs/improvements/{module}.md` (site-repo findings: `docs/improvements/{site}.md`),
-  status `open`, the review's evidence quoted, graded like any scan candidate. From there
-  the standard path applies: `/drupal-spec {module} {n}` → tickets → run.
+  status `open`, the review's evidence quoted, graded like any scan candidate; then
+  `.claude/skills/drupal-improve/issues.sh publish-candidate --module {module} --candidate
+  {n}` per new entry, so the package's issue exists from the moment the finding is filed
+  (`LOCAL` for site findings — expected). From there the standard path applies:
+  `/drupal-spec {module} {n}` → tickets → run.
 - **Fix before adopting** — for anything live, or anything the user wants dead first; the
   fixes become their own plan and the branch waits.
-- **Accept** — recorded in the backlog as `rejected — accepted at review: {reason}`, so no
-  future scan or review re-litigates it.
+- **Accept** — recorded in the backlog as `rejected — accepted at review: {reason}` and
+  published the same way, so the issue closes with that reason and no future scan or review
+  re-litigates it.
 
 Worth-a-second-look items get the same three ways as a single batch, defaulting to accept.

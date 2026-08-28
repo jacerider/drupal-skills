@@ -75,6 +75,8 @@ export interface BacklogNode {
   backlog: Backlog;
   /** This workspace's plans by name, so a candidate's `planned → …` link can be resolved. */
   plans?: Map<string, Plan>;
+  /** This workspace's DDEV project name, so a `planned → … on <site>` can be told from an orphan. */
+  site?: string;
 }
 
 export interface CandidateNode {
@@ -87,4 +89,6 @@ export interface CandidateNode {
    * by the provider, the only place the backlog and the plans are both in scope.
    */
   plan?: Plan;
+  /** This workspace's DDEV project name — see `BacklogNode.site`. */
+  site?: string;
 }

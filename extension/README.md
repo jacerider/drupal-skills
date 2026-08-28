@@ -32,6 +32,12 @@ BACKLOG
 Ticket rows expand to their acceptance criteria, which the run checks off in place — so a
 `unit` ticket's progress is visible without opening anything.
 
+A plan or candidate that carries an `**Issue:** owner/name#N` line — the GitHub issue on the
+package repo, the pipeline's cross-site record of a unit of work — shows `#N` on the end of its
+row, and **Open GitHub Issue** opens it in a browser. A candidate whose status reads
+`planned → docs/plans/… on wps` from a site that is not `wps` shows as `planned on wps`
+rather than as a plan gone missing (see *Shipped is derived, not recorded*, below).
+
 ## Actions
 
 Right-click a row. Every action opens a **new Claude Code session with the prompt already in
@@ -45,6 +51,7 @@ repository and commits, so a misclick must not be able to start one.
 | ticket, `failed` | Diagnose failure | a read-only diagnosis prompt naming the ticket file |
 | candidate, any status | Spec this candidate | `/drupal-spec <module> <n>` |
 | candidate, `planned → …` | Go to plan | reveals that plan in the tree |
+| candidate or plan with an `Issue:` | Open GitHub Issue | opens the issue in a browser — no session |
 | backlog module | Rescan module | `/drupal-improve <module>` |
 
 Every numbered backlog candidate can be taken into a spec, whatever its status — the ordinal
@@ -64,6 +71,11 @@ lie. Nothing here modifies a plan, ticket, backlog or `.phase-fingerprint` file.
 
 It also never consults git. `docs/plans/` and `docs/improvements/` are deliberately left
 uncommitted in site repos, so untracked is the normal case.
+
+**It never talks to GitHub.** *Open GitHub Issue* hands the issue URL to the browser and
+nothing more: it never posts a comment, changes a label, closes an issue, or reads one back.
+The issue number and the site token are read from the local files, which remain the only
+source of truth here.
 
 ## Reading a schemaless format
 
@@ -141,11 +153,23 @@ rather than copied into the backlog where two records would drift:
 | `open` | — | open, with its strength grade |
 | `planned → X`, X is complete | that plan's `Status: complete` | **shipped**, under Done |
 | `planned → X`, X is running | that plan's state | in flight, listed live |
+| `planned → X on S`, X is absent, S is another site | the status tail's site token | **planned on S**, under Done |
 | `planned → X`, X is absent | — | **orphaned**, listed live with a warning |
 | `rejected — …` | — | settled, under Done |
 
 An orphan is deliberately *not* filed under Done: a link to a plan that is not here may mean
 the plan was never written, and tidying it away is exactly how it would stay lost.
+
+**Planned on another site** is the one case where an absent plan is the expected state. A
+plan lives in one site's uncommitted `docs/plans/`, but the backlog naming it is read from every
+site that installs the package — so `/drupal-spec` records *which* site as the DDEV project
+name on the status tail (`planned → docs/plans/… on wps`), and the extension reads its own
+site's name from `.claude/drupal.md`. When the two differ, the candidate is finished as far as
+this workspace is concerned and files under Done as `planned on wps`. Whether that work
+**shipped** is recorded on the package's GitHub issue — the record that outlives any one
+site's `docs/` — and the extension does not read it: a workspace without the plan sees
+`planned on wps` and the issue number, and the issue is one click away. A workspace with no
+site contract cannot tell the two apart and keeps calling the candidate orphaned.
 
 **Won't-do is `rejected — {reason}`.** The vocabulary already means settled and never
 re-proposed, which covers a candidate folded into other work. Leaving such a thing `open` puts
@@ -208,7 +232,8 @@ The parsers are tested against **real plans copied into `test-fixtures/`**, not 
 ones — both table shapes, both status separators, a completed plan, one in flight, and a spec
 with no tickets yet. `test-fixtures/synthetic/` covers what no real plan carries yet: a
 `failed` ticket, a file that disagrees with the table, a blocker naming a ticket that does not
-exist, and a status outside the vocabulary.
+exist, a status outside the vocabulary, and — with a site contract saying the workspace is
+`coss` — a backlog whose candidates carry `**Issue:**` lines and a `planned → … on wps` status.
 
 To check the derived states against a real site without launching an extension host:
 

@@ -113,10 +113,13 @@ decisions are open, and closing open decisions is exactly this skill's job.
      each resulting ticket verifies at.
   6. **Out of scope** — the neighbouring candidates this plan deliberately does not absorb.
 - Write the spec as usual (Step 4), then update the backlog entry:
-  `planned → docs/plans/{plan}/`.
+  `planned → docs/plans/{plan}/ on {site}` — the contract's DDEV project name, so a site
+  that later meets the entry through the package's issue knows where the plan lives.
 - An interview may honestly **kill the candidate** — that is a success, not a failure.
   Mark it `rejected — {reason}` in the backlog, offer an ADR on the three-part test so a
-  future scan does not re-suggest it, and write no spec.
+  future scan does not re-suggest it, and write no spec. Then
+  `.claude/skills/drupal-improve/issues.sh publish-candidate --module {module} --candidate {n}`,
+  so the package's issue closes with the reason; a `LOCAL` answer is fine — say so, move on.
 - A candidate already `rejected` is settled: quote the recorded reason and stop. One
   already `planned` points at its plan. Decisions a previous interrupted session recorded
   in the entry stay settled; resume the frontier from what is still open.
@@ -305,6 +308,11 @@ verified has an unsettled decision in it, and the frontier was not actually empt
   declined out loud with the failing criterion named.
 - Ticket-writing could start cold from the spec alone — that is the test, and the user has
   confirmed it before this skill ends.
+- The package knows: `.claude/skills/drupal-improve/issues.sh publish-plan --site "{site
+  root}" --plan {plan}` ran once after `spec.md` was written. For a candidate it moves the
+  candidate's issue to `status:planned`, retitles it to the spec, and records
+  `**Issue:**` in `spec.md`; a spec-first plan whose targets are not yet known answers
+  `LOCAL` until `/drupal-tickets` runs, and that is the whole answer — one line, no wait.
 Everything this skill wrote — the spec, `CONTEXT.md` updates, any ADRs — is deliberately
 **left uncommitted, in the repository each belongs to** (a package's glossary and ADRs
 inside that package), for the user's review; committing it is their step, in their own

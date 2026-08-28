@@ -422,6 +422,68 @@ test('a shipped candidate names its plan and still offers Go to plan', async () 
   for (const disposable of subscriptions) disposable.dispose();
 });
 
+// ------------------------------------------- the issue link and the site token
+
+test('a row with an issue carries its number, and Open GitHub Issue opens exactly that URL', async () => {
+  const { recorder, provider, subscriptions } = await activateWith([path.join(FIXTURES, 'synthetic')]);
+  const nodes = walk(provider);
+  const candidate = (n: number) =>
+    nodes.find((x) => x.node.kind === 'candidate' && x.node.candidate.ordinal === n)!;
+  const plan = nodes.find((n) => n.node.kind === 'plan' && n.node.plan.name === 'halted-run')!;
+
+  // The number rides on the end of whatever the row already said.
+  assert.equal(candidate(1).item.description, 'planned on wps · #12');
+  assert.equal(candidate(2).item.description, 'planned → halted-run · #7');
+  assert.match(String(plan.item.description), /halted · #7$/);
+  // The menu key is the `issue` token; rows without one never offer the command.
+  assert.match(candidate(1).item.contextValue, /\bissue\b/);
+  assert.match(plan.item.contextValue, /\bissue\b/);
+  assert.doesNotMatch(candidate(3).item.contextValue, /\bissue\b/);
+  assert.match(candidate(1).item.tooltip.value, /https:\/\/github\.com\/jacerider\/neo_image\/issues\/12/);
+  assert.match(plan.item.tooltip.value, /https:\/\/github\.com\/jacerider\/neo_image\/issues\/7/);
+
+  const open = recorder.commands.get('drupalPipeline.openIssue')!;
+  await open(candidate(1).node);
+  await open(plan.node);
+  await open(candidate(3).node);
+  assert.deepEqual(recorder.external, [
+    'https://github.com/jacerider/neo_image/issues/12',
+    'https://github.com/jacerider/neo_image/issues/7',
+  ]);
+  // A browser is all it ever reaches for: no session, no command, nothing sent anywhere.
+  assert.deepEqual(recorder.prompts, []);
+  assert.equal(recorder.executed.some((e) => e.command.startsWith('claude-vscode.')), false);
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
+test('planned elsewhere is filed under Done; a link with no site token stays live and warned', async () => {
+  const { provider, subscriptions } = await activateWith([path.join(FIXTURES, 'synthetic')]);
+  const nodes = walk(provider);
+  const backlog = nodes.find((n) => n.node.kind === 'backlog' && n.node.backlog.module === 'neo_image')!;
+  assert.equal(backlog.node.site, 'coss');
+
+  const rows = provider.getChildren(backlog.node);
+  const live = rows.filter((r: any) => r.kind === 'candidate').map((r: any) => r.candidate.ordinal);
+  const group = rows.find((r: any) => r.kind === 'group');
+  assert.deepEqual(live, [2, 3, 4], 'the in-flight, orphaned and open candidates are live');
+  assert.deepEqual(
+    group.children.map((c: any) => c.candidate.ordinal),
+    [1],
+    'the candidate planned on wps is finished as far as coss is concerned',
+  );
+
+  const candidate = (n: number) =>
+    nodes.find((x) => x.node.kind === 'candidate' && x.node.candidate.ordinal === n)!;
+  assert.match(candidate(1).item.contextValue, /\belsewhere\b/);
+  assert.equal(candidate(1).item.iconPath.id, 'link-external');
+  assert.match(candidate(1).item.tooltip.value, /\*\*Planned on `wps`\*\*/);
+  // The orphan is unchanged: warning icon, and the row says the plan is not here.
+  assert.match(candidate(3).item.contextValue, /\borphaned\b/);
+  assert.equal(candidate(3).item.iconPath.id, 'warning');
+  assert.equal(candidate(3).item.description, 'planned → neo-image-single-source (not in this workspace)');
+  for (const disposable of subscriptions) disposable.dispose();
+});
+
 test('finishedWork "show" restores the flat list, "hide" drops it', async () => {
   const shown = await activateWith([path.join(FIXTURES, 'wps')]);
   shown.recorder.settings['finishedWork'] = 'show';

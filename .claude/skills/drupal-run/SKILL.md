@@ -414,6 +414,12 @@ leaves it `in_progress`, which is what makes it resumable and what keeps the two
 on disk: `in_progress` with a `failed` ticket is a halt, `in_progress` with none is a run still
 under way or one that died mid-ticket.
 
+Then update the package's issue: `.claude/skills/drupal-improve/issues.sh publish-plan
+--site "{site root}" --plan {plan}` re-renders it with the ticket statuses and the Run
+record's commits. It closes the issue only when git already proves the commits are on the
+package's branch — a fresh run's are not; adoption below does that. A failure or a `LOCAL`
+answer goes into the report as one line (`issue #n not updated: {reason}`) and never halts.
+
 ### The end state
 
 **The run's last git action in each repository is its final ticket commit.** Every target
@@ -485,7 +491,8 @@ adopted:
 
 - **Merge into {prior-branch} and switch** — per repository: check out the prior branch,
   `git merge --ff-only feature/{plan}`, delete the feature branch. The clean adopt;
-  `pkg push` stays a separate decision.
+  `pkg push` stays a separate decision. Then `issues.sh publish-plan --plan {plan} --close`:
+  the package's issue closes with the adoption comment, now that git can prove it.
 - **Merge and switch, keep the branch** — same, but `feature/{plan}` survives as a marker.
 - **Stay on feature/{plan}** — review first: `pkg tower` for the commits, the browser
   for the behaviour, and `/drupal-review {plan}` for the two-axis pass across every
@@ -497,7 +504,9 @@ something else moved a prior branch mid-run: merge **nothing**, name the reposit
 leave the whole run on its feature branches rather than half-adopting.
 
 **A halted run never gets this offer.** Its work is unverified past the failing ticket;
-the halt report's resume-or-rollback paths are the only ones on the table.
+the halt report's resume-or-rollback paths are the only ones on the table. Its issue gets a
+comment instead — `issues.sh comment {owner-module} {n} --body "halted on {site} at ticket
+{NN}: GATE {name} — {reason}"` — when `plan.md` carries an `**Issue:**` line.
 
 ## Done when
 

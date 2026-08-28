@@ -183,11 +183,14 @@ guessing:
 Nothing machine-edits this table silently. Drift mode shows the diff and asks — the policy
 half is hand-written judgement, and a tool that "fixes" the table can erase it.
 
-**Each repository is also a bounded context.** A package's glossary (`CONTEXT.md`) and
-decisions (`docs/adr/`) live at the package root and travel with it to every site; the
-site's, at the site root, hold only the site's own domain. This table is the context map —
-every repository in it may carry those two files, and nothing else lists them. The rules are
-in `/drupal-spec`'s `CONTEXT-FORMAT.md`.
+**Documentation follows the repository; work state stays in the site.** A package's glossary
+(`CONTEXT.md`) and decisions (`docs/adr/`) live at the package root and travel with it to
+every site — stable, curated, the class of file its README already is. The site's own domain
+lives at the site root. What does *not* travel is work state: `docs/plans/` and
+`docs/improvements/` are one site's ledger, and a package ships to every site that installs
+it. The cross-site record of a package's work is its GitHub issues, labelled `improve`, kept
+by `/drupal-improve`'s `issues.sh` from the local files. This table is the map for all of it;
+nothing else lists the repositories. Rules: `/drupal-spec`'s `CONTEXT-FORMAT.md`.
 
 ### Default tiers
 

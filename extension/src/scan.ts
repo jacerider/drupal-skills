@@ -2,10 +2,13 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { Backlog, Plan, Workspace } from './model';
 import { parseBacklog } from './parse/backlog';
+import { findSection, readSections } from './parse/meta';
 import { parsePlan } from './parse/plan';
 
 export const PLANS_DIR = path.join('docs', 'plans');
 export const IMPROVEMENTS_DIR = path.join('docs', 'improvements');
+/** The site contract `/drupal-setup` writes. Only its DDEV project name is read here. */
+export const SITE_CONTRACT = path.join('.claude', 'drupal.md');
 
 /**
  * Read every plan and backlog under one workspace folder.
@@ -15,8 +18,40 @@ export const IMPROVEMENTS_DIR = path.join('docs', 'improvements');
  * Consulting git here would hide the normal case.
  */
 export async function scanWorkspace(root: string): Promise<Workspace> {
-  const [plans, backlogs] = await Promise.all([scanPlans(root), scanBacklogs(root)]);
-  return { root, plans, backlogs };
+  const [plans, backlogs, site] = await Promise.all([
+    scanPlans(root),
+    scanBacklogs(root),
+    scanSite(root),
+  ]);
+  return { root, site, plans, backlogs };
+}
+
+/**
+ * This workspace's DDEV project name, from the site contract. A missing contract is not an
+ * error — this repo has none, and the tree still has everything else to show — it only means
+ * a `planned → … on <site>` status cannot be told apart from an orphan.
+ */
+export async function scanSite(root: string): Promise<string | undefined> {
+  const content = await readFile(path.join(root, SITE_CONTRACT));
+  return content === undefined ? undefined : parseDdevProject(content);
+}
+
+/**
+ * `- **DDEV project:** `wps`` under `## Site`, with the backticks stripped.
+ *
+ * The line is looked for in the `## Site` section first, since that is where the contract puts
+ * it; the whole file is the fallback so a contract with the section renamed still reads.
+ */
+export function parseDdevProject(content: string): string | undefined {
+  const lines = content.split(/\r?\n/);
+  const site = findSection(readSections(lines), 'Site');
+  for (const scope of [site?.body ?? [], lines]) {
+    for (const line of scope) {
+      const match = /^\s*[-*]\s+\*\*DDEV project:\*\*\s*`?([A-Za-z0-9_-]+)`?/.exec(line);
+      if (match) return match[1];
+    }
+  }
+  return undefined;
 }
 
 export async function scanPlans(root: string): Promise<Plan[]> {

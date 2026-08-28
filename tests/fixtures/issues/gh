@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Fake gh for the issues.sh suite. Records every call to $FAKE_LOG and keeps issue state
+# in $FAKE_GH_STATE so create/edit/view/list/close/comment behave like a tiny GitHub.
+# FAKE_GH_AUTH=no makes `auth status` fail.
+[ -n "${FAKE_LOG:-}" ] && printf 'gh %s\n' "$*" >> "$FAKE_LOG"
+S="${FAKE_GH_STATE:?FAKE_GH_STATE must be set}"
+mkdir -p "$S"
+
+cmd="${1:-}"; sub="${2:-}"; shift 2 2>/dev/null
+
+REPO=""; TITLE=""; BODYFILE=""; BODY=""; JSON=""; JQ=""; COMMENT=""; N=""
+ADD=""; REMOVE=""; LABELS=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo) REPO="$2"; shift ;;
+    --title) TITLE="$2"; shift ;;
+    --body-file) BODYFILE="$2"; shift ;;
+    --body) BODY="$2"; shift ;;
+    --json) JSON="$2"; shift ;;
+    --jq) JQ="$2"; shift ;;
+    --comment) COMMENT="$2"; shift ;;
+    --label) LABELS="${LABELS:+$LABELS,}$2"; shift ;;
+    --add-label) ADD="${ADD:+$ADD,}$2"; shift ;;
+    --remove-label) REMOVE="${REMOVE:+$REMOVE,}$2"; shift ;;
+    --color|--description|--limit|--state) shift ;;
+    --force) ;;
+    -*) ;;
+    *) [ -z "$N" ] && N="$1" ;;
+  esac
+  shift
+done
+
+case "$cmd $sub" in
+  "auth status")
+    if [ "${FAKE_GH_AUTH:-yes}" = "yes" ]; then exit 0; fi
+    printf 'You are not logged into any GitHub hosts.\n' >&2; exit 1 ;;
+  "label create") exit 0 ;;
+  "issue create")
+    n=$(( $(cat "$S/counter" 2>/dev/null || printf 0) + 1 )); printf '%s' "$n" > "$S/counter"
+    printf 'OPEN' > "$S/$n.state"; printf '%s' "$TITLE" > "$S/$n.title"
+    printf '%s' "$LABELS" > "$S/$n.labels"; printf '%s' "$REPO" > "$S/$n.repo"
+    cat "$BODYFILE" > "$S/$n.body"; : > "$S/$n.comments"
+    printf 'https://github.com/%s/issues/%s\n' "$REPO" "$n" ;;
+  "issue edit")
+    [ -f "$S/$N.state" ] || { printf 'issue not found\n' >&2; exit 1; }
+    [ -n "$TITLE" ] && printf '%s' "$TITLE" > "$S/$N.title"
+    [ -n "$BODYFILE" ] && cat "$BODYFILE" > "$S/$N.body"
+    have="$(cat "$S/$N.labels")"
+    for l in $(printf '%s' "$ADD" | tr ',' ' '); do
+      case ",$have," in *",$l,"*) ;; *) have="${have:+$have,}$l" ;; esac
+    done
+    for l in $(printf '%s' "$REMOVE" | tr ',' ' '); do
+      have="$(printf '%s' ",$have," | sed "s/,$l,/,/" | sed 's/^,//; s/,$//')"
+    done
+    printf '%s' "$have" > "$S/$N.labels" ;;
+  "issue view")
+    [ -f "$S/$N.state" ] || { printf 'issue not found\n' >&2; exit 1; }
+    case "$JSON" in
+      body) cat "$S/$N.body" ;;
+      *) printf '%s\t%s\t%s\n' "$(cat "$S/$N.state")" "$(cat "$S/$N.labels")" "$(cat "$S/$N.title")" ;;
+    esac ;;
+  "issue list")
+    for f in "$S"/*.state; do
+      [ -f "$f" ] || continue
+      n="$(basename "$f" .state)"
+      [ "$(cat "$S/$n.repo")" = "$REPO" ] || continue
+      printf '%s\t%s\t%s\t%s\n' "$n" "$(cat "$f")" "$(cat "$S/$n.labels")" "$(cat "$S/$n.title")"
+    done ;;
+  "issue close")
+    [ -f "$S/$N.state" ] || { printf 'issue not found\n' >&2; exit 1; }
+    printf 'CLOSED' > "$S/$N.state"
+    [ -n "$COMMENT" ] && printf '%s\n' "$COMMENT" >> "$S/$N.comments" ;;
+  "issue reopen") printf 'OPEN' > "$S/$N.state" ;;
+  "issue comment") printf '%s\n' "$BODY" >> "$S/$N.comments" ;;
+  *) printf 'fake gh: unsupported: %s %s\n' "$cmd" "$sub" >&2; exit 1 ;;
+esac
+exit 0

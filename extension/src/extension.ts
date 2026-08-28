@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { openPrefilledSession } from './claude';
-import { planProgress, type Plan } from './model';
+import { issueUrl, planProgress, type Plan } from './model';
 import { PipelineTreeProvider } from './tree/provider';
 import type { Node } from './tree/nodes';
 import { watchPipeline } from './watch';
@@ -158,6 +158,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           node.candidate.line,
         );
       }
+    }),
+
+    vscode.commands.registerCommand('drupalPipeline.openIssue', async (node: Node) => {
+      // The issue is the one record that outlives a site's uncommitted docs/. This only opens
+      // it in a browser — nothing is posted, and nothing is read back.
+      const issue =
+        node?.kind === 'candidate'
+          ? node.candidate.issue
+          : node?.kind === 'plan'
+            ? node.plan.issue
+            : undefined;
+      if (!issue) return;
+      await vscode.env.openExternal(vscode.Uri.parse(issueUrl(issue)));
     }),
 
     vscode.commands.registerCommand('drupalPipeline.revealInProgress', async () => {

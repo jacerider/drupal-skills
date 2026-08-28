@@ -43,3 +43,10 @@ public API, and expand–contract for anything sites depend on.
   frontier mechanic twice would drift, and a backlog candidate is exactly the partially
   specified request that skill exists to close. The intermediate "brief" is gone: the
   grilling's output is the spec itself.
+- **Trial finding (wps + coss, 2026-08-28):** six site-local backlogs on wps and one on
+  coss, none visible from any other site, and 46 plans with no cross-site record. Resolved
+  with `issues.sh`: one GitHub issue per unit of work on the package repository, rendered
+  from the local files, closed when git proves adoption; a one-time `backfill` for the two
+  existing sites. Backlogs in the package tree were rejected — one site's work state would
+  ship to every consumer — and issues as the ledger were rejected (the site repos are not
+  on GitHub; the ledger is machine-written and re-read every loop).

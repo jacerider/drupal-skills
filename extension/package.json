@@ -85,6 +85,12 @@
         "icon": "$(search)"
       },
       {
+        "command": "drupalPipeline.openIssue",
+        "title": "Open GitHub Issue",
+        "category": "Drupal Pipeline",
+        "icon": "$(github)"
+      },
+      {
         "command": "drupalPipeline.spec",
         "title": "Write a spec",
         "category": "Drupal Pipeline"
@@ -163,6 +169,16 @@
           "command": "drupalPipeline.improve",
           "when": "view == drupalPipeline.tree && viewItem == backlogModule",
           "group": "1_launch"
+        },
+        {
+          "command": "drupalPipeline.openIssue",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^(candidate|plan)\\b.*\\bissue\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "drupalPipeline.openIssue",
+          "when": "view == drupalPipeline.tree && viewItem =~ /^(candidate|plan)\\b.*\\bissue\\b/",
+          "group": "2_external"
         }
       ],
       "commandPalette": [
@@ -188,6 +204,10 @@
         },
         {
           "command": "drupalPipeline.improve",
+          "when": "false"
+        },
+        {
+          "command": "drupalPipeline.openIssue",
           "when": "false"
         }
       ]

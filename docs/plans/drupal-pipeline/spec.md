@@ -105,8 +105,16 @@ an oversight.
   idea (fresh context per iteration, state in files) is what the thin orchestrator gives
   within a session and what re-invoking `/drupal-run` gives across sessions. Automatic
   re-invocation is revisited only if a run ever actually dies mid-night.
-- **mattpocock's tracker publishing.** No tracker is configured and a plan spans repositories
-  no single tracker owns. Replaced by local markdown in the site repo.
+- **mattpocock's tracker publishing — as the ledger.** The site repos here have no GitHub
+  remote (Pantheon codeserver only), a plan spans the site and packages no single tracker
+  owns, the ledger is machine-written ~5–11 times per ticket and re-read every loop by an
+  unattended run, and the extension is a read-only filesystem tree. So the ledger stays
+  local markdown. What *is* taken (wps/coss trial, 2026-08-28): one GitHub issue per unit
+  of work on the **package** repository, rendered whole from the local files by `issues.sh`
+  and closed only when git proves the commits on the package's branch — the cross-site
+  memory a site-local backlog cannot be. Backlogs in the package tree were rejected for the
+  same reason `CONTEXT.md` was accepted there: documentation travels, one site's work state
+  does not.
 - **domain-modeling's `CONTEXT-MAP.md`.** Its multi-context layout is right — one glossary
   per bounded context — but the map file is a cache of what the site contract's Repositories
   table already says, and here the contexts *are* the repositories. The first wps trial
@@ -198,7 +206,11 @@ and Drupal.org's "issue" are retired so that no word means two things.
 - Skills live in `~/.claude/skills/` and are **fully standalone** — the grilling and
   domain-modeling logic is vendored, not borrowed from an installed plugin.
 - Per-site variation lives in one committed `.claude/drupal.md`, written by setup.
-- Plans live at `docs/plans/<plan>/` in the site repo and are committed.
+- Plans live at `docs/plans/<plan>/` in the site repo, left uncommitted for the user's review
+  (the run treats them as workspace). Work state — plans and backlogs — stays in the site;
+  documentation — a package's `CONTEXT.md` and `docs/adr/` — travels with the package. A
+  package's cross-site record of work is its GitHub issues, rendered from the local files by
+  `issues.sh`.
 - A run operates in one working tree containing N git repositories: the site repo plus every
   `jacerider/*` package it touches. Commits fan out per repository.
 - Glossaries and ADRs follow repositories: a package's `CONTEXT.md` and `docs/adr/` live at

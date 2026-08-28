@@ -17,6 +17,8 @@ export interface MetaBlock {
 }
 
 const KEY_LINE = /^\*\*([^*:]+):\*\*[ \t]?(.*)$/;
+/** `---`, `***` or `___` alone on a line. A table's `|---|` row starts with a pipe and is not one. */
+const THEMATIC_BREAK = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
 
 class Meta implements MetaBlock {
   constructor(private readonly entries: Map<string, string>) {}
@@ -84,6 +86,9 @@ export function readMetaBlock(lines: string[], start = 0, options: MetaOptions =
       if (!options.toSectionEnd) break;
       continue;
     }
+    // The `---` rule between backlog candidates is a separator, not the tail of whatever key
+    // came last. Folded in, it turns `**Issue:** owner/name#12` into `owner/name#12 ---`.
+    if (THEMATIC_BREAK.test(line)) continue;
 
     const match = KEY_LINE.exec(line);
     if (match) {

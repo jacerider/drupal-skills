@@ -7,6 +7,7 @@ import {
   isCandidateFinished,
   isRunnable,
   isTicketable,
+  issueUrl,
   planProgress,
   planState,
   ticketsWritten,
@@ -14,6 +15,7 @@ import {
   ticketState,
   unmetBlockers,
   type CandidateState,
+  type IssueRef,
   type Plan,
   type PlanState,
   type Ticket,
@@ -117,7 +119,8 @@ export function toTreeItem(node: Node): vscode.TreeItem {
       // "Live" is what decides whether this module is worth expanding: a candidate whose plan
       // is still running is not open, but it is not finished either.
       const live = node.backlog.candidates.filter(
-        (c) => !isCandidateFinished(candidateState(c, node.plans?.get(c.planLink ?? ''))),
+        (c) =>
+          !isCandidateFinished(candidateState(c, node.plans?.get(c.planLink ?? ''), node.site)),
       ).length;
 
       const item = collapsible(node.backlog.module, node.id, live > 0, {
@@ -139,17 +142,19 @@ export function toTreeItem(node: Node): vscode.TreeItem {
     case 'candidate': {
       const c = node.candidate;
       const kind = c.status?.kind ?? 'unknown';
-      const state = candidateState(c, node.plan);
+      const state = candidateState(c, node.plan, node.site);
       const item = new vscode.TreeItem(
         `#${c.ordinal}  ${c.title}`,
         vscode.TreeItemCollapsibleState.None,
       );
       item.id = node.id;
-      item.description = candidateDescription(c, state);
+      item.description = withIssue(candidateDescription(c, state), c.issue);
       item.iconPath = candidateIcon(state, c.strength);
       // The status keeps driving the menus — the actions follow what the file says, while the
       // icon and the grouping follow what the plan makes of it.
-      item.contextValue = `candidate ${kind} ${state}`;
+      item.contextValue = ['candidate', kind, state, c.issue ? 'issue' : undefined]
+        .filter(Boolean)
+        .join(' ');
       item.tooltip = candidateTooltip(node.backlog.module, c, state, node.plan);
       item.command = openCommand(node.backlog.file, c.line);
       return item;
@@ -187,7 +192,7 @@ function planItem(plan: Plan, id: string): vscode.TreeItem {
       bits.push(`next: ${next.map((t) => pad(t.number)).join(', ')}`);
     }
   }
-  item.description = bits.join(' · ');
+  item.description = withIssue(bits.join(' · '), plan.issue);
 
   const { icon, color } = PLAN_ICON[state];
   item.iconPath = themeIcon(icon, color);
@@ -196,6 +201,7 @@ function planItem(plan: Plan, id: string): vscode.TreeItem {
     state,
     isRunnable(plan) ? 'runnable' : undefined,
     isTicketable(plan) ? 'ticketable' : undefined,
+    plan.issue ? 'issue' : undefined,
   ]
     .filter(Boolean)
     .join(' ');
@@ -277,6 +283,7 @@ function planTooltip(
   if (plan.declaredStatus) {
     md.appendMarkdown(`plan.md declares \`${plan.declaredStatus.raw}\`.\n\n`);
   }
+  if (plan.issue) md.appendMarkdown(`${issueLine(plan.issue)}\n\n`);
   const dangling = danglingBlockers(plan);
   if (dangling.length > 0) {
     md.appendMarkdown(
@@ -336,6 +343,13 @@ function candidateTooltip(
     );
   } else if (state === 'in-flight' && plan) {
     md.appendMarkdown(`**In flight** as \`${plan.name}\` (${planState(plan)}).\n\n`);
+  } else if (state === 'elsewhere') {
+    // The plan is in another site's uncommitted docs/plans/, which this workspace cannot see.
+    // Whether it shipped is on the package's issue; the extension links there and reads nothing.
+    md.appendMarkdown(
+      `**Planned on \`${candidate.planSite}\`** as \`${candidate.planLink}\`. That site holds the ` +
+        'plan; whether it shipped is recorded on the package issue, not here.\n\n',
+    );
   } else if (state === 'orphaned') {
     md.appendMarkdown(
       `⚠ Points at \`docs/plans/${candidate.planLink}/\`, which is not in this workspace — ` +
@@ -348,6 +362,7 @@ function candidateTooltip(
     if (candidate.status.detail) md.appendMarkdown(` — ${candidate.status.detail}`);
     md.appendMarkdown('\n\n');
   }
+  if (candidate.issue) md.appendMarkdown(`${issueLine(candidate.issue)}\n\n`);
   if (candidate.friction) md.appendMarkdown(`**Friction.** ${candidate.friction}\n\n`);
   if (candidate.change) md.appendMarkdown(`**Change.** ${candidate.change}\n\n`);
   if (candidate.blastRadius) md.appendMarkdown(`**Blast radius.** ${candidate.blastRadius}\n\n`);
@@ -375,6 +390,9 @@ function candidateDescription(
       return plan ? `shipped → ${plan}` : 'shipped';
     case 'in-flight':
       return plan ? `planned → ${plan}` : 'planned';
+    case 'elsewhere':
+      // The site is the useful fact: the plan name is unreachable from here anyway.
+      return `planned on ${candidate.planSite}`;
     case 'orphaned':
       return `planned → ${plan} (not in this workspace)`;
     case 'settled':
@@ -391,6 +409,7 @@ function candidateDescription(
 function candidateIcon(state: CandidateState, strength: string | undefined): vscode.ThemeIcon {
   if (state === 'shipped') return themeIcon('pass-filled', 'charts.green');
   if (state === 'in-flight') return themeIcon('arrow-right', 'charts.blue');
+  if (state === 'elsewhere') return themeIcon('link-external', 'disabledForeground');
   if (state === 'orphaned') return themeIcon('warning', 'charts.orange');
   if (state === 'settled') return themeIcon('circle-slash', 'disabledForeground');
   if (state !== 'open') return themeIcon('question', 'disabledForeground');
@@ -427,6 +446,17 @@ function collapsible(
 
 function themeIcon(icon: string, color?: string): vscode.ThemeIcon {
   return new vscode.ThemeIcon(icon, color ? new vscode.ThemeColor(color) : undefined);
+}
+
+/** `#N` on the end of a row's description, after whatever it already says. */
+function withIssue(description: string, issue: IssueRef | undefined): string {
+  if (!issue) return description;
+  return [description, `#${issue.number}`].filter(Boolean).join(' · ');
+}
+
+function issueLine(issue: IssueRef): string {
+  const url = issueUrl(issue);
+  return `Issue: [${issue.slug}#${issue.number}](${url})`;
 }
 
 function openCommand(file: string, line?: number): vscode.Command {

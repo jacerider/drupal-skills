@@ -9,6 +9,24 @@
 import type { Criterion } from './parse/meta';
 import type { Status } from './parse/normalize';
 
+/**
+ * A GitHub issue on the package repository, from an `**Issue:** owner/name#N` line.
+ *
+ * The issue is the cross-site record of a unit of work: a plan lives in one site's uncommitted
+ * `docs/plans/`, and the issue is where a site that does not have that plan learns what became
+ * of it. The extension only ever *links* to it — the local files stay the source of truth here,
+ * and nothing is read from GitHub.
+ */
+export interface IssueRef {
+  /** `owner/name`. */
+  slug: string;
+  number: number;
+}
+
+export function issueUrl(ref: IssueRef): string {
+  return `https://github.com/${ref.slug}/issues/${ref.number}`;
+}
+
 export interface Ticket {
   /** Zero-padded ordinal from the filename, e.g. 6 for `06-preparer-service.md`. */
   number: number;
@@ -37,6 +55,8 @@ export interface Plan {
   /** `**Status:**` as declared by plan.md — what `/drupal-run` tests for runnability. */
   declaredStatus?: Status;
   objective?: string;
+  /** `**Issue:**` in plan.md's metadata block. */
+  issue?: IssueRef;
   tickets: Ticket[];
   /** Parse problems worth showing rather than swallowing. */
   problems: string[];
@@ -50,6 +70,10 @@ export interface Candidate {
   status?: Status;
   /** Plan name pulled out of a `planned → docs/plans/<name>/` status. */
   planLink?: string;
+  /** DDEV project name from a `planned → … on <site>` status — where that plan lives. */
+  planSite?: string;
+  /** `**Issue:**` in the candidate's metadata block. */
+  issue?: IssueRef;
   where?: string;
   friction?: string;
   change?: string;
@@ -69,6 +93,11 @@ export interface Backlog {
 export interface Workspace {
   /** Absolute path of the workspace folder these were found in. */
   root: string;
+  /**
+   * This site's DDEV project name, from `.claude/drupal.md` — the token a backlog's
+   * `planned → … on <site>` compares against. Absent when there is no site contract.
+   */
+  site?: string;
   plans: Plan[];
   backlogs: Backlog[];
 }
@@ -226,29 +255,45 @@ export type CandidateState =
   | 'open' // needs a spec — the actionable state
   | 'in-flight' // planned, and that plan is still being written or run
   | 'shipped' // planned, and that plan is complete
+  | 'elsewhere' // planned on another site, whose docs/plans/ this workspace cannot see
   | 'orphaned' // planned, but that plan is not in this workspace
   | 'settled' // rejected: decided against, never re-proposed
   | 'unknown';
 
-export function candidateState(candidate: Candidate, plan: Plan | undefined): CandidateState {
+/**
+ * `site` is this workspace's DDEV project name. A `planned → … on <site>` status names the
+ * site whose `docs/plans/` holds the plan; when that is some other site, the plan being absent
+ * here is the expected state rather than a lost plan.
+ */
+export function candidateState(
+  candidate: Candidate,
+  plan: Plan | undefined,
+  site?: string,
+): CandidateState {
   switch (candidate.status?.kind) {
     case 'open':
       return 'open';
     case 'rejected':
       return 'settled';
     case 'planned':
-      // A link to a plan that is not here may mean the plan was never written. Filing that
-      // under Done is exactly how it would stay lost, so it stays in the live list.
-      if (!plan) return 'orphaned';
-      return planState(plan) === 'complete' ? 'shipped' : 'in-flight';
+      if (plan) return planState(plan) === 'complete' ? 'shipped' : 'in-flight';
+      // Planned on a different site: the plan is where the status says it is, and whether it
+      // shipped is on the package's issue, not anywhere this workspace can read. Nothing here
+      // is waiting on it.
+      if (candidate.planSite && site && candidate.planSite !== site) return 'elsewhere';
+      // A link to a plan that is not here — with no site token, or naming this very site — may
+      // mean the plan was never written. Filing that under Done is exactly how it would stay
+      // lost, so it stays in the live list. A workspace with no site contract cannot tell the
+      // two apart, and keeps the warning.
+      return 'orphaned';
     default:
       return 'unknown';
   }
 }
 
-/** Finished: no longer part of what still needs doing. */
+/** Finished: no longer part of what still needs doing — here. */
 export function isCandidateFinished(state: CandidateState): boolean {
-  return state === 'shipped' || state === 'settled';
+  return state === 'shipped' || state === 'settled' || state === 'elsewhere';
 }
 
 /** Finished: a complete plan is history; everything else is live work. */

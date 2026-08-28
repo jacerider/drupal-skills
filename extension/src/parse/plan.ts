@@ -3,6 +3,7 @@ import type { Plan, Ticket } from '../model';
 import { findSection, findTitleLine, plainText, readMetaBlock, readSections, readTable, readTitle } from './meta';
 import {
   parseBlockedBy,
+  parseIssueRef,
   parseStatus,
   parseTargets,
   parseTicketNumber,
@@ -133,6 +134,7 @@ export function parsePlan(input: PlanInput): Plan {
     specFile: input.specFile,
     declaredStatus,
     objective: readObjective(meta?.get('objective'), sections, input.specContent),
+    issue: parseIssueRef(meta?.get('issue')),
     tickets,
     problems,
   };

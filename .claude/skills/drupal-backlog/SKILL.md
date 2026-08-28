@@ -89,13 +89,19 @@ gates rely on exactly this.
 Per result:
 
 - **`PLANNED`** — confirm `docs/plans/{plan}/` holds `spec.md`, `plan.md` and `tickets/`,
-  and that the backlog entry now reads `planned → docs/plans/{plan}/`. Fix the entry if the
-  subagent left it behind; never fix the plan.
+  and that the backlog entry now reads `planned → docs/plans/{plan}/ on {site}`. Fix the
+  entry if the subagent left it behind; never fix the plan. The spec and tickets skills it
+  followed each ran `issues.sh publish-plan`; if neither `ISSUE` receipt appears in the
+  subagent's output, run `.claude/skills/drupal-improve/issues.sh publish-plan --plan {plan}`
+  once here.
 - **`NEEDS_DECISION`** — the candidate hit a question auto mode would not answer. Leave it
   `open`, append `needs decision: {question}` to its entry, continue. Planning shares no
   state, so skipping is safe — this is the one place the pipeline continues past a stop.
-- **`FAILED`** — record `batch failed: {reason}` on the entry, continue. A second
-  consecutive failure is a signal about the batch, not the candidate: stop and report.
+  An entry carrying `**Issue:**` gets the same line as a comment:
+  `issues.sh comment {module} {n} --body "needs decision: {question}"`.
+- **`FAILED`** — record `batch failed: {reason}` on the entry (and as an issue comment, the
+  same way), continue. A second consecutive failure is a signal about the batch, not the
+  candidate: stop and report.
 
 Never retry silently. A candidate gets one subagent.
 

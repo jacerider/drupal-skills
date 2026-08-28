@@ -211,3 +211,15 @@ run_verify() {
   local site="$1"; shift
   env -u CLAUDE_PROJECT_DIR "$VERIFY_SRC" --site="$site" "$@"
 }
+
+# --- issues.sh helpers --------------------------------------------------------
+
+ISSUES_SRC="$REPO_ROOT/.claude/skills/drupal-improve/issues.sh"
+FAKE_GH_DIR="$REPO_ROOT/tests/fixtures/issues"
+
+# The fake gh is put first on PATH; FAKE_GH_STATE must be exported by the test.
+#   run_issues <site> <command> [args...]
+run_issues() {
+  local site="$1"; shift
+  env -u CLAUDE_PROJECT_DIR PATH="$FAKE_GH_DIR:$PATH" "$ISSUES_SRC" "$1" --site "$site" "${@:2}"
+}
