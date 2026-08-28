@@ -49,3 +49,11 @@ so an interrupted run resumes rather than restarts.
   `docs/plans/{plan}/.verify/` logs. Sources: the smart-zone/dumb-zone argument against
   single-session persistence, and mattpocock's `implement-spec` (thin orchestrator,
   pointer-only communication; its worktree concurrency does not transfer to one database).
+- **Trial finding (wps, neo-image-style-id-codec, 2026-08-28):** on a DDEV site with
+  `mutagen_enabled: true`, `verify.sh`'s stash → red → pop → green runs each executed the
+  file state one beat behind the host — a self-contradictory summary the independent
+  verifier caught and re-ran by hand with `ddev mutagen sync` and md5 checks. The script
+  now syncs before lint, after the stash and after the restore, and the implementer brief
+  carries the same fact. The same run's only retry was a lint-only failure — three phpcs
+  warnings on pre-existing lines of a changed file — so the implementer brief now has it
+  run the contract's phpcs and phpstan on its changed files before returning.

@@ -115,6 +115,14 @@ an oversight.
   memory a site-local backlog cannot be. Backlogs in the package tree were rejected for the
   same reason `CONTEXT.md` was accepted there: documentation travels, one site's work state
   does not.
+- **An inline, no-subagent mode for small plans.** Measured on wps (2026-08-28, three
+  3-ticket runs): the orchestration itself is 4–5 minutes of a ~60-minute run, and each
+  implementer subagent alone ends at 127K–195K tokens of context. A run doing the work in
+  its own session would compact on the second ticket and grade its own Red evidence;
+  "fewer tokens in context" is the argument for fresh subagents, not against them. Run
+  time is ~20 minutes a ticket, linear; what read as "hours" was one run finishing in 43
+  minutes and waiting 7 hours on the adoption question, so the report now stamps when the
+  run finished and the Run log stamps every attempt.
 - **domain-modeling's `CONTEXT-MAP.md`.** Its multi-context layout is right — one glossary
   per bounded context — but the map file is a cache of what the site contract's Repositories
   table already says, and here the contexts *are* the repositories. The first wps trial

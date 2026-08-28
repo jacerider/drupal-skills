@@ -63,3 +63,10 @@ to a shared package is never something discovered later.
   plan finished "complete" with an uncommitted deliverable. Exception added: a path the
   ticket names as its deliverable is ticket work wherever it lives; gitignored paths are
   reported as delivered-untracked rather than claimed as committed.
+- **Trial finding (wps, 2026-08-28, "why does a run take hours"):** the three 3-ticket runs
+  measured 63, 48 and 43 minutes of work; the one that read as eight hours had waited 432
+  minutes on the adoption question after finishing. The orchestration is 4–5 minutes of
+  that; implementers 9–17 and verifiers 4–8 minutes per ticket, each implementer ending at
+  127K–195K tokens — which settled the proposed no-subagent `--speed` mode (spec, "do not
+  take"). The Run record now carries `**Started:**`, every Run log heading its wall-clock
+  span, and the report a `## Timing` block with a `finished` stamp.

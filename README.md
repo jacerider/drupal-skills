@@ -243,6 +243,16 @@ commit per ticket **per repository** (never `git add -A` at the site root — pa
 checkouts are gitignored there), Conventional Commits with gitmoji, every pre-commit hook
 firing normally. **Nothing is ever pushed.**
 
+**Where the time goes.** About 20 minutes a ticket — implementer 9–17, verifier 4–8,
+measured on wps — and about 5 minutes a run for the orchestration itself, so a 3-ticket
+plan is an hour and a 10-ticket plan an evening. There is no inline "small plan" mode: one
+ticket's implementer alone ends near 130–195K tokens, so the fresh subagents are what keep
+the last ticket judged as clearly as the first. The report's `## Timing` block says when
+the run actually finished; a run that ends at 1 a.m. and waits on the adoption question
+until 9 took an hour, not eight. On a DDEV site with Mutagen enabled, `verify.sh` syncs the
+container before every run that must see a change — without it the container tests the
+previous file state.
+
 The morning report lists every commit (repository, subject, ticket), repeats the rollback
 block, and on a halt names the ticket, the gate, and its output. Every target repo is left
 **checked out on `feature/<plan>`, un-merged** — the site runs the result while you review.

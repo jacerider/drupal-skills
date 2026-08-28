@@ -23,6 +23,12 @@ not passed just because its test went green.
 line; the steps below are its specification, kept here so a site that overrides this gate
 knows what it is replacing.
 
+The implementer is briefed to run the same phpcs and phpstan commands on its changed files
+before it returns, so a `FAIL` here is a miss, not the first time anyone looked. A finding on
+a line the ticket did not write still fails: the file changed, and it is left clean. The wps
+trial's one lint-only retry was exactly that — three pre-existing warnings in a changed
+file, ten minutes of implementer, verifier and orchestration to fix two lines.
+
 ### 1. Collect the changed files, per repository
 
 Ask each target repository what it changed. Ask it **inside itself** — a working tree holds

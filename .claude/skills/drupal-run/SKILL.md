@@ -27,6 +27,12 @@ ticket is the whole defence. **Briefs are pointers, not pastes**: paths to the t
 spec, the contract, PHASES.md and TIERS.md, plus the run fingerprint. The only content ever
 pasted into a brief is a one-line failure reason and a log path on a retry.
 
+Measured on wps (three 3-ticket runs, 2026-08-28): the orchestration itself is four to five
+minutes of an hour-long run — a ticket is ~20 minutes, implementer 9–17 and verifier 4–8 —
+and each implementer *alone* ends near 130–195K tokens of context. That is why there is no
+inline mode for "small" plans: one ticket fills a window, and the verifier would be grading
+inside the context that wrote the code.
+
 **Phase discovery** is `discover-phases.sh` beside this file, and [PHASES.md](PHASES.md) is
 its authoritative reference — the caller result table, the empty-phase silence rule, the
 drift codes. This skill deliberately does not restate that routine; restating it is what
@@ -170,6 +176,7 @@ scriptable from this record alone, not reconstructed from memory in the morning:
 ## Run record
 
 - **Snapshot:** {name}
+- **Started:** {YYYY-MM-DD HH:MM}
 - **Branches:** feature/{plan} in: {repo} (was {branch}@{short-sha}), …
 - **Pre-existing site dirt (untouched by this run):** {list, or None.}
 - **Rollback:**
@@ -207,7 +214,10 @@ fails every later phase call with bogus drift and bricks the run.
 
 ### 6. Run `pre-run`
 
-Only now, with every refusal passed and the record written.
+Only now, with every refusal passed and the record written. In the same breath, note once
+whether the site syncs files into its container with Mutagen —
+`grep -Eq '^[[:space:]]*mutagen_enabled:[[:space:]]*true' .ddev/config.yaml` — because
+every implementer brief below carries a line for it when it does.
 
 ---
 
@@ -257,6 +267,9 @@ Read, in this order, and work from them — do not ask for more:
   contract:  {absolute path to .claude/drupal.md}
   phases:    {absolute path to PHASES.md}   fingerprint: {$RUN_FINGERPRINT}
   {on a retry only:}  previous attempt failed GATE {name} — {one line}; log: {path}
+  {on a Mutagen site only:}  this site copies the tree into its container with Mutagen:
+     run `ddev mutagen sync` before any container command that must see an edit you
+     just made, or it runs the previous file state.
 
 1. Run the `pre-ticket` phase exactly per PHASES.md, using
    "{absolute path to discover-phases.sh}" --phase=pre-ticket --expect="{fingerprint}".
@@ -268,9 +281,13 @@ Read, in this order, and work from them — do not ask for more:
    ticket file, then implement until green. The verifier will revert your
    implementation and demand the red come back — evidence written afterwards does
    not survive that.
-4. Leave every change uncommitted. Do not run verify gates, do not commit, do not
-   push, do not touch any other ticket.
-5. Your final lines are EXACTLY:
+4. Before you return, run the contract's phpcs and phpstan commands on every PHP file
+   you changed and fix what they report — pre-existing lines included: the lint gate
+   fails on any finding in a changed file, and a retry costs ten minutes. This is
+   your own check, not the gate; the verifier still runs it.
+5. Leave every change uncommitted. Do not run verify.sh, do not commit, do not push,
+   do not touch any other ticket.
+6. Your final lines are EXACTLY:
    IMPLEMENTED {NN}
    CHANGED {repo-path}: {space-separated paths, relative to that repo}   (one per repo)
    MESSAGE {repo-path}: {emoji type(scope): imperative subject ≤ 72 chars}  (one per repo)
@@ -281,7 +298,10 @@ Read, in this order, and work from them — do not ask for more:
 
 `BLOCKED` counts as a failed attempt for retry accounting. Record the result lines in the
 ticket file under `## Run log` (attempt number, lines verbatim) — that is the ledger, not
-this conversation.
+this conversation. The heading carries the wall-clock span:
+`### Attempt 1 — implementer (12:43–12:55)`. Take `date +%H:%M` in the same Bash call
+that marks the ticket in-progress and the one that writes the lines — no extra turns, and
+the morning report's timing is then a sum, not a memory.
 
 ### 4. Verify — a fresh verifier subagent that did not write the code
 
@@ -319,7 +339,8 @@ Site root: {absolute path}.
    FAILED {NN}: GATE {name} — {one-line reason}; log={log file}
 ```
 
-Record the line under the ticket's `## Run log`. The log file holds what the line
+Record the line under the ticket's `## Run log`, with its span in the heading the same
+way: `### Attempt 1 — verifier (12:55–12:59)`. The log file holds what the line
 summarises; the report links it.
 
 `verify.sh` exists because the mechanical part is the same six commands every ticket, and
@@ -442,6 +463,12 @@ write the report — the last thing the run says, built for the morning:
 # Run report: {plan} — {COMPLETE | HALTED at ticket NN}
 
 {n}/{total} tickets complete.
+
+## Timing
+Started {HH:MM} · finished {HH:MM} · {n} min: pre-flight {m} · 01 {m} (implement {m},
+verify {m}) · 02 {m} (…; retry {m}, {m}) · … — from the Run record's Started line and the
+Run log spans. "Finished" is when this report was written; the adoption question below
+waits on you from then, and that wait is not run time.
 
 ## Commits — nothing was pushed
 | Repository | Commit | Subject | Ticket |
