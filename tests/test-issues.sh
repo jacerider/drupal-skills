@@ -343,6 +343,7 @@ assert_contains "it is closed" "$out" "ISSUE jacerider/pkg#2: closed — rejecte
 assert_eq "the issue state is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/2.state")"
 assert_contains "it carries the rejected label" "$(cat "$FAKE_GH_STATE/2.labels")" "rejected"
 assert_contains "the closing comment carries the reason" "$(cat "$FAKE_GH_STATE/2.comments")" "not worth it"
+assert_contains "a wrapped reason is carried whole" "$(cat "$FAKE_GH_STATE/2.comments")" "three sites disagree"
 
 : > "$FAKE_LOG"
 out="$(run_issues "$S" publish-candidate --module nogh --candidate 1 2>&1)"; code=$?
@@ -358,7 +359,8 @@ assert_contains "it creates the plan's issue from the candidate" "$out" "ISSUE j
 assert_contains "it closes it as adopted" "$out" "ISSUE jacerider/pkg#3: closed — adopted"
 assert_eq "the issue is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/3.state")"
 assert_contains "the closing comment names the site" "$(cat "$FAKE_GH_STATE/3.comments")" "Adopted on fix"
-assert_contains "the label is status:planned" "$(cat "$FAKE_GH_STATE/3.labels")" "status:planned"
+assert_contains "an adopted plan is labelled adopted, not planned" "$(cat "$FAKE_GH_STATE/3.labels")" "adopted"
+assert_not_contains "the planned label is gone once adopted" "$(cat "$FAKE_GH_STATE/3.labels")" "status:planned"
 body="$(cat "$FAKE_GH_STATE/3.body")"
 assert_contains "the body carries the candidate entry" "$body" "**Friction:** it hurts, with evidence"
 assert_contains "the body carries the plan heading" "$body" "## Plan — \`p1\` on **fix**"
@@ -425,7 +427,7 @@ assert_not_contains "nothing is folded when one candidate names the plan" "$out"
 # --- list and comment ---------------------------------------------------------------
 out="$(run_issues "$S" list pkg 2>/dev/null)"
 assert_contains "list prints number, state, labels and title" "$out" "1	OPEN	improve,status:open	Second candidate"
-assert_contains "list includes closed issues" "$out" "3	CLOSED	improve,status:planned	Alt reaches the image"
+assert_contains "list includes closed issues" "$out" "3	CLOSED	improve,adopted	Alt reaches the image"
 assert_contains "list --body prints one body" "$(run_issues "$S" list pkg --body 1 2>/dev/null)" "**Strength:** Worth exploring"
 : > "$FAKE_LOG"
 out="$(run_issues "$S" comment pkg 1 --body "hello" 2>&1)"
@@ -441,7 +443,7 @@ assert_exit "dry run exits 0" 0 "$code"
 assert_contains "dry run prints the header" "$out" "KIND	REPO	TITLE	ACTION	RESULT	WHY"
 assert_contains "dry run lists an open candidate" "$out" "candidate	jacerider/pkg	Second candidate	create	open status:open"
 assert_contains "dry run lists a rejected candidate as closed" "$out" "candidate	jacerider/pkg	Third candidate	create	closed rejected"
-assert_contains "dry run lists an adopted plan as closed" "$out" "plan	jacerider/pkg	Alt reaches the image	create	closed status:planned"
+assert_contains "dry run lists an adopted plan as closed" "$out" "plan	jacerider/pkg	Alt reaches the image	create	closed adopted"
 assert_contains "dry run lists an unadopted plan as open" "$out" "plan	jacerider/pkg	Two of them	create	open status:planned"
 assert_contains "dry run lists the fold" "$out" "candidate	jacerider/other	Same work seen from other	fold	closed rejected"
 assert_contains "dry run lists local plans" "$out" "LOCAL p3"
@@ -460,6 +462,12 @@ assert_eq "every candidate, plan.md and spec.md carries exactly one Issue line" 
 out="$(run_issues "$S2" backfill 2>&1)"; code=$?
 assert_exit "a second backfill exits 0" 0 "$code"
 assert_empty "a second backfill creates nothing" "$(grep 'issue create' "$FAKE_LOG")"
+: > "$FAKE_LOG"
+out="$(run_issues "$S2" backfill --refresh 2>&1)"; code=$?
+assert_exit "a refresh exits 0" 0 "$code"
+assert_empty "a refresh creates nothing" "$(grep 'issue create' "$FAKE_LOG")"
+assert_contains "a refresh re-renders published issues" "$(cat "$FAKE_LOG")" "issue edit"
+assert_eq "a refresh writes no duplicate Issue lines" "16" "$(grep -rh '^\*\*Issue:\*\*' "$S2/docs" | wc -l | tr -d ' ')"
 
 # --- not logged in: local only, nothing written -------------------------------------------
 S3="$TMP/site3"

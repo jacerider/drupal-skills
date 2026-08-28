@@ -87,10 +87,10 @@ session that ran the scan. To plan many candidates in one unattended pass instea
 **Across sites — the package's GitHub issues.** The backlog file is this site's; a package
 is installed by many. So each candidate is also an issue on the package's repository
 (`jacerider/<module>`, label `improve`): `status:open` while it is only a candidate,
-`status:planned` once a spec and tickets exist, closed when a run's commits are proven on
-the package's `develop` — or closed `rejected` with the reason. The body is rendered from
-the local files and the entry carries `**Issue:** owner/name#n`, so nothing is authored on
-GitHub and the sidebar keeps reading files. It needs `gh auth login` once; without it (or
+`status:planned` once a spec and tickets exist, closed and labelled `adopted` when a run's
+commits are proven on the package's `develop` — or closed `rejected` with the reason. The
+body is rendered from the local files and the entry carries `**Issue:** owner/name#n`, so
+nothing is authored on GitHub and the sidebar keeps reading files. It needs `gh auth login` once; without it (or
 offline, or for a site-only module) every skill still writes the local file and prints one
 `LOCAL` line. `/drupal-improve` reads the issues before it scans, so a candidate rejected
 or planned on one site is never re-proposed on another.
@@ -101,6 +101,7 @@ published once, in place:
 ```
 .claude/skills/drupal-improve/issues.sh backfill --site . --dry-run   →  the table of what would happen
 .claude/skills/drupal-improve/issues.sh backfill --site .             →  do it; a second run changes nothing
+.claude/skills/drupal-improve/issues.sh backfill --site . --refresh   →  re-render every published issue from the files
 ```
 
 Plans already adopted (commits on `develop`) arrive closed; everything else arrives open in

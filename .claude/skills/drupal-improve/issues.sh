@@ -22,7 +22,7 @@
 #   issues.sh comment <repo> <n> --body <text>
 #   issues.sh publish-candidate --module <m> --candidate <n|title> [--site <root>]
 #   issues.sh publish-plan --plan <name> [--close] [--site <root>]
-#   issues.sh backfill [--dry-run] [--site <root>]
+#   issues.sh backfill [--dry-run] [--refresh] [--site <root>]
 #
 # Exit codes:
 #   0  done
@@ -41,6 +41,7 @@ LABEL_ALL="improve"
 LABEL_OPEN="status:open"
 LABEL_PLANNED="status:planned"
 LABEL_REJECTED="rejected"
+LABEL_ADOPTED="adopted"
 
 warn() { printf '%s: warning: %s\n' "$PROG" "$1" >&2; }
 err()  { printf '%s: error: %s\n'   "$PROG" "$1" >&2; }
@@ -58,7 +59,8 @@ issues.sh — one GitHub issue per unit of work, on the package repository.
                                      create or update the candidate's issue from its entry
   publish-plan --plan <name> [--close]
                                      create or update the plan's issue; close when adopted
-  backfill [--dry-run]               every candidate and plan of the site, once
+  backfill [--dry-run] [--refresh]   every candidate and plan of the site, once;
+                                     --refresh re-renders the ones already published too
 
   --site <root>   the site root (default: $CLAUDE_PROJECT_DIR, else resolved from the cwd)
 
@@ -82,6 +84,7 @@ CANDIDATE=""
 PLAN=""
 FORCE_CLOSE=""
 DRY_RUN=""
+REFRESH=""
 
 [ $# -gt 0 ] || { usage; exit 2; }
 case "$1" in
@@ -104,6 +107,7 @@ while [ $# -gt 0 ]; do
     --plan=*) PLAN="${1#*=}" ;;
     --close) FORCE_CLOSE=1 ;;
     --dry-run) DRY_RUN=1 ;;
+    --refresh) REFRESH=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) err "unknown argument '$1'"; exit 2 ;;
     *)
@@ -255,6 +259,7 @@ ensure_labels() { # <slug>
   gh label create "$LABEL_OPEN" --repo "$1" --color 1d76db --description "Candidate: no spec yet" --force >/dev/null 2>&1 || return 1
   gh label create "$LABEL_PLANNED" --repo "$1" --color fbca04 --description "Spec and tickets exist; not yet adopted" --force >/dev/null 2>&1 || return 1
   gh label create "$LABEL_REJECTED" --repo "$1" --color d73a4a --description "Decided against; never re-proposed" --force >/dev/null 2>&1 || return 1
+  gh label create "$LABEL_ADOPTED" --repo "$1" --color 6f42c1 --description "Adopted: every commit of its plan is on the package's branch" --force >/dev/null 2>&1 || return 1
   : > "$key"
 }
 
@@ -287,7 +292,7 @@ gh_update() {
   done
   for l in $(printf '%s' "$have" | tr ',' ' '); do
     case "$l" in
-      "$LABEL_OPEN"|"$LABEL_PLANNED"|"$LABEL_REJECTED")
+      "$LABEL_OPEN"|"$LABEL_PLANNED"|"$LABEL_REJECTED"|"$LABEL_ADOPTED")
         case ",$want," in *",$l,"*) ;; *) args[${#args[@]}]="--remove-label"; args[${#args[@]}]="$l" ;; esac
         ;;
     esac
@@ -317,8 +322,13 @@ backlog_candidates() {
     /^```/ { fence = !fence }
     fence { next }
     /^## /  { flush(); inblk = 0; next }
-    /^### / { flush(); inblk = 1; hl = NR; title = substr($0, 5); status = ""; issue = ""; next }
-    inblk && /^\*\*Status:\*\*/ { s = $0; sub(/^\*\*Status:\*\*[ \t]*/, "", s); status = s; next }
+    /^### / { flush(); inblk = 1; hl = NR; title = substr($0, 5); status = ""; issue = ""; instatus = 0; next }
+    inblk && /^\*\*Status:\*\*/ { s = $0; sub(/^\*\*Status:\*\*[ \t]*/, "", s); status = s; instatus = 1; next }
+    inblk && instatus {
+      # A Status value may wrap; it ends at the next field, rule, heading or blank line.
+      if ($0 ~ /^(\*\*|---|#)/ || $0 ~ /^[ \t]*$/) { instatus = 0 }
+      else { s = $0; gsub(/^[ \t]+|[ \t]+$/, "", s); status = status " " s; next }
+    }
     inblk && /^\*\*Issue:\*\*/  { s = $0; sub(/^\*\*Issue:\*\*[ \t]*/, "", s); gsub(/[` \t]/, "", s); issue = s; next }
     END { flush() }
   ' "$1"
@@ -747,11 +757,12 @@ EOF
   if plan_adopted "$dir/plan.md"; then adopted="yes"; else adopted="no"; fi
   reason="$ADOPT_REASON"
   if [ "$adopted" = "yes" ] || [ -n "$FORCE_CLOSE" ]; then state="closed"; else state="open"; fi
-  labels="$LABEL_ALL,$LABEL_PLANNED"
+  # A closed plan issue is an adopted one; the label says so instead of a stale "planned".
+  if [ "$state" = "closed" ]; then labels="$LABEL_ALL,$LABEL_ADOPTED"; else labels="$LABEL_ALL,$LABEL_PLANNED"; fi
   if [ -n "$issue" ]; then action="update"; else action="create"; fi
 
   if [ -n "$DRY_RUN" ]; then
-    printf 'plan\t%s\t%s\t%s\t%s %s\t%s\n' "$slug" "$title" "$action" "$state" "$LABEL_PLANNED" "$reason"
+    printf 'plan\t%s\t%s\t%s\t%s %s\t%s\n' "$slug" "$title" "$action" "$state" "${labels#$LABEL_ALL,}" "$reason"
     while IFS="$(printf '\t')" read -r cmodule cord chl ctitle cissue; do
       [ -n "$cmodule" ] && [ "$cmodule" != "$owner" ] || continue
       printf 'candidate\t%s\t%s\tfold\tclosed %s\tfolded into %s\n' "$(slug_of "$(repo_abs "$cmodule")" 2>/dev/null || printf local)" "$(printf '%s' "$ctitle" | tr -d '`')" "$LABEL_REJECTED" "$plan"
@@ -771,7 +782,7 @@ EOF
   render_plan_section "$dir" "$adopted" "$reason" >> "$bodyf"
 
   if [ "$action" = "create" ]; then
-    n="$(gh_create "$slug" "$title" "$bodyf" "$LABEL_ALL" "$LABEL_PLANNED")" || { err "gh issue create failed on $slug"; return 1; }
+    n="$(gh_create "$slug" "$title" "$bodyf" $(printf '%s' "$labels" | tr ',' ' '))" || { err "gh issue create failed on $slug"; return 1; }
     say "ISSUE $slug#$n: created — $title"
   else
     n="${issue##*#}"
@@ -831,7 +842,7 @@ cmd_backfill() {
     while IFS="$(printf '\t')" read -r ord _hl title _status issue; do
       [ -n "$ord" ] || continue
       any=1
-      if [ -n "$issue" ]; then
+      if [ -n "$issue" ] && [ -z "$REFRESH" ]; then
         [ -n "$DRY_RUN" ] && printf 'candidate\t%s\t%s\tskip\t—\talready %s\n' "$module" "$(printf '%s' "$title" | tr -d '`')" "$issue"
         continue
       fi
@@ -846,7 +857,7 @@ cmd_backfill() {
     pissue=""
     [ -f "$d/plan.md" ] && pissue="$(plan_field "$d/plan.md" Issue | tr -d '` ')"
     if [ -z "$pissue" ] && [ -f "$d/spec.md" ]; then pissue="$(plan_field "$d/spec.md" Issue | tr -d '` ')"; fi
-    if [ -n "$pissue" ]; then
+    if [ -n "$pissue" ] && [ -z "$REFRESH" ]; then
       [ -n "$DRY_RUN" ] && printf 'plan\t—\t%s\tskip\t—\talready %s\n' "$plan" "$pissue"
       continue
     fi
