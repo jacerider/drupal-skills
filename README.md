@@ -70,6 +70,8 @@ anywhere, anytime.
 
 ```
 /drupal-improve neo_build        →  scan, grade, open the report, write the backlog
+/drupal-improve neo_font "getGoogleUrl() ships every declared family, not the roles' two"
+                                 →  one graded candidate for a finding you already have, no re-scan
 ```
 
 The scan ends by asking which candidate to pursue. **Picking one does not start the design

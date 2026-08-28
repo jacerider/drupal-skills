@@ -1,7 +1,7 @@
 ---
 name: drupal-improve
 description: "Scan a Drupal module — typically a jacerider/* package, from within a site that installs it — for graded improvement candidates, keep a per-module backlog, and hand the chosen one to /drupal-spec. Use when asked what could be improved, cleaned up, or modernised in a module, or to audit a package's architecture."
-argument-hint: "[module name]"
+argument-hint: "[module name] [candidate | \"a finding, in your words\"]"
 disable-model-invocation: true
 ---
 
@@ -41,6 +41,17 @@ this rule ends.
 - **`/drupal-improve {module} {candidate}`** — a courtesy redirect: working a specific
   candidate is `/drupal-spec {module} {candidate}`'s job (it reads the backlog entry and
   interviews from there). Say so, print that command, and stop — do not re-scan.
+- **`/drupal-improve {module} "{a finding, in your words}"`** — a **targeted scan**: one
+  candidate for one thing already known — a loose thread a spec or a review named, a smell
+  noticed in passing — without re-scanning the module. Text that names no existing
+  candidate (by number or title) is a finding. Read the backlog and the package's issues
+  first, as Step 1 says; if it is already a candidate — open, planned or rejected — say
+  which and stop. Otherwise gather evidence for that finding alone: read the files it
+  names, run the Step 2 sweeps scoped to them, count the call sites. Grade it and write
+  **one** entry in the Step 3 shape, **appended** to the backlog — its ordinal is the next
+  number and nothing above it moves — publish it per *Cross-site memory*, print the entry
+  in place of the report, and end at Step 4 with the pick, which is usually
+  `/drupal-spec {module} {n}` for the entry just written.
 
 ## Step 1: Pick the target and scope the scan
 
