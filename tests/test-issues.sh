@@ -357,6 +357,16 @@ assert_contains "it carries the rejected label" "$(cat "$FAKE_GH_STATE/2.labels"
 assert_contains "the closing comment carries the reason" "$(cat "$FAKE_GH_STATE/2.comments")" "not worth it"
 assert_contains "a wrapped reason is carried whole" "$(cat "$FAKE_GH_STATE/2.comments")" "three sites disagree"
 
+# reopening is a decision recorded in the entry; the issue follows
+perl -0pi -e 's/\*\*Status:\*\* rejected — not worth it, and two of its\nthree sites disagree/**Status:** open — reopened 2026-08-28: level 6 is now the gate/' "$S/docs/improvements/pkg.md"
+out="$(run_issues "$S" publish-candidate --module pkg --candidate 3 2>&1)"; code=$?
+assert_exit "a rejected entry set back to open publishes" 0 "$code"
+assert_contains "it reopens the issue" "$out" "ISSUE jacerider/pkg#2: reopened — open"
+assert_eq "the issue is OPEN again" "OPEN" "$(cat "$FAKE_GH_STATE/2.state")"
+assert_contains "it carries status:open" "$(cat "$FAKE_GH_STATE/2.labels")" "status:open"
+assert_not_contains "the rejected label is gone" "$(cat "$FAKE_GH_STATE/2.labels")" "rejected"
+assert_contains "the reopening comment carries the reason" "$(cat "$FAKE_GH_STATE/2.comments")" "Reopened on fix: reopened 2026-08-28: level 6 is now the gate"
+
 : > "$FAKE_LOG"
 out="$(run_issues "$S" publish-candidate --module nogh --candidate 1 2>&1)"; code=$?
 assert_exit "a package without GitHub exits 3" 3 "$code"

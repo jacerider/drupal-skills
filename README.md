@@ -107,6 +107,13 @@ published once, in place:
 Plans already adopted (commits on `develop`) arrive closed; everything else arrives open in
 its current state.
 
+**Reopening a rejected candidate** is a decision, so it lives in the backlog, not on GitHub:
+`/drupal-spec <module> <n>` on a rejected entry quotes the reason and offers to reopen it —
+the status becomes `open — reopened {date}: {why}`, the issue reopens with that comment, and
+the interview runs. By hand: make that status edit yourself and run
+`issues.sh publish-candidate --module <module> --candidate <n>`. The same issue then
+carries the rest of the lifecycle — `status:planned`, and `adopted` at the merge.
+
 ## 2b — `/drupal-backlog [module]` (optional — plan a whole backlog, unattended)
 
 One multi-select up front — every open candidate with its grade, Strong + Worth exploring

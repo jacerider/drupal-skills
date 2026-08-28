@@ -335,6 +335,7 @@ gh_close() { # <slug> <n> <comment>
 }
 
 gh_comment() { gh_run gh issue comment "$2" --repo "$1" --body "$3" >/dev/null; }
+gh_reopen()  { gh_run gh issue reopen "$2" --repo "$1" >/dev/null; }
 
 # ---------------------------------------------------------------------------
 # Parsers — backlog entries, plan.md, spec.md, tickets
@@ -645,7 +646,7 @@ cmd_comment() {
 # publish_candidate <module> <ordinal|title> -> prints one ISSUE/SKIP/LOCAL line; sets PC_ISSUE
 PC_ISSUE=""
 publish_candidate() {
-  local module="$1" which="$2" file abs slug line ord hl title status issue kind labels bodyf n action state reason
+  local module="$1" which="$2" file abs slug line ord hl title status issue kind labels bodyf n action state reason cur note
   need_site
   file="$SITE/docs/improvements/$module.md"
   [ -f "$file" ] || { err "no backlog at docs/improvements/$module.md"; return 1; }
@@ -684,10 +685,18 @@ publish_candidate() {
     gh_update "$slug" "$n" "$title" "$bodyf" "$labels" || { err "gh issue edit failed on $slug#$n"; return 1; }
     say "ISSUE $slug#$n: updated — $title"
   fi
-  if [ "$state" = "closed" ] && [ "$(gh_state "$slug" "$n")" != "CLOSED" ]; then
+  cur="$(gh_state "$slug" "$n")"
+  if [ "$state" = "closed" ] && [ "$cur" != "CLOSED" ]; then
     reason="$(status_reason "$status")"
     gh_close "$slug" "$n" "Rejected on $SITE_NAME: ${reason:-see the entry}" || { err "gh issue close failed on $slug#$n"; return 1; }
     say "ISSUE $slug#$n: closed — rejected"
+  elif [ "$state" = "open" ] && [ "$cur" = "CLOSED" ]; then
+    # The entry was set back to open (or planned) by hand — a reopening is a decision, and
+    # the note after the status word is its reason: "open — reopened 2026-08-28: why".
+    note="$(printf '%s' "$status" | tr -d '`*' | sed 's/^[[:space:]]*[A-Za-z]*[[:space:]]*[—-]*[[:space:]]*//')"
+    gh_reopen "$slug" "$n" || { err "gh issue reopen failed on $slug#$n"; return 1; }
+    gh_comment "$slug" "$n" "Reopened on $SITE_NAME${note:+: $note}" || true
+    say "ISSUE $slug#$n: reopened — $kind"
   fi
   PC_ISSUE="$slug#$n"
   return 0

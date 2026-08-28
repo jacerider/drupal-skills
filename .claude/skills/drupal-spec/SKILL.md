@@ -120,8 +120,14 @@ decisions are open, and closing open decisions is exactly this skill's job.
   future scan does not re-suggest it, and write no spec. Then
   `.claude/skills/drupal-improve/issues.sh publish-candidate --module {module} --candidate {n}`,
   so the package's issue closes with the reason; a `LOCAL` answer is fine — say so, move on.
-- A candidate already `rejected` is settled: quote the recorded reason and stop. One
-  already `planned` points at its plan. Decisions a previous interrupted session recorded
+- A candidate already `rejected` is settled: quote the recorded reason, then ask through
+  AskUserQuestion — *leave it rejected* (Recommended) / *reopen it and spec it now*.
+  Reopening is a decision, so it is recorded: the entry's status becomes
+  `open — reopened {YYYY-MM-DD}: {the user's one-line why}`, then
+  `.claude/skills/drupal-improve/issues.sh publish-candidate --module {module} --candidate {n}`
+  reopens the package's issue with that reason as its comment, and the interview proceeds as
+  for any open candidate. In auto mode or a batch a rejected candidate is never reopened.
+  One already `planned` points at its plan. Decisions a previous interrupted session recorded
   in the entry stay settled; resume the frontier from what is still open.
 
 ## Step 1: Discover the codebase

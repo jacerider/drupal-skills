@@ -71,7 +71,9 @@ evidence refreshed rather than duplicated. Then read the package's issues the sa
 closed issue, or one labelled `rejected`, is settled on every site, and an open
 `status:planned` one is work another site already specced. Pull either into the local file
 when it is not there (`rejected — {its closing comment}` / `planned → docs/plans/{plan}/ on
-{site} (#n)`), so this scan neither re-proposes nor re-plans it. A `LOCAL` line on stdout
+{site} (#n)`), so this scan neither re-proposes nor re-plans it. The local file wins: an
+entry the user set back to `open — reopened {date}: {why}` is open here whatever the issue
+says, and the next `publish-candidate` reopens the issue to match. A `LOCAL` line on stdout
 means no GitHub remote or no `gh` login: say so once and continue with the file alone.
 
 ## Step 2: Sweep
