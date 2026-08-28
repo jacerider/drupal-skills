@@ -12,7 +12,7 @@ nothing is promoted to `~/.claude/skills` until it passes. Design record:
 | Usage (`[]` = optional) | One line | Exists |
 |---|---|---|
 | `/drupal-setup` | Once per site: write the site contract, print the pipeline | ✅ |
-| `/drupal-improve [module]` | Scan a module for graded improvement candidates | ✅ |
+| `/drupal-improve [module] [candidate \| "finding"]` | Scan a module for graded candidates, or grade one finding | ✅ |
 | `/drupal-backlog [module]` | Plan a whole backlog unattended: spec + tickets per candidate | ✅ |
 | `/drupal-spec [request \| module N] [--auto]` | Interview a request into a spec | ✅ |
 | `/drupal-tickets [plan] [--auto]` | Break a spec into tiered tickets with a validated DAG | ✅ |
@@ -42,7 +42,8 @@ editing here, re-run the copy; to remove, delete the `drupal-*` directories from
 **Who commits what:** the authoring skills (spec, tickets, improve) write files and leave
 them uncommitted — `docs/plans/`, `docs/improvements/`, and the `CONTEXT.md` and `docs/adr/`
 of whichever repository owns them — for you to review and commit in your own conventions;
-the pipeline never counts them as dirt, in any repository. A package's glossary and ADRs sit
+the pipeline never counts them as dirt, in any repository — and the `**Issue:**` lines the
+skills write into them (§2c) are ordinary edits to those files. A package's glossary and ADRs sit
 **inside the package** (see §3), so commit them with the package — until you do, that
 package is dirty and `pkg update-all` refuses. The run commits only ticket work, inside each
 target repository. Nothing is ever pushed.
@@ -60,18 +61,21 @@ packages are commit-eligible git checkouts — and writes **the site contract**,
 - Read the file it writes; it is meant to be hand-edited, and it is committed.
 - Re-running later reports drift against the site instead of overwriting.
 
-## 2 — `/drupal-improve [module]` (optional — generates work)
+## 2 — `/drupal-improve [module] [candidate | "finding"]` (optional — generates work)
 
 Point it at a module (typically a `jacerider/*` checkout) or let it find hot spots from git
 history. It runs the full-module sweeps the gates deliberately don't, grades candidates
 (Strong / Worth exploring / Speculative) with evidence and blast radius, opens a visual
 HTML report, and keeps a backlog at `docs/improvements/<module>.md`. Read-only — safe
-anywhere, anytime.
+anywhere, anytime. Three ways in:
 
 ```
-/drupal-improve neo_build        →  scan, grade, open the report, write the backlog
+/drupal-improve neo_build        →  the full scan: sweep, grade, open the report, write the backlog
+/drupal-improve neo_build 3      →  a redirect: working a candidate is /drupal-spec's job; it prints the command
 /drupal-improve neo_font "getGoogleUrl() ships every declared family, not the roles' two"
-                                 →  one graded candidate for a finding you already have, no re-scan
+                                 →  a targeted scan: one graded candidate for a finding you already
+                                    have — a loose thread a spec or review named — with no re-scan.
+                                    Appended to the backlog (nothing renumbers), published, handed on.
 ```
 
 The scan ends by asking which candidate to pursue. **Picking one does not start the design
@@ -83,38 +87,9 @@ conversation here** — it hands you the exact next command:
 
 Run that now, in a new session, or next week — the backlog file carries everything the
 interview needs (evidence is quoted into it at scan time), so nothing depends on the
-session that ran the scan. To plan many candidates in one unattended pass instead, see
-§2b, `/drupal-backlog`.
-
-**Across sites — the package's GitHub issues.** The backlog file is this site's; a package
-is installed by many. So each candidate is also an issue on the package's repository
-(`jacerider/<module>`, label `improve`): `status:open` while it is only a candidate,
-`status:planned` once a spec and tickets exist, closed and labelled `adopted` when a run's
-commits are proven on the package's `develop` — or closed `rejected` with the reason. The
-body is rendered from the local files and the entry carries `**Issue:** owner/name#n`, so
-nothing is authored on GitHub and the sidebar keeps reading files. It needs `gh auth login` once; without it (or
-offline, or for a site-only module) every skill still writes the local file and prints one
-`LOCAL` line. `/drupal-improve` reads the issues before it scans, so a candidate rejected
-or planned on one site is never re-proposed on another.
-
-**A site that predates this** — plans and backlogs with no `**Issue:**` lines — is
-published once, in place:
-
-```
-.claude/skills/drupal-improve/issues.sh backfill --site . --dry-run   →  the table of what would happen
-.claude/skills/drupal-improve/issues.sh backfill --site .             →  do it; a second run changes nothing
-.claude/skills/drupal-improve/issues.sh backfill --site . --refresh   →  re-render every published issue from the files
-```
-
-Plans already adopted (commits on `develop`) arrive closed; everything else arrives open in
-its current state.
-
-**Reopening a rejected candidate** is a decision, so it lives in the backlog, not on GitHub:
-`/drupal-spec <module> <n>` on a rejected entry quotes the reason and offers to reopen it —
-the status becomes `open — reopened {date}: {why}`, the issue reopens with that comment, and
-the interview runs. By hand: make that status edit yourself and run
-`issues.sh publish-candidate --module <module> --candidate <n>`. The same issue then
-carries the rest of the lifecycle — `status:planned`, and `adopted` at the merge.
+session that ran the scan. Before any scan it reads the backlog *and* the package's GitHub
+issues (§2c), so a candidate rejected or planned anywhere is never re-proposed. To plan many
+candidates in one unattended pass instead, see §2b, `/drupal-backlog`.
 
 ## 2b — `/drupal-backlog [module]` (optional — plan a whole backlog, unattended)
 
@@ -126,6 +101,54 @@ unrankable question is skipped and left `open` with the question recorded; the b
 continues. It ends with one **portfolio table** — plans, tickets, tiers, targets, assumed
 decisions, cross-plan overlaps — and a suggested run order, appended to the backlog file.
 It plans; it never runs. Then `/drupal-run` one plan at a time, reviewing between.
+
+## 2c — GitHub issues: the cross-site record of a package's work
+
+The files under `docs/` are **this site's** ledger. A package is installed by many sites, so
+each unit of work on a package is also **one issue on the package's GitHub repository**
+(`jacerider/<module>`, label `improve`), carried from candidate to closed:
+
+| Stage | Who moves it | Issue |
+|---|---|---|
+| candidate recorded | `/drupal-improve` (scan or targeted), `/drupal-review` filing a finding | created, `status:open` |
+| spec written | `/drupal-spec` | retitled to the spec, `status:planned` |
+| tickets written | `/drupal-tickets` | ticket table in the body |
+| run complete | `/drupal-run` | ticket statuses and commits in the body; still open |
+| **adopted** (merged at the run's last question) | `/drupal-run` | **closed, `adopted`** — only once git proves every commit on the package's branch |
+| rejected — at scan, at review, or by an interview that kills it | the skill that decided | closed, `rejected`, the reason as the closing comment |
+| needs a decision, batch failure, halt | `/drupal-backlog`, `/drupal-run` | a comment |
+
+Everything on GitHub is **rendered from the local files** by
+[`issues.sh`](.claude/skills/drupal-improve/issues.sh), whole, every time — nothing is
+authored there, re-running changes nothing, and the entry, `plan.md` and `spec.md` carry
+`**Issue:** owner/name#n` so every later step finds the same issue. Specs, tickets and runs
+stay local files: the site repos are not on GitHub, and the run's ledger is machine-written
+and re-read every loop. `CONTEXT.md` and ADRs are the other direction — documentation that
+travels *with* the package (§3); one site's work state never does.
+
+**Needs `gh auth login` once.** Without it — or offline, or for a site-only module with no
+GitHub remote — every skill still writes the local file and prints one `LOCAL` line; nothing
+waits, nothing asks mid-run. Calls retry on GitHub's rate limit and the backfill paces itself.
+
+**A site that predates this** — plans and backlogs with no `**Issue:**` lines — is
+published once, in place:
+
+```
+.claude/skills/drupal-improve/issues.sh backfill --site . --dry-run   →  the table of what would happen
+.claude/skills/drupal-improve/issues.sh backfill --site .             →  do it; a second run changes nothing
+.claude/skills/drupal-improve/issues.sh backfill --site . --refresh   →  re-render every published issue from the files
+```
+
+Plans already adopted (commits on `develop`) arrive closed; everything else arrives open in
+its current state. Comments are posted once and never re-rendered.
+
+**Reopening a rejected candidate** is a decision, so it lives in the backlog, not on GitHub:
+`/drupal-spec <module> <n>` on a rejected entry quotes the reason and offers to reopen it —
+the status becomes `open — reopened {date}: {why}`, the issue reopens with that comment, and
+the interview runs. By hand: make that status edit yourself and run
+`issues.sh publish-candidate --module <module> --candidate <n>`. The same issue then
+carries the rest of the lifecycle. `--auto` runs and batches never reopen anything, and an
+entry you set back to `open` wins over the closed issue at the next scan.
 
 ## 3 — `/drupal-spec [request | module N] [--auto]` (a request becomes a spec)
 
@@ -237,6 +260,16 @@ across every repository the branch touches, and on branches the pipeline didn't 
 ends with a **disposition**: each confirmed finding is called live or latent, then filed
 as an improvement candidate, marked fix-before-adopt, or accepted out loud — never just
 left on the table.
+
+## The sidebar — [extension/](extension/)
+
+A read-only VSCode tree over the same files: every plan with its frontier and blocked
+tickets, every backlog with its candidates, a status-bar line while a run is in flight, and
+one-click prompts for the next skill. It watches the filesystem and never consults git or
+the network — the pipeline's outputs are uncommitted by design. Candidates and plans show
+their `#n` with an *Open GitHub Issue* action (a browser tab, nothing sent), and a candidate
+whose plan lives on another site reads `planned on <site>`. Install, reinstall after a change,
+and what it deliberately will not do: [extension/README.md](extension/README.md).
 
 ## Extending — a site joins the pipeline without editing it
 
