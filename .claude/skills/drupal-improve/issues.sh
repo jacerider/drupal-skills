@@ -251,22 +251,38 @@ gh_ready() {
   return 0
 }
 
+# Every gh call goes through here. A burst of edits trips GitHub's secondary rate limit
+# (HTTP 403, "submitted too quickly"); the answer is to wait and try again, which is safe
+# because every call but create is idempotent — create guards itself by title below.
+GH_TRIES="${ISSUES_GH_TRIES:-4}"
+GH_DELAY="${ISSUES_RETRY_DELAY:-2}"
+gh_run() {
+  local i=1 delay="$GH_DELAY" st
+  while :; do
+    "$@" 2> "$TMPD/gh.err"; st=$?
+    if [ "$st" -eq 0 ]; then return 0; fi
+    if [ "$i" -ge "$GH_TRIES" ]; then cat "$TMPD/gh.err" >&2; return "$st"; fi
+    warn "gh failed (attempt $i/$GH_TRIES): $(head -n 1 "$TMPD/gh.err") — retrying in ${delay}s"
+    sleep "$delay"; delay=$((delay * 2)); i=$((i + 1))
+  done
+}
+
 # Labels are created once per repository per invocation.
 ensure_labels() { # <slug>
   local key="$TMPD/labels.$(printf '%s' "$1" | tr '/' '_')"
   [ -f "$key" ] && return 0
-  gh label create "$LABEL_ALL" --repo "$1" --color 0e8a16 --description "Drupal pipeline: an improvement candidate or plan" --force >/dev/null 2>&1 || return 1
-  gh label create "$LABEL_OPEN" --repo "$1" --color 1d76db --description "Candidate: no spec yet" --force >/dev/null 2>&1 || return 1
-  gh label create "$LABEL_PLANNED" --repo "$1" --color fbca04 --description "Spec and tickets exist; not yet adopted" --force >/dev/null 2>&1 || return 1
-  gh label create "$LABEL_REJECTED" --repo "$1" --color d73a4a --description "Decided against; never re-proposed" --force >/dev/null 2>&1 || return 1
-  gh label create "$LABEL_ADOPTED" --repo "$1" --color 6f42c1 --description "Adopted: every commit of its plan is on the package's branch" --force >/dev/null 2>&1 || return 1
+  gh_run gh label create "$LABEL_ALL" --repo "$1" --color 0e8a16 --description "Drupal pipeline: an improvement candidate or plan" --force >/dev/null 2>&1 || return 1
+  gh_run gh label create "$LABEL_OPEN" --repo "$1" --color 1d76db --description "Candidate: no spec yet" --force >/dev/null 2>&1 || return 1
+  gh_run gh label create "$LABEL_PLANNED" --repo "$1" --color fbca04 --description "Spec and tickets exist; not yet adopted" --force >/dev/null 2>&1 || return 1
+  gh_run gh label create "$LABEL_REJECTED" --repo "$1" --color d73a4a --description "Decided against; never re-proposed" --force >/dev/null 2>&1 || return 1
+  gh_run gh label create "$LABEL_ADOPTED" --repo "$1" --color 6f42c1 --description "Adopted: every commit of its plan is on the package's branch" --force >/dev/null 2>&1 || return 1
   : > "$key"
 }
 
 # gh_view <slug> <n> -> "STATE<TAB>label,label<TAB>title"
 gh_view() {
-  gh issue view "$2" --repo "$1" --json state,labels,title \
-    --jq '[.state, ([.labels[].name] | join(",")), .title] | @tsv' 2>/dev/null
+  gh_run gh issue view "$2" --repo "$1" --json state,labels,title \
+    --jq '[.state, ([.labels[].name] | join(",")), .title] | @tsv'
 }
 
 # gh_create <slug> <title> <bodyfile> <label>... -> number
@@ -275,7 +291,18 @@ gh_create() {
   local args=()
   local l
   for l in "$@"; do args[${#args[@]}]="--label"; args[${#args[@]}]="$l"; done
-  url="$(gh issue create --repo "$slug" --title "$title" --body-file "$body" "${args[@]}")" || return 1
+  local i=1 delay="$GH_DELAY" existing
+  while :; do
+    url="$(gh issue create --repo "$slug" --title "$title" --body-file "$body" "${args[@]}" 2> "$TMPD/gh.err")" && break
+    # The create may have landed before the error came back: look for the title first.
+    existing="$(gh issue list --repo "$slug" --label "$LABEL_ALL" --state all --limit 200 \
+      --json number,title --jq '.[] | [.number, .title] | @tsv' 2>/dev/null \
+      | awk -F'\t' -v t="$title" '$2 == t { print $1; exit }')"
+    if [ -n "$existing" ]; then printf '%s' "$existing"; return 0; fi
+    if [ "$i" -ge "$GH_TRIES" ]; then cat "$TMPD/gh.err" >&2; return 1; fi
+    warn "gh issue create failed (attempt $i/$GH_TRIES): $(head -n 1 "$TMPD/gh.err") — retrying in ${delay}s"
+    sleep "$delay"; delay=$((delay * 2)); i=$((i + 1))
+  done
   url="${url%%[[:space:]]*}"
   printf '%s' "${url##*/}"
 }
@@ -297,17 +324,17 @@ gh_update() {
         ;;
     esac
   done
-  gh issue edit "$n" --repo "$slug" "${args[@]}" >/dev/null || return 1
+  gh_run gh issue edit "$n" --repo "$slug" "${args[@]}" >/dev/null || return 1
 }
 
 gh_state() { gh_view "$1" "$2" | cut -f1; }
 
 gh_close() { # <slug> <n> <comment>
-  if [ -n "$3" ]; then gh issue close "$2" --repo "$1" --comment "$3" >/dev/null || return 1
-  else gh issue close "$2" --repo "$1" >/dev/null || return 1; fi
+  if [ -n "$3" ]; then gh_run gh issue close "$2" --repo "$1" --comment "$3" >/dev/null || return 1
+  else gh_run gh issue close "$2" --repo "$1" >/dev/null || return 1; fi
 }
 
-gh_comment() { gh issue comment "$2" --repo "$1" --body "$3" >/dev/null; }
+gh_comment() { gh_run gh issue comment "$2" --repo "$1" --body "$3" >/dev/null; }
 
 # ---------------------------------------------------------------------------
 # Parsers — backlog entries, plan.md, spec.md, tickets
@@ -848,6 +875,7 @@ cmd_backfill() {
       fi
       publish_candidate "$module" "$ord"; rc=$?
       [ "$rc" -eq 1 ] && STATUS=1
+      [ -n "$DRY_RUN" ] || sleep "${ISSUES_PACE:-1}"
     done < "$TMPD/bf.$module"
   done
   for d in "$SITE"/docs/plans/*/; do
@@ -863,6 +891,7 @@ cmd_backfill() {
     fi
     publish_plan "$plan"; rc=$?
     [ "$rc" -eq 1 ] && STATUS=1
+    [ -n "$DRY_RUN" ] || sleep "${ISSUES_PACE:-1}"
   done
   [ -n "$any" ] || { say "LOCAL: nothing to publish under docs/improvements/ or docs/plans/"; exit 3; }
   exit "$STATUS"

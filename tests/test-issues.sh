@@ -424,6 +424,19 @@ assert_exit "a plan whose only candidate sits in another package publishes" 0 "$
 assert_contains "it attaches to that candidate's repository, not the tickets' target" "$out" "ISSUE jacerider/other#8: created — Seven from other"
 assert_not_contains "nothing is folded when one candidate names the plan" "$out" "folded"
 
+# --- a rate-limited edit is retried --------------------------------------------------
+: > "$FAKE_LOG"; rm -f "$FAKE_GH_STATE/failed-edits"
+out="$(FAKE_GH_FAIL_EDITS=2 run_issues "$S" publish-candidate --module pkg --candidate 2 2>"$TMP/retry.err")"; code=$?
+assert_exit "an edit that fails twice then succeeds exits 0" 0 "$code"
+assert_eq "the edit was attempted three times" "3" "$(grep -c 'issue edit' "$FAKE_LOG")"
+assert_contains "each retry is announced" "$(cat "$TMP/retry.err")" "retrying in 0s"
+assert_contains "the issue was updated in the end" "$out" "ISSUE jacerider/pkg#1: updated"
+rm -f "$FAKE_GH_STATE/failed-edits"
+out="$(FAKE_GH_FAIL_EDITS=9 run_issues "$S" publish-candidate --module pkg --candidate 2 2>"$TMP/retry.err")"; code=$?
+assert_exit "an edit that keeps failing exits 1" 1 "$code"
+assert_contains "the last error is shown" "$(cat "$TMP/retry.err")" "secondary rate limit"
+rm -f "$FAKE_GH_STATE/failed-edits"
+
 # --- list and comment ---------------------------------------------------------------
 out="$(run_issues "$S" list pkg 2>/dev/null)"
 assert_contains "list prints number, state, labels and title" "$out" "1	OPEN	improve,status:open	Second candidate"

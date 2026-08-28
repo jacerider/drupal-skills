@@ -8,6 +8,16 @@ mkdir -p "$S"
 
 cmd="${1:-}"; sub="${2:-}"; shift 2 2>/dev/null
 
+# FAKE_GH_FAIL_EDITS=n: the first n `issue edit` calls fail like a secondary rate limit.
+if [ "$cmd $sub" = "issue edit" ] && [ "${FAKE_GH_FAIL_EDITS:-0}" -gt 0 ]; then
+  failed=$(cat "$S/failed-edits" 2>/dev/null || printf 0)
+  if [ "$failed" -lt "$FAKE_GH_FAIL_EDITS" ]; then
+    printf '%s' "$((failed + 1))" > "$S/failed-edits"
+    printf 'HTTP 403: You have exceeded a secondary rate limit. Please wait a few minutes before you try again.\n' >&2
+    exit 1
+  fi
+fi
+
 REPO=""; TITLE=""; BODYFILE=""; BODY=""; JSON=""; JQ=""; COMMENT=""; N=""
 ADD=""; REMOVE=""; LABELS=""
 while [ $# -gt 0 ]; do
