@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Fake ddev for the verify.sh suite. Records every call to $FAKE_LOG and answers only
+# `mutagen sync`. FAKE_DDEV_SYNC_FAIL=<n> makes the n-th sync call fail like a broken
+# Mutagen session, so the suite can prove the tree is restored before the exit.
+[ -n "${FAKE_LOG:-}" ] && printf 'ddev %s\n' "$*" >> "$FAKE_LOG"
+case "${1:-} ${2:-}" in
+  "mutagen sync")
+    if [ -n "${FAKE_DDEV_SYNC_FAIL:-}" ] && [ -n "${FAKE_LOG:-}" ]; then
+      n="$(grep -c '^ddev mutagen sync' "$FAKE_LOG")"
+      if [ "$n" -eq "$FAKE_DDEV_SYNC_FAIL" ]; then
+        printf 'Failed to sync: mutagen session not found\n' >&2
+        exit 1
+      fi
+    fi
+    exit 0 ;;
+esac
+printf 'fake ddev: unsupported: %s\n' "$*" >&2
+exit 1

@@ -18,6 +18,14 @@
 #                §1 (Red evidence) and §3 (over-implementation).
 # What it never touches: the ticket file, a commit, the config export, a browser, a build.
 #
+# Mutagen: a DDEV site with `mutagen_enabled: true` in .ddev/config.yaml copies the host
+# tree into the container asynchronously, so a container command issued straight after
+# the tree changed can run the previous file state. Seen on wps (2026-08-28): a red run
+# reported green, a green run reported red, and the suite — run last, after the copy had
+# caught up — passed. On such a site the script runs `ddev mutagen sync` before the lint
+# tools, after the stash and after the restore; a sync that fails ends the run with exit 1,
+# because nothing run against a stale tree can be trusted.
+#
 # Usage:
 #   verify.sh --repo=<path> [--repo=<path> ...] --tier=<lint|unit|config|visual> \
 #             --log=<file> [--ticket=<NN>] [--attempt=<n>] [--site=<root>]
@@ -37,7 +45,8 @@
 #   0  everything the script ran passed — the verifier still judges the rest
 #   1  runtime error: site, contract or repository unresolvable, a contract command that
 #      cannot run — or the working tree could not be restored after the stash, which is
-#      printed loudly with the stash to recover from and must be fixed by hand
+#      printed loudly with the stash to recover from and must be fixed by hand — or a
+#      Mutagen sync failed (the tree is restored first)
 #   2  bad arguments
 #   3  a mechanical check failed: GATE lint FAIL, or a unit red/green/suite step
 #
@@ -245,6 +254,26 @@ run_cmd() {
   return $status
 }
 
+# Mutagen (see the header): when the site's DDEV config enables it, the container's copy
+# of the tree is forced level with the host before anything that must see a change runs.
+MUTAGEN=""
+if [ -f "$SITE/.ddev/config.yaml" ] \
+  && grep -Eq '^[[:space:]]*mutagen_enabled:[[:space:]]*true[[:space:]]*$' "$SITE/.ddev/config.yaml"; then
+  MUTAGEN=1
+fi
+
+sync_tree() { # <when> — returns 1 when the sync failed; the caller restores and exits 1
+  [ -n "$MUTAGEN" ] || return 0
+  section "ddev mutagen sync ($1)"
+  if ( cd "$SITE" && ddev mutagen sync ) >> "$LOG" 2>&1; then
+    log "mutagen: synced"
+    return 0
+  fi
+  err "ddev mutagen sync failed ($1) — the container may be running a stale tree; see the log"
+  say "SYNC FAILED — ddev mutagen sync ($1) failed; nothing run against a stale tree can be trusted"
+  return 1
+}
+
 excerpt() { # <file> [lines] — first N lines of a tool's output, ANSI stripped, indented
   local n="${2:-30}"
   strip_ansi < "$1" | sed '/^[[:space:]]*$/d' | head -n "$n" | sed 's/^/    /'
@@ -401,6 +430,9 @@ log "=== VERIFY $TICKET — attempt $ATTEMPT — $STAMP — verify.sh ==="
 log "site: $SITE"
 log "tier: $TIER"
 say "VERIFY $TICKET attempt $ATTEMPT — tier $TIER — site $SITE"
+
+# The tree as the implementer left it, seen by the container before any tool runs.
+sync_tree "before lint" || exit 1
 
 # ---------------------------------------------------------------------------
 # GATE lint
@@ -668,6 +700,12 @@ if [ "$TIER" = "unit" ]; then
         i=$((i + 1))
       done
 
+      # One sync after every stash: the red runs must see the reverted tree.
+      if ! sync_tree "after stash push"; then
+        restore_all
+        exit 1
+      fi
+
       k=0
       while [ "$k" -lt "${#TEST_FILES[@]}" ]; do
         t="${TEST_FILES[$k]}"
@@ -691,6 +729,8 @@ if [ "$TIER" = "unit" ]; then
       if [ -n "$RESTORE_FAILED" ]; then
         exit 1
       fi
+      # And after the restore: the green runs must see the implementation again.
+      sync_tree "after stash pop" || exit 1
     fi
 
     # --- green ---------------------------------------------------------------

@@ -79,6 +79,13 @@ line — §1 and §3 are the verifier's, and so is the verdict. A test-only chan
 implementation path) is reported `red: NOT APPLICABLE`; the Red evidence carries that case
 alone.
 
+On a site whose `.ddev/config.yaml` has `mutagen_enabled: true` the script also runs
+`ddev mutagen sync` before the lint tools, after the stash and after the restore. Mutagen
+copies the host tree into the container asynchronously, and a phpunit run issued straight
+after a stash otherwise executes the previous file state — seen on wps: a red run reported
+green, a green run reported red, and the suite, run last, passed. A sync that fails ends
+the script with the tree restored and exit 1; results from a stale tree are not results.
+
 ### 3. Over-implementation
 
 From HCF's `tdd-worker`, and it earns its place: **if a test passed immediately, too much was

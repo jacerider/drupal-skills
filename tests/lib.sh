@@ -206,10 +206,11 @@ EOF
   printf '%s' "$dest"
 }
 
-#   run_verify <site> [args...]   — CLAUDE_PROJECT_DIR unset, --site given explicitly
+#   run_verify <site> [args...]   — CLAUDE_PROJECT_DIR unset, --site given explicitly.
+# The fake tools go first on PATH for the one command the script calls by name, `ddev`.
 run_verify() {
   local site="$1"; shift
-  env -u CLAUDE_PROJECT_DIR "$VERIFY_SRC" --site="$site" "$@"
+  env -u CLAUDE_PROJECT_DIR PATH="$FAKE_TOOLS:$PATH" "$VERIFY_SRC" --site="$site" "$@"
 }
 
 # --- issues.sh helpers --------------------------------------------------------

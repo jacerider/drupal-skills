@@ -248,6 +248,69 @@ assert_eq "the package tree is identical afterwards" "$before_pkg" "$(git -C "$P
 assert_empty "no stash left in the site" "$(git -C "$S9" stash list)"
 assert_empty "no stash left in the package" "$(git -C "$P9" stash list)"
 
+# --- Mutagen: the container's tree lags the host; sync at every tree change --------
+S10="$(make_site "$TMP/s10")"
+P10="$(make_git_repo "$S10/$PKG")"
+mkdir -p "$P10/src" "$P10/tests/src/Kernel"
+printf '<?php\n' > "$P10/src/Impl.php"
+printf '<?php\n// needs: %s/src/Impl.php\n' "$PKG" > "$P10/tests/src/Kernel/ImplTest.php"
+: > "$FAKE_LOG"
+out="$(run_verify "$S10" --repo="$PKG" --tier=unit --log="$TMP/s10a.log" 2>&1)"; code=$?
+assert_exit "without a DDEV config the unit sequence passes" 0 "$code"
+assert_not_contains "no ddev call without a DDEV config" "$(cat "$FAKE_LOG")" "ddev"
+
+mkdir -p "$S10/.ddev"
+printf 'name: s10\nmutagen_enabled: false\n# mutagen_enabled: true\n' > "$S10/.ddev/config.yaml"
+: > "$FAKE_LOG"
+out="$(run_verify "$S10" --repo="$PKG" --tier=unit --log="$TMP/s10b.log" 2>&1)"; code=$?
+assert_exit "mutagen_enabled: false passes without syncing" 0 "$code"
+assert_not_contains "false (and a commented-out true) means no sync" "$(cat "$FAKE_LOG")" "ddev mutagen"
+
+printf 'name: s10\nmutagen_enabled: true\n' > "$S10/.ddev/config.yaml"
+: > "$FAKE_LOG"
+out="$(run_verify "$S10" --repo="$PKG" --tier=lint --log="$TMP/s10c.log" 2>&1)"; code=$?
+assert_exit "a lint ticket on a Mutagen site passes" 0 "$code"
+assert_eq "a lint ticket syncs once" "1" "$(grep -c '^ddev mutagen sync' "$FAKE_LOG")"
+assert_eq "the sync comes before any tool runs" "ddev mutagen sync" "$(head -n 1 "$FAKE_LOG")"
+assert_contains "the log records the sync" "$(cat "$TMP/s10c.log")" "mutagen: synced"
+
+: > "$FAKE_LOG"
+before="$(git -C "$P10" status --porcelain --untracked-files=all)"
+out="$(run_verify "$S10" --repo="$PKG" --tier=unit --log="$TMP/s10d.log" 2>&1)"; code=$?
+assert_exit "a unit ticket on a Mutagen site passes" 0 "$code"
+assert_eq "a unit ticket syncs before lint, after the stash and after the restore" "3" \
+  "$(grep -c '^ddev mutagen sync' "$FAKE_LOG")"
+assert_eq "each sync precedes the run that must see the change" \
+  "ddev phpcs phpstan ddev phpunit ddev phpunit phpunit" \
+  "$(awk '{print $1}' "$FAKE_LOG" | tr '\n' ' ' | sed 's/ $//')"
+seq="$(awk '/^--- / { t = $0; sub(/^--- /, "", t)
+  if (t ~ /^ddev mutagen sync/) print "sync"; else if (t ~ /stash push/) print "push"
+  else if (t ~ /stash pop/) print "pop"; else if (t ~ /^phpcs/) print "phpcs"
+  else if (t ~ /^red:/) print "red"; else if (t ~ /^green:/) print "green"
+  else if (t ~ /^suite:/) print "suite" }' "$TMP/s10d.log" | tr '\n' ' ' | sed 's/ $//')"
+assert_eq "the log places the syncs after the push and after the pop" \
+  "sync phpcs push sync red pop sync green suite" "$seq"
+assert_eq "the tree is identical afterwards" "$before" "$(git -C "$P10" status --porcelain --untracked-files=all)"
+
+mkdir -p "$S9/.ddev"; printf 'mutagen_enabled: true\n' > "$S9/.ddev/config.yaml"
+: > "$FAKE_LOG"
+out="$(run_verify "$S9" --repo=. --repo="$PKG" --tier=unit --log="$TMP/s9m.log" 2>&1)"; code=$?
+assert_exit "two repositories on a Mutagen site pass" 0 "$code"
+assert_eq "two repositories sync once after all the pushes and once after all the pops" "3" \
+  "$(grep -c '^ddev mutagen sync' "$FAKE_LOG")"
+
+# the sync after the stash fails → restore, then exit 1; nothing runs on a stale tree
+export FAKE_DDEV_SYNC_FAIL=2
+: > "$FAKE_LOG"
+before="$(git -C "$P10" status --porcelain --untracked-files=all)"
+out="$(run_verify "$S10" --repo="$PKG" --tier=unit --log="$TMP/s10e.log" 2>&1)"; code=$?
+unset FAKE_DDEV_SYNC_FAIL
+assert_exit "a sync that fails after the stash exits 1" 1 "$code"
+assert_contains "it says which sync failed" "$out" "SYNC FAILED — ddev mutagen sync (after stash push) failed"
+assert_not_contains "no red run happens against a stale tree" "$(cat "$FAKE_LOG")" "phpunit"
+assert_eq "the tree is restored after a failed sync" "$before" "$(git -C "$P10" status --porcelain --untracked-files=all)"
+assert_empty "no stash is left after a failed sync" "$(git -C "$P10" stash list)"
+
 # --- config and visual: lint only, then hand back ------------------------------
 out="$(run_verify "$S1" --repo="$PKG" --tier=config --log="$TMP/s1f.log" 2>&1)"; code=$?
 assert_exit "a config ticket runs lint and exits 0" 0 "$code"
