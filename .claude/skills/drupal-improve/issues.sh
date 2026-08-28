@@ -733,7 +733,7 @@ publish_plan() {
   # module is the GitHub-backed target with the most tickets; the others fold into it. None
   # (a spec-first plan) → the GitHub-backed target with the most tickets.
   cand_line=""
-  ncands="$(grep -c . "$TMPD/cands" 2>/dev/null || printf 0)"
+  ncands="$(grep -c . "$TMPD/cands" 2>/dev/null)"; ncands="${ncands:-0}"
   if [ "$ncands" -eq 1 ]; then
     cmodule="$(cut -f1 "$TMPD/cands")"
     if owner_abs="$(repo_abs "$cmodule" 2>/dev/null)" && slug="$(slug_of "$owner_abs")"; then owner="$cmodule"; fi
@@ -791,7 +791,7 @@ EOF
   if [ -n "$DRY_RUN" ]; then
     printf 'plan\t%s\t%s\t%s\t%s %s\t%s\n' "$slug" "$title" "$action" "$state" "${labels#$LABEL_ALL,}" "$reason"
     while IFS="$(printf '\t')" read -r cmodule cord chl ctitle cissue; do
-      [ -n "$cmodule" ] && [ "$cmodule" != "$owner" ] || continue
+      [ -n "$cmodule" ] && [ "$cmodule	$cord" != "$(printf '%s' "$cand_line" | cut -f1,2)" ] || continue
       printf 'candidate\t%s\t%s\tfold\tclosed %s\tfolded into %s\n' "$(slug_of "$(repo_abs "$cmodule")" 2>/dev/null || printf local)" "$(printf '%s' "$ctitle" | tr -d '`')" "$LABEL_REJECTED" "$plan"
     done < "$TMPD/cands"
     return 0
@@ -831,20 +831,24 @@ EOF
     say "ISSUE $slug#$n: closed — adopted"
   fi
 
-  # A second candidate that planned the same work is folded into it.
+  # Every other candidate that planned the same work — in another backlog or the same
+  # one ("absorbed by #1") — is folded into it.
   while IFS="$(printf '\t')" read -r cmodule cord chl ctitle cissue; do
-    [ -n "$cmodule" ] && [ "$cmodule" != "$owner" ] || continue
-    local cabs cslug cn
+    [ -n "$cmodule" ] && [ "$cmodule	$cord" != "$(printf '%s' "$cand_line" | cut -f1,2)" ] || continue
+    local cabs cslug cn cfile_f
     cabs="$(repo_abs "$cmodule" 2>/dev/null)" || continue
     cslug="$(slug_of "$cabs")" || continue
     ensure_labels "$cslug" || continue
+    cfile_f="$SITE/docs/improvements/$cmodule.md"
+    printf 'Folded into `%s`, tracked at %s#%s.\n\n<!-- drupal-pipeline site=%s module=%s candidate=%s -->\n' "$plan" "$slug" "$n" "$SITE_NAME" "$cmodule" "$cord" > "$TMPD/body.fold"
     if [ -n "$cissue" ]; then
       cn="${cissue##*#}"; cslug="${cissue%#*}"
       gh_update "$cslug" "$cn" "$(printf '%s' "$ctitle" | tr -d '`')" "$TMPD/body.fold" "$LABEL_ALL,$LABEL_REJECTED" 2>/dev/null || true
     else
-      printf 'Folded into `%s`, tracked at %s#%s.\n\n<!-- drupal-pipeline site=%s module=%s candidate=%s -->\n' "$plan" "$slug" "$n" "$SITE_NAME" "$cmodule" "$cord" > "$TMPD/body.fold"
       cn="$(gh_create "$cslug" "$(printf '%s' "$ctitle" | tr -d '`')" "$TMPD/body.fold" "$LABEL_ALL" "$LABEL_REJECTED")" || continue
-      write_issue_backlog "$SITE/docs/improvements/$cmodule.md" "$chl" "$cslug#$cn"
+      # Heading lines move once an Issue line is inserted above them: read this one fresh.
+      chl="$(backlog_candidates "$cfile_f" | awk -F'\t' -v o="$cord" '$1 == o { print $2; exit }')"
+      write_issue_backlog "$cfile_f" "$chl" "$cslug#$cn"
     fi
     if [ "$(gh_state "$cslug" "$cn")" != "CLOSED" ]; then
       gh_close "$cslug" "$cn" "Folded into \`$plan\` — see $slug#$n." || true

@@ -107,6 +107,18 @@ three sites disagree
 **Verified by:** unit
 **Status:** planned → `docs/plans/p5/`
 
+---
+
+### Absorbed by the first
+
+**Strength:** Worth exploring
+**Where:** x
+**Friction:** y
+**Change:** z
+**Blast radius:** internals only
+**Verified by:** unit
+**Status:** planned → `docs/plans/p1/` (absorbed by #1)
+
 ## Batches
 
 ### Batch — pkg, 2026-08-28
@@ -377,6 +389,8 @@ assert_eq "the folded issue is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/4.state")
 assert_contains "the folded issue carries rejected" "$(cat "$FAKE_GH_STATE/4.labels")" "rejected"
 assert_contains "the folded issue points at the plan's issue" "$(cat "$FAKE_GH_STATE/4.comments")" "jacerider/pkg#3"
 assert_contains "other.md gains its Issue line" "$(cat "$S/docs/improvements/other.md")" "**Issue:** jacerider/other#4"
+assert_contains "a same-backlog candidate absorbed by the plan is folded too" "$out" "ISSUE jacerider/pkg#5: closed — folded into p1"
+assert_eq "the absorbed candidate is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/5.state")"
 
 : > "$FAKE_LOG"
 out="$(run_issues "$S" publish-plan --plan p1 2>&1)"; code=$?
@@ -386,14 +400,14 @@ assert_eq "plan.md keeps one Issue line" "1" "$(grep -c '^\*\*Issue:\*\*' "$S/do
 
 out="$(run_issues "$S" publish-plan --plan p2 2>&1)"; code=$?
 assert_exit "an unadopted plan publishes with exit 0" 0 "$code"
-assert_contains "it creates a spec-first issue with the spec title" "$out" "ISSUE jacerider/pkg#5: created — Two of them"
-assert_eq "it stays OPEN" "OPEN" "$(cat "$FAKE_GH_STATE/5.state")"
-assert_contains "the body says why it is not adopted" "$(cat "$FAKE_GH_STATE/5.body")" "not adopted: commit"
-assert_contains "the reason names the branch" "$(cat "$FAKE_GH_STATE/5.body")" "is not on pkg's develop"
+assert_contains "it creates a spec-first issue with the spec title" "$out" "ISSUE jacerider/pkg#6: created — Two of them"
+assert_eq "it stays OPEN" "OPEN" "$(cat "$FAKE_GH_STATE/6.state")"
+assert_contains "the body says why it is not adopted" "$(cat "$FAKE_GH_STATE/6.body")" "not adopted: commit"
+assert_contains "the reason names the branch" "$(cat "$FAKE_GH_STATE/6.body")" "is not on pkg's develop"
 
 out="$(run_issues "$S" publish-plan --plan p2 --close 2>&1)"; code=$?
-assert_contains "--close closes an unadopted plan" "$out" "ISSUE jacerider/pkg#5: closed"
-assert_eq "it is CLOSED after --close" "CLOSED" "$(cat "$FAKE_GH_STATE/5.state")"
+assert_contains "--close closes an unadopted plan" "$out" "ISSUE jacerider/pkg#6: closed"
+assert_eq "it is CLOSED after --close" "CLOSED" "$(cat "$FAKE_GH_STATE/6.state")"
 
 : > "$FAKE_LOG"
 out="$(run_issues "$S" publish-plan --plan p3 2>&1)"; code=$?
@@ -405,23 +419,23 @@ assert_empty "no gh call for local plans" "$(cat "$FAKE_LOG")"
 
 out="$(run_issues "$S" publish-plan --plan p5 2>&1)"; code=$?
 assert_exit "a spec-only plan publishes with exit 0" 0 "$code"
-assert_contains "it creates from the candidate with the spec's title" "$out" "ISSUE jacerider/pkg#6: created — Five alive"
-assert_eq "a spec-only plan stays OPEN" "OPEN" "$(cat "$FAKE_GH_STATE/6.state")"
-assert_contains "the body says the tickets are not written" "$(cat "$FAKE_GH_STATE/6.body")" "tickets not written yet"
-assert_contains "spec.md gains the Issue line after Plan" "$(grep -A1 '^\*\*Plan:\*\*' "$S/docs/plans/p5/spec.md")" "**Issue:** jacerider/pkg#6"
-assert_contains "the fourth candidate gains the Issue line" "$(grep -B1 'docs/plans/p5/' "$S/docs/improvements/pkg.md")" "**Issue:** jacerider/pkg#6"
+assert_contains "it creates from the candidate with the spec's title" "$out" "ISSUE jacerider/pkg#7: created — Five alive"
+assert_eq "a spec-only plan stays OPEN" "OPEN" "$(cat "$FAKE_GH_STATE/7.state")"
+assert_contains "the body says the tickets are not written" "$(cat "$FAKE_GH_STATE/7.body")" "tickets not written yet"
+assert_contains "spec.md gains the Issue line after Plan" "$(grep -A1 '^\*\*Plan:\*\*' "$S/docs/plans/p5/spec.md")" "**Issue:** jacerider/pkg#7"
+assert_contains "the fourth candidate gains the Issue line" "$(grep -B1 'docs/plans/p5/' "$S/docs/improvements/pkg.md")" "**Issue:** jacerider/pkg#7"
 
 out="$(run_issues "$S" publish-plan --plan p6 2>&1)"; code=$?
 assert_exit "every commit-line shape is read" 0 "$code"
-assert_contains "the mixed Run record is adopted on three commits" "$(cat "$FAKE_GH_STATE/7.body")" "adopted (3 commit(s) on the package's branch)"
-assert_contains "a bare-repo line is read" "$(cat "$FAKE_GH_STATE/7.body")" "feat: one (01)"
-assert_contains "a site-row line is read" "$(cat "$FAKE_GH_STATE/7.body")" "\`fix\` \`$(git -C "$S" rev-parse --short HEAD)\` — 🔧 chore: site leg (ticket 01)"
-assert_contains "a table row is read" "$(cat "$FAKE_GH_STATE/7.body")" "feat: one again (ticket 02)"
-assert_eq "the spec-first plan is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/7.state")"
+assert_contains "the mixed Run record is adopted on three commits" "$(cat "$FAKE_GH_STATE/8.body")" "adopted (3 commit(s) on the package's branch)"
+assert_contains "a bare-repo line is read" "$(cat "$FAKE_GH_STATE/8.body")" "feat: one (01)"
+assert_contains "a site-row line is read" "$(cat "$FAKE_GH_STATE/8.body")" "\`fix\` \`$(git -C "$S" rev-parse --short HEAD)\` — 🔧 chore: site leg (ticket 01)"
+assert_contains "a table row is read" "$(cat "$FAKE_GH_STATE/8.body")" "feat: one again (ticket 02)"
+assert_eq "the spec-first plan is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/8.state")"
 
 out="$(run_issues "$S" publish-plan --plan p7 2>&1)"; code=$?
 assert_exit "a plan whose only candidate sits in another package publishes" 0 "$code"
-assert_contains "it attaches to that candidate's repository, not the tickets' target" "$out" "ISSUE jacerider/other#8: created — Seven from other"
+assert_contains "it attaches to that candidate's repository, not the tickets' target" "$out" "ISSUE jacerider/other#9: created — Seven from other"
 assert_not_contains "nothing is folded when one candidate names the plan" "$out" "folded"
 
 # --- a rate-limited edit is retried --------------------------------------------------
@@ -466,11 +480,11 @@ assert_empty "dry run writes no Issue line" "$(grep -rl '^\*\*Issue:\*\*' "$S2/d
 # --- backfill for real, twice -------------------------------------------------------------
 out="$(run_issues "$S2" backfill 2>&1)"; code=$?
 assert_exit "backfill exits 0" 0 "$code"
-assert_eq "backfill creates one issue per candidate and spec-first plan" "9" "$(grep -c 'issue create' "$FAKE_LOG")"
+assert_eq "backfill creates one issue per candidate and spec-first plan" "10" "$(grep -c 'issue create' "$FAKE_LOG")"
 assert_contains "the planned candidate and its plan share one issue" "$out" "ISSUE jacerider/pkg#4: updated — Alt reaches the image"
 assert_contains "the spec-only plan shares its candidate's issue" "$out" "ISSUE jacerider/pkg#7: updated — Five alive"
-assert_eq "adopted plan closed, unadopted open" "CLOSED OPEN" "$(printf '%s %s' "$(cat "$FAKE_GH_STATE/4.state")" "$(cat "$FAKE_GH_STATE/8.state")")"
-assert_eq "every candidate, plan.md and spec.md carries exactly one Issue line" "16" "$(grep -rh '^\*\*Issue:\*\*' "$S2/docs" | wc -l | tr -d ' ')"
+assert_eq "adopted plan closed, unadopted open" "CLOSED OPEN" "$(printf '%s %s' "$(cat "$FAKE_GH_STATE/4.state")" "$(cat "$FAKE_GH_STATE/9.state")")"
+assert_eq "every candidate, plan.md and spec.md carries exactly one Issue line" "17" "$(grep -rh '^\*\*Issue:\*\*' "$S2/docs" | wc -l | tr -d ' ')"
 : > "$FAKE_LOG"
 out="$(run_issues "$S2" backfill 2>&1)"; code=$?
 assert_exit "a second backfill exits 0" 0 "$code"
@@ -480,7 +494,7 @@ out="$(run_issues "$S2" backfill --refresh 2>&1)"; code=$?
 assert_exit "a refresh exits 0" 0 "$code"
 assert_empty "a refresh creates nothing" "$(grep 'issue create' "$FAKE_LOG")"
 assert_contains "a refresh re-renders published issues" "$(cat "$FAKE_LOG")" "issue edit"
-assert_eq "a refresh writes no duplicate Issue lines" "16" "$(grep -rh '^\*\*Issue:\*\*' "$S2/docs" | wc -l | tr -d ' ')"
+assert_eq "a refresh writes no duplicate Issue lines" "17" "$(grep -rh '^\*\*Issue:\*\*' "$S2/docs" | wc -l | tr -d ' ')"
 
 # --- not logged in: local only, nothing written -------------------------------------------
 S3="$TMP/site3"
