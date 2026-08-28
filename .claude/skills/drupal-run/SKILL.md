@@ -294,23 +294,39 @@ Site root: {absolute path}.
   phases:    {path to PHASES.md}   fingerprint: {$RUN_FINGERPRINT}
   changed:   {the implementer's CHANGED lines, verbatim}
   log file:  {absolute path to docs/plans/{plan}/.verify/NN-{attempt}.log}
+  verify.sh: {absolute path to verify.sh}
 
 1. Resolve the verify phase: "{discover-phases.sh}" --phase=verify --expect="{fp}",
-   handled exactly per PHASES.md. From the resolved steps, run those whose tier is
-   lint, the ticket's tier, or always — in resolved order — by reading each step's
-   file (the path column) and following it. Write every tool's full output to the
-   log file; return only the GATE lines.
-2. Mark each acceptance criterion [x] in the ticket file as you prove it; note the
+   handled exactly per PHASES.md.
+2. Run the mechanical half, once:
+     "{verify.sh}" --site="{site root}" --tier={tier} --ticket={NN} --attempt={n} \
+       --log="{log file}" --repo={one --repo per repository in the CHANGED lines}
+   It runs the lint gate entirely and, for a unit ticket, the stash → red → restore →
+   green → suite sequence, writing every tool's output to the log file and printing
+   a summary. Read the summary; open the log only for a FAIL excerpt. Its GATE lint
+   line is final. Do not rerun what it ran.
+3. Judge what it cannot. unit: gates/unit.md §1 (Red evidence recorded per
+   requirement) and §3 (over-implementation), then emit the GATE unit line yourself.
+   config or visual: follow that gate's file by hand. Any other resolved verify step
+   whose tier is the ticket's or always: read its file and follow it. Append your
+   findings to the log file.
+4. Mark each acceptance criterion [x] in the ticket file as you prove it; note the
    ones you could not verify and why. Do not mark what you did not check.
-3. If every gate passed (SKIP with its contract reason counts as a pass), run the
+5. If every gate passed (SKIP with its contract reason counts as a pass), run the
    pre-commit phase the same way and include its result.
-4. Your final line is EXACTLY one of:
+6. Your final line is EXACTLY one of:
    VERIFIED {NN}: GATE lint: PASS · GATE {tier}: PASS — {note} · PRECOMMIT: {ok|…}
    FAILED {NN}: GATE {name} — {one-line reason}; log={log file}
 ```
 
 Record the line under the ticket's `## Run log`. The log file holds what the line
 summarises; the report links it.
+
+`verify.sh` exists because the mechanical part is the same six commands every ticket, and
+a verifier improvising them cost 44–69 turns for about a minute of shell. Its summary is
+what the verifier reasons over; its exit code (0 passed, 3 a check failed, 1 the tree
+could not be restored — stop and say so) is not the ticket's verdict, only the mechanical
+half of it.
 
 ### 5. On failure: retry once, then halt everything
 

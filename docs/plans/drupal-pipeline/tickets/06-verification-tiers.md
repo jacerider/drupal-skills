@@ -46,3 +46,10 @@ Tiers are cumulative: `unit`, `config` and `visual` all run `lint` first.
   within `lint`), not for the four tier gates. Tier availability is settled at pre-flight
   against TIERS.md's mapping, so a tier gate finding its tool absent mid-run means pre-flight
   was bypassed — that fails. Skipping there would land unverified work under a passing report.
+- **Trial finding (wps, 2026-08-28):** verifiers spent 44–69 turns and 3.4–5 minutes per
+  ticket on lint plus the unit red/green/suite sequence — about a minute of shell — and each
+  improvised it differently (per-hunk reverts, extra regression runs). Added `verify.sh`, the
+  deterministic implementation of `lint` and of `unit` §2, with its own suite
+  (`tests/test-verify.sh`). Two site facts it encodes that the gate docs had wrong or
+  missing: bare phpcs silently skips a named `.module` file without `--extensions`, and
+  phpstan analyses files outside `paths:` but refuses those under `excludePaths:`.

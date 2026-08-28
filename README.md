@@ -180,8 +180,10 @@ state, exported config, built assets.
 
 Then the walk: serial by default, **each ticket implemented by a fresh subagent and verified
 by a second fresh subagent that did not write the code** — the orchestrator only reads the
-ledger, spawns, and commits, so its context stays small all night. One retry with the
-failure output in context, then a **full halt** — no ticket runs on damaged state. One
+ledger, spawns, and commits, so its context stays small all night. The verifier runs the
+mechanical checks through one script (`verify.sh`: the lint gate, and the unit gate's
+revert-and-rerun) and spends its turns on judgement. One retry with the failure output in
+context, then a **full halt** — no ticket runs on damaged state. One
 commit per ticket **per repository** (never `git add -A` at the site root — package
 checkouts are gitignored there), Conventional Commits with gitmoji, every pre-commit hook
 firing normally. **Nothing is ever pushed.**

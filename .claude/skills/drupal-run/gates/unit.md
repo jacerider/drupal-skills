@@ -70,6 +70,15 @@ If stashing cannot cleanly separate test from implementation — one file holds 
 fall back to the recorded Red evidence alone, stating that the mechanical check was not possible.
 A stated weaker check beats a fabricated stronger one.
 
+[`verify.sh`](../verify.sh) performs steps 1–5 for the verifier: it stashes the implementation
+paths by pathspec (untracked files included) in every target repository, proves they left the
+tree before running anything, runs each changed `*Test.php` red, restores with `--index` and
+checks the tree is identical to before, runs each test green, then each `tests/src` suite the
+tests belong to. It prints `UNIT red|green|suite|mechanical` lines and never the `GATE unit`
+line — §1 and §3 are the verifier's, and so is the verdict. A test-only change (no
+implementation path) is reported `red: NOT APPLICABLE`; the Red evidence carries that case
+alone.
+
 ### 3. Over-implementation
 
 From HCF's `tdd-worker`, and it earns its place: **if a test passed immediately, too much was

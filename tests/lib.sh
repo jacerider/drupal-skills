@@ -144,3 +144,70 @@ assert_empty() { # <desc> <actual>
 normalize_ws() {
   printf '%s' "$1" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//'
 }
+
+# --- verify.sh helpers --------------------------------------------------------
+
+VERIFY_SRC="$REPO_ROOT/.claude/skills/drupal-run/verify.sh"
+FAKE_TOOLS="$REPO_ROOT/tests/fixtures/verify"
+
+#   make_git_repo <dir>  -> a repository with one commit (README.md)
+make_git_repo() {
+  mkdir -p "$1"
+  git -C "$1" init -q
+  git -C "$1" config user.email verify@test
+  git -C "$1" config user.name verify
+  printf 'x\n' > "$1/README.md"
+  git -C "$1" add README.md
+  git -C "$1" commit -q -m init
+  printf '%s' "$1"
+}
+
+# A fixture site: a git repo (with web/modules/contrib/ ignored, like a real
+# site) holding a contract whose Gates rows call the fake tools.
+#
+#   make_site <dest> [phpstan yes|no] [phpunit yes|no] [phpcs command]
+make_site() {
+  local dest="$1" stan="${2:-yes}" unit="${3:-yes}" phpcs_cmd="$4"
+  # Not a ${4:-default}: a "}" inside the default would end the expansion early.
+  [ -n "$phpcs_cmd" ] || phpcs_cmd="$FAKE_TOOLS/phpcs {files}"
+  local stan_row unit_row
+  make_git_repo "$dest" >/dev/null
+  printf 'web/modules/contrib/\nweb/themes/contrib/\n' > "$dest/.gitignore"
+  git -C "$dest" add .gitignore
+  git -C "$dest" commit -q -m gitignore
+  if [ "$stan" = "yes" ]; then
+    stan_row="| phpstan | yes | \`$FAKE_TOOLS/phpstan --configuration=phpstan.neon {files}\` |"
+  else
+    stan_row="| phpstan | **no** | — |"
+  fi
+  if [ "$unit" = "yes" ]; then
+    unit_row="| phpunit | yes | \`$FAKE_TOOLS/phpunit {path}\` |"
+  else
+    unit_row="| phpunit | **no** | — |"
+  fi
+  mkdir -p "$dest/.claude"
+  cat > "$dest/.claude/drupal.md" <<EOF
+# Site contract: fixture
+
+## Gates
+
+| Gate | Available | Command |
+|---|---|---|
+| phpcs | yes | \`$phpcs_cmd\` |
+$stan_row
+$unit_row
+| build | no | — |
+| browser | no | — |
+
+**phpcs:** the fake.
+**phpstan:** not installed on this fixture site.
+**phpunit:** no phpunit.xml on this fixture site.
+EOF
+  printf '%s' "$dest"
+}
+
+#   run_verify <site> [args...]   — CLAUDE_PROJECT_DIR unset, --site given explicitly
+run_verify() {
+  local site="$1"; shift
+  env -u CLAUDE_PROJECT_DIR "$VERIFY_SRC" --site="$site" "$@"
+}

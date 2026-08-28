@@ -265,6 +265,11 @@ Cumulative; `lint` is the floor under all of them.
   are pointers (paths and the fingerprint), never pasted content. The orchestrator's
   context holds the ledger and those lines, so the last ticket of the night is judged by a
   session as clear as the first.
+- **Mechanical verification is a script.** `verify.sh` runs the lint gate and the unit
+  gate's stash → red → restore → green → suite sequence deterministically, logs every
+  tool's output, and prints a summary; the verifier subagent judges what a script cannot.
+  Measured on wps before it existed: 44–69 verifier turns per ticket for about a minute of
+  shell, and each verifier improvising the sequence slightly differently.
 - One commit per ticket per repository, Conventional Commits with gitmoji, each repository's
   own pre-commit hook firing normally. Nothing is ever pushed.
 

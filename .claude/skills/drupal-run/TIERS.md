@@ -47,6 +47,12 @@ rest on that independence: an author grading its own Red evidence is the thing t
 arrangement ends. Full tool output goes to the ticket's verify log; only the `GATE` lines
 travel back.
 
+The mechanical part — the whole `lint` gate, and the `unit` gate's revert-and-rerun — is one
+script, [`verify.sh`](verify.sh), so it runs the same way every night and costs the verifier
+one command instead of sixty turns. The verifier's turns go to judgement: Red evidence,
+over-implementation, the acceptance criteria, and the `config` and `visual` gates, which are
+not mechanical.
+
 ## The result contract
 
 Every gate ends with exactly one line, so the executor can branch without parsing prose:

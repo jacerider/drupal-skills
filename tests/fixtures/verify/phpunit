@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Fake phpunit for the verify.sh suite. Takes one path (file or directory) like
+# `ddev phpunit`. A test file passes when every "// needs: <path>" it names exists
+# relative to the cwd (the site root) and it carries no "// always-fail" marker.
+[ -n "${FAKE_LOG:-}" ] && printf 'phpunit %s\n' "$*" >> "$FAKE_LOG"
+target=""
+for a in "$@"; do case "$a" in -*) ;; *) target="$a" ;; esac; done
+tests=""
+if [ -d "$target" ]; then
+  tests="$(find "$target" -name '*Test.php' | sort)"
+elif [ -f "$target" ]; then
+  tests="$target"
+else
+  printf 'Cannot open file "%s".\n' "$target"; exit 1
+fi
+[ -n "$tests" ] || { printf 'No tests executed!\n'; exit 1; }
+n=0; failed=0
+while IFS= read -r t; do
+  [ -n "$t" ] || continue
+  n=$((n + 1)); ok=1
+  grep -q '// always-fail' "$t" && ok=""
+  while IFS= read -r need; do
+    [ -n "$need" ] || continue
+    [ -e "$need" ] || ok=""
+  done <<NEEDS
+$(sed -n 's|^// needs: ||p' "$t")
+NEEDS
+  if [ -z "$ok" ]; then
+    failed=$((failed + 1))
+    printf '1) %s::testIt\nFailed asserting that the implementation exists.\n\n' "$t"
+  fi
+done <<TESTS
+$tests
+TESTS
+if [ "$failed" -gt 0 ]; then
+  printf 'FAILURES!\nTests: %d, Assertions: %d, Failures: %d.\n' "$n" "$n" "$failed"; exit 1
+fi
+printf 'OK (%d tests, %d assertions)\n' "$n" "$n"

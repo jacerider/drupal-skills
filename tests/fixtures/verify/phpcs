@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Fake phpcs for the verify.sh suite. Records its argv to $FAKE_LOG; prints a
+# phpcs-shaped report and exits 1 when a named file contains the word BAD.
+[ -n "${FAKE_LOG:-}" ] && printf 'phpcs %s\n' "$*" >> "$FAKE_LOG"
+status=0
+for f in "$@"; do
+  case "$f" in -*) continue ;; esac
+  [ -f "$f" ] || continue
+  if grep -q BAD "$f"; then
+    status=1
+    printf '\nFILE: %s\n' "$f"
+    printf 'FOUND 2 ERRORS AND 1 WARNING AFFECTING 2 LINES\n'
+    printf '  3 | ERROR | Missing thing (Drupal.Fake.Sniff)\n'
+  fi
+done
+printf '\nTime: 1ms; Memory: 1MB\n'
+exit $status
