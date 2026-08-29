@@ -302,6 +302,12 @@ Cumulative; `lint` is the floor under all of them.
   shell, and each verifier improvising the sequence slightly differently.
 - One commit per ticket per repository, Conventional Commits with gitmoji, each repository's
   own pre-commit hook firing normally. Nothing is ever pushed.
+- **A package never names a site.** Nothing committed to a `jacerider/*` package — code,
+  comments, tests, fixtures, ADRs, `CONTEXT.md`, commit messages — names the site the work
+  happened on: not its DDEV project, its directory, a host path, or "this site". The reader
+  is on another of the thirty. `site-refs.sh` checks every package commit's added lines
+  mechanically (user request, 2026-08-29, after an audit found the pipeline's own `Plan: …
+  on wps` ADR lines, a `wps.ddev.site` test fixture and a list of site names in an ADR).
 
 ## Testing Decisions
 

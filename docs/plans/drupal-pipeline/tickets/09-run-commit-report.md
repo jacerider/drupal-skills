@@ -70,3 +70,11 @@ to a shared package is never something discovered later.
   127K–195K tokens — which settled the proposed no-subagent `--speed` mode (spec, "do not
   take"). The Run record now carries `**Started:**`, every Run log heading its wall-clock
   span, and the report a `## Timing` block with a `finished` stamp.
+- **User rule (2026-08-29): a package never names a site.** An audit of every `jacerider/*`
+  checkout on wps and coss found the pipeline's own doing (`**Plan:** … on wps` in 17
+  ADRs, seven site names in `neo_build` ADR 0001) beside older leaks (`wps.ddev.site` as a
+  test fixture URL in `neo_build`, a `/Users/*/Sites/*/*` comment) and ~130 "this site"
+  phrasings, most of them legitimate runtime strings. `site-refs.sh` now runs on every
+  package commit's added lines before the commit (DDEV project, directory names, site
+  path, host paths; `--tree --soft` audits a package), the implementer brief carries the
+  rule, and the ADR shape carries `Issue:` alone.

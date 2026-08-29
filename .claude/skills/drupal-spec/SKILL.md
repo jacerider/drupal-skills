@@ -261,8 +261,11 @@ a package's ADR inside the package — numbered past the highest existing there,
 and within the **forty lines** [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md) gives. The value is
 *that* and *why*, and a reader finds both in the first ten lines; the wps trial's first
 eighteen ran 46–125 lines each, which is the glossary bloat by another door. The `Issue:`
-line is the backlog entry's (or the plan's) `**Issue:**` value — the reference that exists on
-every site — and `Plan:` names this site.
+line is the backlog entry's (or the plan's) `**Issue:**` value — the one reference that
+exists on every site. **Nothing written into a package names a site**: not this site's
+DDEV project or directory, not "this site" — a package's glossary and ADRs are read on
+thirty sites by people who were never here. The site's own `CONTEXT.md` and ADRs may say
+what they like.
 
 ## Step 4: Write the spec
 

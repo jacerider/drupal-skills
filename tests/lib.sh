@@ -189,6 +189,8 @@ make_site() {
   cat > "$dest/.claude/drupal.md" <<EOF
 # Site contract: fixture
 
+- **DDEV project:** \`fixture\`
+
 ## Gates
 
 | Gate | Available | Command |
@@ -211,6 +213,14 @@ EOF
 run_verify() {
   local site="$1"; shift
   env -u CLAUDE_PROJECT_DIR PATH="$FAKE_TOOLS:$PATH" "$VERIFY_SRC" --site="$site" "$@"
+}
+
+SITE_REFS_SRC="$REPO_ROOT/.claude/skills/drupal-run/site-refs.sh"
+
+#   run_site_refs <site> [args...]   — CLAUDE_PROJECT_DIR unset, --site given explicitly
+run_site_refs() {
+  local site="$1"; shift
+  env -u CLAUDE_PROJECT_DIR "$SITE_REFS_SRC" --site="$site" "$@"
 }
 
 # --- issues.sh helpers --------------------------------------------------------

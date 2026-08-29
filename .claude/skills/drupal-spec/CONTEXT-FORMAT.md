@@ -42,7 +42,7 @@ against it), then any later session on any site the package ships to, then a per
 
 **Status:** accepted · **Date:** {YYYY-MM-DD}
 **Context:** {repository} — {the concept, in glossary vocabulary}
-**Issue:** {owner/name#n}  ·  **Plan:** `{plan}` on {site}
+**Issue:** {owner/name#n}
 
 **Decision.** {two or three sentences: what is so, and what is deliberately not done}
 
@@ -59,10 +59,15 @@ pins it}
 
 - **Forty lines at most.** The decision sentence is the title. No Consequences section: a
   consequence worth keeping is a test, and the Cost line names it.
-- **`Issue:` is the cross-site reference.** The package's GitHub issue exists on every site
-  the ADR travels to; the plan directory exists on one, so `Plan:` carries that site's
-  name. The issue number comes from the backlog entry's `**Issue:**` line (or the plan's);
-  `—` when there is none.
+- **`Issue:` is the only pointer.** The package's GitHub issue exists on every site the ADR
+  travels to, and its body names the site and the plan; the plan directory exists on one
+  site, so the ADR never names it. The issue number comes from the backlog entry's
+  `**Issue:**` line (or the plan's); `—` when there is none.
+- **A package file never names a site.** Not the DDEV project, not the directory, not a
+  host path, not "this site" — a package runs on thirty, and the reader is on another one.
+  Write "a site", "the installing site", or say nothing. This holds for everything a
+  package carries — code, comments, tests, the glossary, ADRs, commit messages — and
+  `/drupal-run` refuses a package commit that breaks it (`site-refs.sh`).
 - **An ADR travels only once it is committed in the package**, then pushed and released
   like any other file there. `pkg status` shows one that has not.
 

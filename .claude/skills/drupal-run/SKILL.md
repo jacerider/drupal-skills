@@ -283,6 +283,10 @@ Read, in this order, and work from them — do not ask for more:
 2. Implement what the ticket's "What to build" says, only in the repositories its
    Target names, to its acceptance criteria. A ticket needing more context than the
    three files above is a planning bug: say so in NOTES rather than guessing.
+   A package runs on many sites: nothing you write into one — code, comments, tests,
+   fixtures, docs, your MESSAGE line — names this site, its DDEV project, its directory
+   or a host path, and "this site" is written "a site". The commit is refused otherwise.
+   Site-specific facts belong in NOTES, which stays in the site's ledger.
 3. If the ticket's tier is unit: per criterion, in order, write the test, observe it
    fail, record the test name and the failure output under "## Red evidence" in the
    ticket file, then implement until green. The verifier will revert your
@@ -418,6 +422,20 @@ a site skill commits it like any other file. When the site's `.gitignore` exclud
 path, committing is impossible: deliver the file and record it in the report as
 **delivered, untracked** — never report it as committed, and never un-ignore it on the
 run's own initiative.
+
+**Before every package commit, the site-reference check:**
+
+```bash
+"{skill-base-dir}/site-refs.sh" --site="{site root}" --repo={package path} --staged
+```
+
+It scans only the lines the staged diff adds, for the site's DDEV project name, its
+directory and parent directory names, its absolute path and any `/Users/` or `/home/`
+path, and prints `SITE-REF {path}:{line}: …` per hit. Exit 3 is a **halt**, handled like a
+pre-commit hook rejection: unstage nothing, surface the lines verbatim, and the retry brief
+carries them — a package runs on many sites and a line that names this one is a defect
+wherever it sits, comment, test or docblock. The site repo is never checked; it may name
+itself. (`--tree --soft` is the audit form, for a whole package by hand.)
 
 Messages are Conventional Commits with a leading gitmoji, lines ≤ 100 characters, so
 pipeline commits are indistinguishable from hand-written ones:

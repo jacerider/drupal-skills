@@ -254,7 +254,11 @@ revert-and-rerun) and spends its turns on judgement. One retry with the failure 
 context, then a **full halt** — no ticket runs on damaged state. One
 commit per ticket **per repository** (never `git add -A` at the site root — package
 checkouts are gitignored there), Conventional Commits with gitmoji, every pre-commit hook
-firing normally. **Nothing is ever pushed.**
+firing normally. **Nothing is ever pushed.** Before each *package* commit, `site-refs.sh`
+scans the added lines for the site's DDEV project name, its directory names, its path and
+any host path, and halts on a hit: a package runs on many sites, and nothing committed to
+one — code, comments, tests, ADRs, the glossary — may name the site it was written on.
+`site-refs.sh --repo=<package> --tree --soft` audits a whole package by hand.
 
 **Where the time goes.** About 20 minutes a ticket — implementer 9–17, verifier 4–8,
 measured on wps — and about 5 minutes a run for the orchestration itself, so a 3-ticket
