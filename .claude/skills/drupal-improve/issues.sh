@@ -797,6 +797,10 @@ publish_candidate() {
         *)                     labels="$LABEL_ALL,$LABEL_ADOPTED" ;;
       esac
     fi
+    # Once a candidate is planned, the issue's title is the spec's, set by publish-plan; the
+    # candidate pass keeps whatever the issue is called rather than renaming it back and
+    # forth on every refresh.
+    if [ "$kind" = "planned" ]; then title="$(printf '%s' "$view" | cut -f3)"; fi
     gh_update "$slug" "$n" "$title" "$bodyf" "$labels" || { err "gh issue edit failed on $slug#$n"; return 1; }
     say "ISSUE $slug#$n: updated — $title"
   fi

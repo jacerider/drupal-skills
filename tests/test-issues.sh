@@ -422,6 +422,7 @@ assert_eq "the adopted issue stays CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/3.sta
 assert_contains "the adopted label survives a refresh" "$(cat "$FAKE_GH_STATE/3.labels")" "adopted"
 assert_not_contains "no planned label is reintroduced" "$(cat "$FAKE_GH_STATE/3.labels")" "status:planned"
 assert_eq "no comment is added to the adopted issue" "$before3" "$(cat "$FAKE_GH_STATE/3.comments")"
+assert_eq "the spec's title survives a candidate refresh" "Alt reaches the image" "$(cat "$FAKE_GH_STATE/3.title")"
 out="$(run_issues "$S" publish-candidate --module pkg --candidate "Absorbed by the first" 2>&1)"; code=$?
 assert_eq "the folded issue stays CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/5.state")"
 assert_contains "the folded issue keeps rejected" "$(cat "$FAKE_GH_STATE/5.labels")" "rejected"
