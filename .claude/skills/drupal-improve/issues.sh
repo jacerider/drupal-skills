@@ -257,13 +257,18 @@ scrub_sites() {
     }
     {
       line = $0
-      # a commit row whose repository is this site: "- `wps` `sha` — subject"
+      # Structural mentions — the status tail ("on wps") and a commit row naming the site
+      # repository — are expected local content: rewritten silently, never counted. Only
+      # prose that names a site is worth a WARN, because only prose can be reworded.
+      structural = (line ~ /^\*\*Status:\*\*/ || line ~ /^- `[^`]+` `[0-9a-fA-F]+`/)
       if (line ~ /^- `[^`]+` `[0-9a-fA-F]+`/) {
         r = line; sub(/^- `/, "", r); sub(/`.*$/, "", r); lr = tolower(r)
-        for (k = 1; k <= nt; k++) if (lr == T[k]) { sub(/^- `[^`]+`/, "- `site`", line); count++; break }
+        for (k = 1; k <= nt; k++) if (lr == T[k]) { sub(/^- `[^`]+`/, "- `site`", line); break }
       }
+      before = count
       for (k = 1; k <= nt; k++) if (T[k] != "") line = repl(line, T[k], "this site")
       for (k = 1; k <= no; k++) if (O[k] != "") line = repl(line, O[k], "another site")
+      if (structural) count = before
       print line
     }
     END { printf "%d\n", count > "/dev/stderr" }
