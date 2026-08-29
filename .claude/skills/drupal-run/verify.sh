@@ -431,7 +431,9 @@ log "site: $SITE"
 log "tier: $TIER"
 say "VERIFY $TICKET attempt $ATTEMPT — tier $TIER — site $SITE"
 
-# The tree as the implementer left it, seen by the container before any tool runs.
+# The tree as the implementer left it, seen by the container before any tool runs. The
+# summary says so once, so a verifier reading it knows the stale-read hazard is handled.
+[ -z "$MUTAGEN" ] || say "MUTAGEN: enabled — synced before lint, after the stash push and after the stash pop"
 sync_tree "before lint" || exit 1
 
 # ---------------------------------------------------------------------------

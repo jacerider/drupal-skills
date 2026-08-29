@@ -52,8 +52,10 @@ so an interrupted run resumes rather than restarts.
 - **Trial finding (wps, neo-image-style-id-codec, 2026-08-28):** on a DDEV site with
   `mutagen_enabled: true`, `verify.sh`'s stash → red → pop → green runs each executed the
   file state one beat behind the host — a self-contradictory summary the independent
-  verifier caught and re-ran by hand with `ddev mutagen sync` and md5 checks. The script
-  now syncs before lint, after the stash and after the restore, and the implementer brief
-  carries the same fact. The same run's only retry was a lint-only failure — three phpcs
+  verifier caught and re-ran by hand with `ddev mutagen sync` and md5 checks. It cuts both
+  ways: `neo-image-style-scan` ticket 03, still on the pre-fix copy, had the *red* run read
+  the pre-stash file and report a pass (`UNIT red: FAIL`) — the direction that halts a run
+  on correct work if nobody adjudicates. The script now syncs before lint, after the stash
+  and after the restore, says so in its summary, and both briefs carry the fact. The same run's only retry was a lint-only failure — three phpcs
   warnings on pre-existing lines of a changed file — so the implementer brief now has it
   run the contract's phpcs and phpstan on its changed files before returning.

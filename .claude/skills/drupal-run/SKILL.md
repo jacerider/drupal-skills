@@ -322,6 +322,10 @@ Site root: {absolute path}.
   changed:   {the implementer's CHANGED lines, verbatim}
   log file:  {absolute path to docs/plans/{plan}/.verify/NN-{attempt}.log}
   verify.sh: {absolute path to verify.sh}
+  {on a Mutagen site only:}  this site copies the tree into its container with Mutagen.
+     verify.sh syncs before every run it makes; anything you re-run by hand after a
+     stash, pop or edit must be preceded by `ddev mutagen sync`, or you are adjudicating
+     against the previous file state.
 
 1. Resolve the verify phase: "{discover-phases.sh}" --phase=verify --expect="{fp}",
    handled exactly per PHASES.md.

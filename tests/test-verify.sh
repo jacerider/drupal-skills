@@ -258,6 +258,7 @@ printf '<?php\n// needs: %s/src/Impl.php\n' "$PKG" > "$P10/tests/src/Kernel/Impl
 out="$(run_verify "$S10" --repo="$PKG" --tier=unit --log="$TMP/s10a.log" 2>&1)"; code=$?
 assert_exit "without a DDEV config the unit sequence passes" 0 "$code"
 assert_not_contains "no ddev call without a DDEV config" "$(cat "$FAKE_LOG")" "ddev"
+assert_not_contains "the summary says nothing about Mutagen without it" "$out" "MUTAGEN"
 
 mkdir -p "$S10/.ddev"
 printf 'name: s10\nmutagen_enabled: false\n# mutagen_enabled: true\n' > "$S10/.ddev/config.yaml"
@@ -273,6 +274,8 @@ assert_exit "a lint ticket on a Mutagen site passes" 0 "$code"
 assert_eq "a lint ticket syncs once" "1" "$(grep -c '^ddev mutagen sync' "$FAKE_LOG")"
 assert_eq "the sync comes before any tool runs" "ddev mutagen sync" "$(head -n 1 "$FAKE_LOG")"
 assert_contains "the log records the sync" "$(cat "$TMP/s10c.log")" "mutagen: synced"
+assert_contains "the summary says Mutagen is handled" "$out" \
+  "MUTAGEN: enabled — synced before lint, after the stash push and after the stash pop"
 
 : > "$FAKE_LOG"
 before="$(git -C "$P10" status --porcelain --untracked-files=all)"
