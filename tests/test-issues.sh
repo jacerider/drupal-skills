@@ -74,6 +74,7 @@ EOF
 
 ### Second `candidate`
 
+**Category:** bug
 **Strength:** Worth exploring
 **Where:** x, seen on othersite and on fix
 **Friction:** y
@@ -339,6 +340,7 @@ assert_contains "it creates on the package repository with both labels" "$(cat "
 assert_contains "the create carries status:open" "$(cat "$FAKE_LOG")" "--label improve --label status:open"
 assert_contains "the body carries the entry" "$(cat "$FAKE_GH_STATE/1.body")" "**Strength:** Worth exploring"
 assert_contains "the body carries the footer" "$(cat "$FAKE_GH_STATE/1.body")" "<!-- drupal-pipeline module=pkg candidate=2 -->"
+assert_contains "a Category: bug entry carries GitHub's bug label" "$(cat "$FAKE_GH_STATE/1.labels")" "bug"
 assert_contains "site names in the quoted entry are replaced" "$(cat "$FAKE_GH_STATE/1.body")" "x, seen on another site and on this site"
 assert_not_contains "the other site's name never reaches the body" "$(cat "$FAKE_GH_STATE/1.body")" "othersite"
 assert_contains "replacements are reported" "$out" "WARN jacerider/pkg: 2 site name(s) replaced"
@@ -490,7 +492,7 @@ rm -f "$FAKE_GH_STATE/failed-edits"
 
 # --- list and comment ---------------------------------------------------------------
 out="$(run_issues "$S" list pkg 2>/dev/null)"
-assert_contains "list prints number, state, labels and title" "$out" "1	OPEN	improve,status:open	Second candidate"
+assert_contains "list prints number, state, labels and title" "$out" "1	OPEN	improve,status:open,bug	Second candidate"
 assert_contains "list includes closed issues" "$out" "3	CLOSED	improve,adopted	Alt reaches the image"
 assert_contains "list --body prints one body" "$(run_issues "$S" list pkg --body 1 2>/dev/null)" "**Strength:** Worth exploring"
 : > "$FAKE_LOG"

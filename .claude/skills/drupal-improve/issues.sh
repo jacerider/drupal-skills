@@ -42,6 +42,7 @@ LABEL_OPEN="status:open"
 LABEL_PLANNED="status:planned"
 LABEL_REJECTED="rejected"
 LABEL_ADOPTED="adopted"
+LABEL_BUG="bug"       # GitHub's own; added when the entry says **Category:** bug
 
 warn() { printf '%s: warning: %s\n' "$PROG" "$1" >&2; }
 err()  { printf '%s: error: %s\n'   "$PROG" "$1" >&2; }
@@ -375,6 +376,7 @@ ensure_labels() { # <slug>
   gh_run gh label create "$LABEL_PLANNED" --repo "$1" --color fbca04 --description "Spec and tickets exist; not yet adopted" --force >/dev/null 2>&1 || return 1
   gh_run gh label create "$LABEL_REJECTED" --repo "$1" --color d73a4a --description "Decided against; never re-proposed" --force >/dev/null 2>&1 || return 1
   gh_run gh label create "$LABEL_ADOPTED" --repo "$1" --color 6f42c1 --description "Adopted: every commit of its plan is on the package's branch" --force >/dev/null 2>&1 || return 1
+  gh_run gh label create "$LABEL_BUG" --repo "$1" --color d73a4a --description "Something is broken" --force >/dev/null 2>&1 || return 1
   : > "$key"
 }
 
@@ -766,6 +768,10 @@ publish_candidate() {
     planned)  labels="$LABEL_ALL,$LABEL_PLANNED"; state="open" ;;
     rejected) labels="$LABEL_ALL,$LABEL_REJECTED"; state="closed" ;;
     *)        labels="$LABEL_ALL"; state="open" ;;
+  esac
+  # A triaged bug (**Category:** bug, written by /drupal-triage) carries GitHub's bug label.
+  case "$(backlog_block "$file" "$hl" | sed -n 's/^\*\*Category:\*\*[[:space:]]*//p' | head -n 1 | tr 'A-Z' 'a-z')" in
+    bug*) labels="$labels,$LABEL_BUG" ;;
   esac
   if [ -n "$issue" ]; then action="update"; else action="create"; fi
   if [ -n "$DRY_RUN" ]; then

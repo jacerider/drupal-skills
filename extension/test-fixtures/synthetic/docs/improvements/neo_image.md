@@ -57,3 +57,23 @@ beside this fixture says this workspace is `coss`.
 **Blast radius:** public API — a formatter setting goes away.
 **Verified by:** config.
 **Status:** open
+
+---
+
+### The Test loader button hides the loader before the test fires
+
+**Category:** bug
+**Strength:** Strong
+**Where:** the settings form's Test loader button, the `neo_loader` JS behaviour
+**Friction:** Pressing the button shows the loader for one frame; the hide runs on the same tick.
+**Change:** The loader stays until the test's own timeout ends.
+**Blast radius:** internals only.
+**Verified by:** visual.
+**Reproduced:** confirmed — settings form, press Test loader, loader visible for one frame; the
+behaviour's hide handler is bound to the same click.
+**Brief:**
+- **Key interfaces:** the settings form's test button; the JS behaviour that shows and hides the loader.
+- **Acceptance criteria:**
+  - [ ] Pressing Test loader shows the loader for the configured test duration.
+- **Out of scope:** the loader's styling.
+**Status:** open

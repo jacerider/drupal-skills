@@ -95,6 +95,15 @@ whose answers the request already contains, ask the rest.
 **partially specified request**: the facts are settled (the scan's quoted evidence), the
 decisions are open, and closing open decisions is exactly this skill's job.
 
+- **An entry carrying `**Brief:**` was written by `/drupal-triage`** and is the fully
+  specified case of Step 0: a reproduced bug (or a settled enhancement) with named
+  interfaces, testable acceptance criteria and an out-of-scope line. Do the existence check,
+  then write the spec from the entry **without an interview** — Problem Statement from
+  `Friction` and `Reproduced`, Solution from `Change`, the brief's criteria carried into
+  the spec verbatim so `/drupal-tickets` can lift them, its out-of-scope line into Out of
+  Scope, `Category` into the spec's Source line. Ask only when the brief itself names an
+  open decision. Everything else below — the glossary, the backlog bookkeeping,
+  `publish-plan` — applies as usual.
 - Load the candidate's entry and evidence from the backlog; re-read the files it names so
   the picture is current. That replaces most of Step 1 — do not re-scan the module. Do read
   the module's own `CONTEXT.md` and `docs/adr/` at its package root, and the site's

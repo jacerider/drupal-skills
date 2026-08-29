@@ -434,6 +434,8 @@ test('a row with an issue carries its number, and Open GitHub Issue opens exactl
   // The number rides on the end of whatever the row already said.
   assert.equal(candidate(1).item.description, 'planned on wps · #12');
   assert.equal(candidate(2).item.description, 'planned → halted-run · #7');
+  // A triaged entry (Category / Reproduced / Brief fields) is an ordinary open candidate.
+  assert.equal(candidate(5).item.description, 'open · Strong');
   assert.match(String(plan.item.description), /halted · #7$/);
   // The menu key is the `issue` token; rows without one never offer the command.
   assert.match(candidate(1).item.contextValue, /\bissue\b/);
@@ -465,7 +467,7 @@ test('planned elsewhere is filed under Done; a link with no site token stays liv
   const rows = provider.getChildren(backlog.node);
   const live = rows.filter((r: any) => r.kind === 'candidate').map((r: any) => r.candidate.ordinal);
   const group = rows.find((r: any) => r.kind === 'group');
-  assert.deepEqual(live, [2, 3, 4], 'the in-flight, orphaned and open candidates are live');
+  assert.deepEqual(live, [2, 3, 4, 5], 'the in-flight, orphaned, open and triaged candidates are live');
   assert.deepEqual(
     group.children.map((c: any) => c.candidate.ordinal),
     [1],

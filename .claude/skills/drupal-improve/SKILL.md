@@ -52,6 +52,10 @@ this rule ends.
   number and nothing above it moves — publish it per *Cross-site memory*, print the entry
   in place of the report, and end at Step 4 with the pick, which is usually
   `/drupal-spec {module} {n}` for the entry just written.
+  **A finding that reads as a bug report** — a page, a button, a behaviour that does not
+  happen or does the wrong thing — is `/drupal-triage`'s: it reproduces before it writes,
+  which a scan never does. Say so, print `/drupal-triage {module} "{the finding}"`, and
+  stop, the same courtesy as the candidate redirect above.
 
 ## Step 1: Pick the target and scope the scan
 
@@ -138,6 +142,10 @@ expand–contract note, since /drupal-tickets will sequence them that way}
 verify is flagged, not hidden}
 **Status:** open
 ```
+
+Three optional fields belong to `/drupal-triage`, which writes entries in this same shape:
+`**Category:** bug | enhancement`, `**Reproduced:**` and a `**Brief:**` block. A scan never
+writes them; every reader keys on field names, so an entry with or without them parses alike.
 
 Write or update `docs/improvements/{module}.md` in the **site repo** — the backlog, not a
 report. Ordered by strength, dated per scan, statuses maintained forever: `open`,

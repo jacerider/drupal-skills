@@ -32,3 +32,18 @@ far stronger brief, and a failure to reproduce is itself the answer.
 - [ ] Writes an agent brief on `ready-for-agent` that is sufficient without the conversation.
 - [ ] Records rejected enhancements so the same request is not re-litigated later.
 - [ ] Flags an unusual state transition and asks before applying it.
+
+## Implementation notes
+
+- Built 2026-08-29, prompted by the question "is `/drupal-improve neo_loader "the Test
+  loader button …"` how I report a bug?" — it was not: the targeted scan grades a finding
+  and hands it to a design interview, and nobody reproduces anything.
+- The port keeps the prior art's roles, the redundancy and prior-rejection checks,
+  reproduce-before-triaging, the durable brief and "flag an unusual transition". Four
+  divergences: **the record is a backlog entry** (`docs/improvements/{module}.md`, or the
+  site's) rather than a tracker or a new file kind, so `issues.sh`, `/drupal-spec`, tickets,
+  the run and the sidebar work unchanged and the rejected entries, closed issues and ADRs
+  are the out-of-scope knowledge base; **the five states live inside the three statuses**
+  as the note after the dash; **the interview stays in `/drupal-spec`**, which treats a
+  `Brief:` as the fully specified case and skips it; **reproduction uses the site contract**
+  (browser row, drush). An entry carrying `Category: bug` publishes with GitHub's `bug` label.

@@ -4,9 +4,9 @@ Nine skills that carry a piece of Drupal work from intake to committed code, wit
 verification built for Drupal rather than for a fast JS test suite. This repo is where they
 are developed; they run inside a real DDEV site.
 
-**Status: in trial on wps.** Seven of the nine exist and are being exercised on a live
-site; `/drupal-triage` and `/drupal-handoff` wait on that trial's findings (ticket 10), and
-nothing is promoted to `~/.claude/skills` until it passes. Design record:
+**Status: in trial on wps.** Eight of the nine exist and are being exercised on a live
+site; `/drupal-handoff` waits on that trial's findings (ticket 10), and nothing is promoted
+to `~/.claude/skills` until it passes. Design record:
 [docs/plans/drupal-pipeline/](docs/plans/drupal-pipeline/).
 
 | Usage (`[]` = optional) | One line | Exists |
@@ -18,7 +18,7 @@ nothing is promoted to `~/.claude/skills` until it passes. Design record:
 | `/drupal-tickets [plan] [--auto]` | Break a spec into tiered tickets with a validated DAG | ✅ |
 | `/drupal-run [plan]` | Execute the tickets unattended; commit per repository; report | ✅ |
 | `/drupal-review <target>` | Review a branch on two axes across every repo — or critique a plan before it runs | ✅ |
-| `/drupal-triage` | Intake state machine for incoming requests | after trial |
+| `/drupal-triage [module] ["bug or request"]` | Reproduce a bug, check it isn't built or declined, write a ready-for-agent brief | ✅ |
 | `/drupal-handoff` | Compact an interrupted run for a fresh context | after trial |
 
 Every bracketed argument can be omitted — each skill then selects deterministically (the
@@ -87,7 +87,9 @@ conversation here** — it hands you the exact next command:
 
 Run that now, in a new session, or next week — the backlog file carries everything the
 interview needs (evidence is quoted into it at scan time), so nothing depends on the
-session that ran the scan. Before any scan it reads the backlog *and* the package's GitHub
+session that ran the scan. A **bug report** is not a finding — "the Test loader button does
+nothing" goes to `/drupal-triage` (§2d), which reproduces it first; the targeted scan
+redirects there when it sees one. Before any scan it reads the backlog *and* the package's GitHub
 issues (§2c), so a candidate rejected or planned anywhere is never re-proposed. To plan many
 candidates in one unattended pass instead, see §2b, `/drupal-backlog`.
 
@@ -158,6 +160,29 @@ the interview runs. By hand: make that status edit yourself and run
 carries the rest of the lifecycle. `--auto` runs and batches never reopen anything, and an
 entry you set back to `open` wins over the closed issue at the next scan.
 
+## 2d — `/drupal-triage [module] ["bug or request"]` (something is broken or wanted)
+
+The intake. Give it a sentence — `/drupal-triage neo_loader "the Test loader button on the
+settings form does nothing — the loader disappears too soon"` — and it classifies the
+request (`bug` / `enhancement`), searches the codebase **by domain concept** for the
+behaviour already existing (and says where it looked), checks the backlog, the package's
+closed issues and its ADRs for a prior rejection, and — for a bug — **reproduces it before
+writing anything**, through the contract's browser row for a page or `ddev drush` for the
+rest, reading the code path it exercised to name the cause. Then it recommends one of the
+five states and asks:
+
+| State | What gets written |
+|---|---|
+| ready-for-agent | a backlog entry with a durable **Brief** — interfaces by name, testable criteria, out of scope; `/drupal-spec <module> <n>` then writes the spec **without an interview** |
+| needs info | the same entry, `open — needs info: …` with specific questions |
+| ready for human | `open — ready for human: …` saying why an agent cannot |
+| wontfix | `rejected — …`; already built: `rejected — already built: where it lives` |
+
+Every state is an ordinary backlog entry, so the package issue (§2c, with GitHub's `bug`
+label), the sidebar and the rest of the pipeline work unchanged; there is no tracker and
+no other file. Bare `/drupal-triage` lists the entries waiting on an answer or a human. It
+never interviews — a vague enhancement is handed to `/drupal-spec` with the request.
+
 ## 3 — `/drupal-spec [request | module N] [--auto]` (a request becomes a spec)
 
 **Planning a new site feature is this skill.** Describe the feature —
@@ -181,6 +206,9 @@ Three ways in:
   way out it marks the backlog entry `planned` with the plan link — or `rejected` with the
   reason, if the interview honestly kills the candidate (a valid outcome; no spec is
   written and future scans won't re-pitch it).
+- **A triaged entry** — the same command on an entry `/drupal-triage` wrote (§2d): its
+  `Brief` is the fully specified case, so the spec is written from it with **no
+  interview** and the criteria go to the tickets verbatim.
 
 Add `--auto` to take every recommended answer without being asked — the spec then carries
 an **Assumed decisions** section listing each one, so review means scanning assumptions
