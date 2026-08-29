@@ -186,6 +186,100 @@ need_site() {
   [ -n "$SITE_NAME" ] || SITE_NAME="$(basename "$SITE")"
 }
 
+# ---------------------------------------------------------------------------
+# Site names never reach GitHub
+# ---------------------------------------------------------------------------
+# The package repositories are public. Everything rendered into an issue is quoted from the
+# site's local files, and those name sites freely — the status tail ("on wps"), the site
+# repository in a commit row, prose evidence comparing sites. Before anything is published
+# the body is scrubbed: every site name known on this machine is replaced, whole-word and
+# case-insensitively — this site's names by "this site", any other by "another site" — and
+# the site repository in a commit row by `site`. Replacements are reported as a WARN so the
+# local entry can be reworded at the source.
+#
+# Names come from `ddev list` plus the site and client directories beside this site
+# (directories holding a .ddev/ or composer.json two levels under this site's grandparent,
+# and their parents). ISSUES_SITE_TOKENS, when set, replaces that discovery (tests). A name
+# shorter than three characters, or one that is also a package installed here, is dropped.
+THIS_TOKENS=""; OTHER_TOKENS=""; TOKENS_READY=""
+site_tokens_init() {
+  [ -z "$TOKENS_READY" ] || return 0
+  TOKENS_READY=1
+  local raw="" up d t low base parent seen=" "
+  if [ -n "${ISSUES_SITE_TOKENS+x}" ]; then
+    raw="$ISSUES_SITE_TOKENS"
+  else
+    raw="$(ddev list -j 2>/dev/null | tr ',' '\n' | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | tr '\n' ' ')"
+    up="$(dirname "$(dirname "$SITE")")"
+    for d in "$up"/*/ "$up"/*/*/; do
+      [ -d "$d/.ddev" ] || [ -f "$d/composer.json" ] || continue
+      raw="$raw $(basename "$d") $(basename "$(dirname "$d")")"
+    done
+  fi
+  base="$(basename "$SITE")"; parent="$(basename "$(dirname "$SITE")")"
+  for t in $SITE_NAME $base $parent $raw; do
+    low="$(printf '%s' "$t" | tr 'A-Z' 'a-z')"
+    [ "${#low}" -ge 3 ] || continue
+    case "$low" in sites|site|www|htdocs|projects|src|web|dev|test|local|home|users) continue ;; esac
+    case "$seen" in *" $low "*) continue ;; esac
+    [ -d "$SITE/web/modules/contrib/$low" ] || [ -d "$SITE/web/themes/contrib/$low" ] && continue
+    seen="$seen$low "
+    case "$low" in
+      "$(printf '%s' "$SITE_NAME" | tr 'A-Z' 'a-z')"|"$(printf '%s' "$base" | tr 'A-Z' 'a-z')"|"$(printf '%s' "$parent" | tr 'A-Z' 'a-z')")
+        case "$low" in sites|www|htdocs|projects) ;; *) THIS_TOKENS="$THIS_TOKENS $low" ;; esac ;;
+      *) OTHER_TOKENS="$OTHER_TOKENS $low" ;;
+    esac
+  done
+}
+
+# scrub_sites <file> — rewrite in place; prints the number of replacements.
+scrub_sites() {
+  site_tokens_init
+  awk -v this="$THIS_TOKENS" -v other="$OTHER_TOKENS" '
+    BEGIN { nt = split(this, T, " "); no = split(other, O, " "); count = 0 }
+    function isword(c) { return c ~ /[A-Za-z0-9_-]/ }
+    function repl(line, tok, with,    low, out, p, i, n, before, after) {
+      out = ""; p = 1; n = length(tok)
+      while (1) {
+        low = tolower(substr(line, p))
+        i = index(low, tok)
+        if (i == 0) { out = out substr(line, p); break }
+        before = (p + i - 2 >= 1) ? substr(line, p + i - 2, 1) : ""
+        after = substr(line, p + i - 1 + n, 1)
+        if (!isword(before) && !isword(after)) {
+          out = out substr(line, p, i - 1) with; count++
+        } else {
+          out = out substr(line, p, i - 1 + n)
+        }
+        p = p + i - 1 + n
+      }
+      return out
+    }
+    {
+      line = $0
+      # a commit row whose repository is this site: "- `wps` `sha` — subject"
+      if (line ~ /^- `[^`]+` `[0-9a-fA-F]+`/) {
+        r = line; sub(/^- `/, "", r); sub(/`.*$/, "", r); lr = tolower(r)
+        for (k = 1; k <= nt; k++) if (lr == T[k]) { sub(/^- `[^`]+`/, "- `site`", line); count++; break }
+      }
+      for (k = 1; k <= nt; k++) if (T[k] != "") line = repl(line, T[k], "this site")
+      for (k = 1; k <= no; k++) if (O[k] != "") line = repl(line, O[k], "another site")
+      print line
+    }
+    END { printf "%d\n", count > "/dev/stderr" }
+  ' "$1" > "$1.scrubbed" 2> "$1.count" && mv "$1.scrubbed" "$1"
+  cat "$1.count"; rm -f "$1.count"
+}
+
+# publish_scrub <file> <slug> <n-or-empty> — scrub and warn once when anything changed.
+publish_scrub() {
+  local k
+  k="$(scrub_sites "$1")"
+  if [ "${k:-0}" -gt 0 ]; then
+    say "WARN $2${3:+#$3}: $k site name(s) replaced in the rendered body — reword the local entry so it names no site"
+  fi
+}
+
 # The contract's Repositories table, by name. "wps (site)" is the site row.
 #   contract_repo_path <name>   -> site-relative path ("." for the site)
 #   contract_repo_branch <name> -> branch column
@@ -678,6 +772,7 @@ publish_candidate() {
   cur=""
   bodyf="$TMPD/body.candidate"
   render_candidate_body "$file" "$hl" "$module" "$ord" > "$bodyf"
+  publish_scrub "$bodyf" "$slug" "${issue##*#}"
   if [ "$action" = "create" ]; then
     n="$(gh_create "$slug" "$title" "$bodyf" $(printf '%s' "$labels" | tr ',' ' '))" || { err "gh issue create failed on $slug"; return 1; }
     write_issue_backlog "$file" "$hl" "$slug#$n"
@@ -831,6 +926,7 @@ EOF
     : > "$bodyf"
   fi
   render_plan_section "$dir" "$adopted" "$reason" >> "$bodyf"
+  publish_scrub "$bodyf" "$slug" "${issue##*#}"
 
   if [ "$action" = "create" ]; then
     n="$(gh_create "$slug" "$title" "$bodyf" $(printf '%s' "$labels" | tr ',' ' '))" || { err "gh issue create failed on $slug"; return 1; }
@@ -877,7 +973,7 @@ EOF
     if [ "$(gh_state "$cslug" "$cn")" != "CLOSED" ]; then
       gh_close "$cslug" "$cn" "Folded into \`$plan\` — see $slug#$n." || true
     fi
-    say "ISSUE $cslug#$cn: closed — folded into $plan"
+    say "ISSUE $cslug#$cn: folded into $plan"
   done < "$TMPD/cands"
   return 0
 }

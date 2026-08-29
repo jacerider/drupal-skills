@@ -68,14 +68,14 @@ EOF
 **Change:** fix it
 **Blast radius:** internals only
 **Verified by:** unit
-**Status:** planned → `docs/plans/p1/`
+**Status:** planned → `docs/plans/p1/` on fix
 
 ---
 
 ### Second `candidate`
 
 **Strength:** Worth exploring
-**Where:** x
+**Where:** x, seen on othersite and on fix
 **Friction:** y
 **Change:** z
 **Blast radius:** internals only
@@ -339,6 +339,9 @@ assert_contains "it creates on the package repository with both labels" "$(cat "
 assert_contains "the create carries status:open" "$(cat "$FAKE_LOG")" "--label improve --label status:open"
 assert_contains "the body carries the entry" "$(cat "$FAKE_GH_STATE/1.body")" "**Strength:** Worth exploring"
 assert_contains "the body carries the footer" "$(cat "$FAKE_GH_STATE/1.body")" "<!-- drupal-pipeline module=pkg candidate=2 -->"
+assert_contains "site names in the quoted entry are replaced" "$(cat "$FAKE_GH_STATE/1.body")" "x, seen on another site and on this site"
+assert_not_contains "the other site's name never reaches the body" "$(cat "$FAKE_GH_STATE/1.body")" "othersite"
+assert_contains "replacements are reported" "$out" "WARN jacerider/pkg: 2 site name(s) replaced"
 assert_not_contains "the body does not carry an Issue line" "$(cat "$FAKE_GH_STATE/1.body")" "**Issue:**"
 assert_contains "the entry gains the Issue line before its Status" "$(grep -B1 '^\*\*Status:\*\* open' "$S/docs/improvements/pkg.md")" "**Issue:** jacerider/pkg#1"
 assert_contains "labels were ensured on the repository" "$(cat "$FAKE_LOG")" "label create improve --repo jacerider/pkg"
@@ -388,6 +391,8 @@ assert_not_contains "the planned label is gone once adopted" "$(cat "$FAKE_GH_ST
 body="$(cat "$FAKE_GH_STATE/3.body")"
 assert_contains "the body carries the candidate entry" "$body" "**Friction:** it hurts, with evidence"
 assert_contains "the body carries the plan heading" "$body" "## Plan — \`p1\`"
+assert_contains "the status tail's site name is replaced" "$body" "planned → \`docs/plans/p1/\` on this site"
+assert_not_contains "the site's own name never reaches the body" "$body" "on fix"
 assert_not_contains "no rendered body names the site" "$(cat "$FAKE_GH_STATE"/*.body)" "fix**"
 assert_not_contains "no rendered marker names the site" "$(cat "$FAKE_GH_STATE"/*.body)" "site="
 assert_contains "the body says adopted" "$body" "adopted (1 commit(s) on the package's branch)"
@@ -398,12 +403,12 @@ assert_contains "the body carries the commit" "$body" "feat: one (ticket 01)"
 assert_contains "the body carries the plan footer" "$body" "<!-- drupal-pipeline plan=p1 -->"
 assert_contains "plan.md gains the Issue line after Spec" "$(grep -A1 '^\*\*Spec:\*\*' "$S/docs/plans/p1/plan.md")" "**Issue:** jacerider/pkg#3"
 assert_contains "the originating candidate gains the Issue line" "$(grep -B1 'planned → `docs/plans/p1/`' "$S/docs/improvements/pkg.md")" "**Issue:** jacerider/pkg#3"
-assert_contains "the second candidate for the same plan is folded" "$out" "ISSUE jacerider/other#4: closed — folded into p1"
+assert_contains "the second candidate for the same plan is folded" "$out" "ISSUE jacerider/other#4: folded into p1"
 assert_eq "the folded issue is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/4.state")"
 assert_contains "the folded issue carries rejected" "$(cat "$FAKE_GH_STATE/4.labels")" "rejected"
 assert_contains "the folded issue points at the plan's issue" "$(cat "$FAKE_GH_STATE/4.comments")" "jacerider/pkg#3"
 assert_contains "other.md gains its Issue line" "$(cat "$S/docs/improvements/other.md")" "**Issue:** jacerider/other#4"
-assert_contains "a same-backlog candidate absorbed by the plan is folded too" "$out" "ISSUE jacerider/pkg#5: closed — folded into p1"
+assert_contains "a same-backlog candidate absorbed by the plan is folded too" "$out" "ISSUE jacerider/pkg#5: folded into p1"
 assert_eq "the absorbed candidate is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/5.state")"
 
 # A refresh never reopens what adoption (or a fold) closed: a planned entry whose issue is
@@ -460,7 +465,7 @@ out="$(run_issues "$S" publish-plan --plan p6 2>&1)"; code=$?
 assert_exit "every commit-line shape is read" 0 "$code"
 assert_contains "the mixed Run record is adopted on three commits" "$(cat "$FAKE_GH_STATE/8.body")" "adopted (3 commit(s) on the package's branch)"
 assert_contains "a bare-repo line is read" "$(cat "$FAKE_GH_STATE/8.body")" "feat: one (01)"
-assert_contains "a site-row line is read" "$(cat "$FAKE_GH_STATE/8.body")" "\`fix\` \`$(git -C "$S" rev-parse --short HEAD)\` — 🔧 chore: site leg (ticket 01)"
+assert_contains "a site-row line is read" "$(cat "$FAKE_GH_STATE/8.body")" "\`site\` \`$(git -C "$S" rev-parse --short HEAD)\` — 🔧 chore: site leg (ticket 01)"
 assert_contains "a table row is read" "$(cat "$FAKE_GH_STATE/8.body")" "feat: one again (ticket 02)"
 assert_eq "the spec-first plan is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/8.state")"
 

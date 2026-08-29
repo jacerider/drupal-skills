@@ -233,5 +233,5 @@ FAKE_GH_DIR="$REPO_ROOT/tests/fixtures/issues"
 run_issues() {
   local site="$1"; shift
   env -u CLAUDE_PROJECT_DIR PATH="$FAKE_GH_DIR:$PATH" ISSUES_PACE=0 ISSUES_RETRY_DELAY=0 \
-    "$ISSUES_SRC" "$1" --site "$site" "${@:2}"
+    ISSUES_SITE_TOKENS="fix othersite" "$ISSUES_SRC" "$1" --site "$site" "${@:2}"
 }

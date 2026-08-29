@@ -129,7 +129,10 @@ and re-read every loop. `CONTEXT.md` and ADRs are the other direction — docume
 travels *with* the package (§3); one site's work state never does. **Nothing sent to GitHub
 names a site** — the package repositories are public, so bodies, markers and comments carry
 the plan name and never the DDEV project; another site pulling an entry in records it as
-`planned → … elsewhere`.
+`planned → … elsewhere`. The local text an issue quotes is scrubbed on the way out: every
+site name known on this machine (`ddev list`, the site and client directories beside this
+one) becomes "this site" or "another site", the site repository in a commit row becomes
+`site`, and a `WARN` line says how many were replaced so the local entry can be reworded.
 
 **Needs `gh auth login` once.** Without it — or offline, or for a site-only module with no
 GitHub remote — every skill still writes the local file and prints one `LOCAL` line; nothing
