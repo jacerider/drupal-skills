@@ -49,7 +49,9 @@ against it), then any later session on any site the package ships to, then a per
 **Why it needs recording.** {one paragraph — the surprising part: what a future reader
 will take for a mistake, and why it is not}
 
-**Rejected.** {one line per alternative: name — why not}
+**Rejected.**
+- {alternative — why not, one line; "likely to win later" belongs here too}
+- {alternative — why not}
 
 **Cost.** {a paragraph or a line: what this leaves worse, on purpose, and the test that
 pins it}
