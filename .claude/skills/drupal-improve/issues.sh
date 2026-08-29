@@ -675,6 +675,7 @@ publish_candidate() {
   fi
   gh_ready || { say "LOCAL: $READY_REASON"; return 3; }
   ensure_labels "$slug" || { err "could not create labels on $slug"; return 1; }
+  cur=""
   bodyf="$TMPD/body.candidate"
   render_candidate_body "$file" "$hl" "$module" "$ord" > "$bodyf"
   if [ "$action" = "create" ]; then
@@ -684,15 +685,27 @@ publish_candidate() {
   else
     n="${issue##*#}"
     case "$issue" in "$slug#"*) ;; *) warn "entry names $issue but the repository is $slug; updating $issue anyway" ; slug="${issue%#*}" ;; esac
+    view="$(gh_view "$slug" "$n")" || { err "gh issue view failed on $slug#$n"; return 1; }
+    cur="$(printf '%s' "$view" | cut -f1)"
+    # A planned entry whose issue is already closed was adopted, closed with --close, or
+    # folded into another plan: the local file has no "done" status by design, so the closed
+    # issue IS the record. Keep it closed with the label it has — it is not a hand-reopen,
+    # and a refresh must never flip it.
+    if [ "$kind" = "planned" ] && [ "$cur" = "CLOSED" ]; then
+      case ",$(printf '%s' "$view" | cut -f2)," in
+        *",$LABEL_REJECTED,"*) labels="$LABEL_ALL,$LABEL_REJECTED" ;;
+        *)                     labels="$LABEL_ALL,$LABEL_ADOPTED" ;;
+      esac
+    fi
     gh_update "$slug" "$n" "$title" "$bodyf" "$labels" || { err "gh issue edit failed on $slug#$n"; return 1; }
     say "ISSUE $slug#$n: updated — $title"
   fi
-  cur="$(gh_state "$slug" "$n")"
+  [ -n "${cur:-}" ] || cur="$(gh_state "$slug" "$n")"
   if [ "$state" = "closed" ] && [ "$cur" != "CLOSED" ]; then
     reason="$(status_reason "$status")"
     gh_close "$slug" "$n" "Rejected: ${reason:-see the entry}" || { err "gh issue close failed on $slug#$n"; return 1; }
     say "ISSUE $slug#$n: closed — rejected"
-  elif [ "$state" = "open" ] && [ "$cur" = "CLOSED" ]; then
+  elif [ "$state" = "open" ] && [ "$cur" = "CLOSED" ] && [ "$kind" = "open" ]; then
     # The entry was set back to open (or planned) by hand — a reopening is a decision, and
     # the note after the status word is its reason: "open — reopened 2026-08-28: why".
     note="$(printf '%s' "$status" | tr -d '`*' | sed 's/^[[:space:]]*[A-Za-z]*[[:space:]]*[—-]*[[:space:]]*//')"

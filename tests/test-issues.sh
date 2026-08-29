@@ -338,7 +338,7 @@ assert_contains "it reports the created issue with the title unbackticked" "$out
 assert_contains "it creates on the package repository with both labels" "$(cat "$FAKE_LOG")" "issue create --repo jacerider/pkg --title Second candidate --body-file"
 assert_contains "the create carries status:open" "$(cat "$FAKE_LOG")" "--label improve --label status:open"
 assert_contains "the body carries the entry" "$(cat "$FAKE_GH_STATE/1.body")" "**Strength:** Worth exploring"
-assert_contains "the body carries the footer" "$(cat "$FAKE_GH_STATE/1.body")" "<!-- drupal-pipeline site=fix module=pkg candidate=2 -->"
+assert_contains "the body carries the footer" "$(cat "$FAKE_GH_STATE/1.body")" "<!-- drupal-pipeline module=pkg candidate=2 -->"
 assert_not_contains "the body does not carry an Issue line" "$(cat "$FAKE_GH_STATE/1.body")" "**Issue:**"
 assert_contains "the entry gains the Issue line before its Status" "$(grep -B1 '^\*\*Status:\*\* open' "$S/docs/improvements/pkg.md")" "**Issue:** jacerider/pkg#1"
 assert_contains "labels were ensured on the repository" "$(cat "$FAKE_LOG")" "label create improve --repo jacerider/pkg"
@@ -395,7 +395,7 @@ assert_contains "the body carries the problem paragraph" "$body" "Nothing reache
 assert_not_contains "only the first paragraph is quoted" "$body" "Another paragraph"
 assert_contains "the body carries the ticket table" "$body" "| 01 | The first slice | unit | complete |"
 assert_contains "the body carries the commit" "$body" "feat: one (ticket 01)"
-assert_contains "the body carries the plan footer" "$body" "<!-- drupal-pipeline site=fix plan=p1 -->"
+assert_contains "the body carries the plan footer" "$body" "<!-- drupal-pipeline plan=p1 -->"
 assert_contains "plan.md gains the Issue line after Spec" "$(grep -A1 '^\*\*Spec:\*\*' "$S/docs/plans/p1/plan.md")" "**Issue:** jacerider/pkg#3"
 assert_contains "the originating candidate gains the Issue line" "$(grep -B1 'planned → `docs/plans/p1/`' "$S/docs/improvements/pkg.md")" "**Issue:** jacerider/pkg#3"
 assert_contains "the second candidate for the same plan is folded" "$out" "ISSUE jacerider/other#4: closed — folded into p1"
@@ -405,6 +405,23 @@ assert_contains "the folded issue points at the plan's issue" "$(cat "$FAKE_GH_S
 assert_contains "other.md gains its Issue line" "$(cat "$S/docs/improvements/other.md")" "**Issue:** jacerider/other#4"
 assert_contains "a same-backlog candidate absorbed by the plan is folded too" "$out" "ISSUE jacerider/pkg#5: closed — folded into p1"
 assert_eq "the absorbed candidate is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/5.state")"
+
+# A refresh never reopens what adoption (or a fold) closed: a planned entry whose issue is
+# closed IS the record — the local file has no "done" status by design.
+before3="$(cat "$FAKE_GH_STATE/3.comments")"; before5="$(cat "$FAKE_GH_STATE/5.comments")"
+out="$(run_issues "$S" publish-candidate --module pkg --candidate 1 2>&1)"; code=$?
+assert_exit "re-publishing the adopted candidate exits 0" 0 "$code"
+assert_contains "it updates the adopted issue" "$out" "ISSUE jacerider/pkg#3: updated"
+assert_not_contains "it never reopens an adopted issue" "$out" "reopened"
+assert_eq "the adopted issue stays CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/3.state")"
+assert_contains "the adopted label survives a refresh" "$(cat "$FAKE_GH_STATE/3.labels")" "adopted"
+assert_not_contains "no planned label is reintroduced" "$(cat "$FAKE_GH_STATE/3.labels")" "status:planned"
+assert_eq "no comment is added to the adopted issue" "$before3" "$(cat "$FAKE_GH_STATE/3.comments")"
+out="$(run_issues "$S" publish-candidate --module pkg --candidate "Absorbed by the first" 2>&1)"; code=$?
+assert_eq "the folded issue stays CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/5.state")"
+assert_contains "the folded issue keeps rejected" "$(cat "$FAKE_GH_STATE/5.labels")" "rejected"
+assert_not_contains "the folded issue is not relabelled adopted" "$(cat "$FAKE_GH_STATE/5.labels")" "adopted"
+assert_eq "no comment is added to the folded issue" "$before5" "$(cat "$FAKE_GH_STATE/5.comments")"
 
 : > "$FAKE_LOG"
 out="$(run_issues "$S" publish-plan --plan p1 2>&1)"; code=$?
