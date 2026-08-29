@@ -114,6 +114,8 @@ test('parsePlanSite: the word after `on` directly behind the plan link, and noth
   assert.equal(parsePlanSite('planned → `docs/plans/neo-image-alt-text/` on wps — note'), 'wps');
   assert.equal(parsePlanSite('planned → docs/plans/neo-image-alt-text on wps (#12)'), 'wps');
   assert.equal(parsePlanSite('docs/plans/x/ on my-site_2'), 'my-site_2');
+  assert.equal(parsePlanSite('planned → docs/plans/neo-image-alt-text/ elsewhere (#12)'), 'elsewhere');
+  assert.equal(parsePlanSite('planned → docs/plans/a/ (elsewhere in the tail)'), undefined);
 
   // No token, no site — including the real wps value, which says `on` further down the tail
   // (`was blocked on docs/plans/…`). That is prose, not a site.

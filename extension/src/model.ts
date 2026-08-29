@@ -280,6 +280,7 @@ export function candidateState(
       // Planned on a different site: the plan is where the status says it is, and whether it
       // shipped is on the package's issue, not anywhere this workspace can read. Nothing here
       // is waiting on it.
+      if (candidate.planSite === 'elsewhere') return 'elsewhere';
       if (candidate.planSite && site && candidate.planSite !== site) return 'elsewhere';
       // A link to a plan that is not here — with no site token, or naming this very site — may
       // mean the plan was never written. Filing that under Done is exactly how it would stay

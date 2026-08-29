@@ -104,7 +104,12 @@ async function main(): Promise<void> {
       // `elsewhere` is the one state whose useful detail is not the state name.
       const describe = (c: (typeof backlog.candidates)[number]) => {
         const state = stateOf(c);
-        const label = state === 'elsewhere' ? `planned on ${c.planSite}` : state;
+        const label =
+          state === 'elsewhere'
+            ? c.planSite === 'elsewhere'
+              ? 'planned elsewhere'
+              : `planned on ${c.planSite}`
+            : state;
         return c.issue ? `${label} #${c.issue.number}` : label;
       };
       const total = backlog.candidates.length;

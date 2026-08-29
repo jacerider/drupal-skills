@@ -346,8 +346,10 @@ function candidateTooltip(
   } else if (state === 'elsewhere') {
     // The plan is in another site's uncommitted docs/plans/, which this workspace cannot see.
     // Whether it shipped is on the package's issue; the extension links there and reads nothing.
+    const where =
+      candidate.planSite === 'elsewhere' ? '**Planned elsewhere**' : `**Planned on \`${candidate.planSite}\`**`;
     md.appendMarkdown(
-      `**Planned on \`${candidate.planSite}\`** as \`${candidate.planLink}\`. That site holds the ` +
+      `${where} as \`${candidate.planLink}\`. Another site holds the ` +
         'plan; whether it shipped is recorded on the package issue, not here.\n\n',
     );
   } else if (state === 'orphaned') {
@@ -391,8 +393,9 @@ function candidateDescription(
     case 'in-flight':
       return plan ? `planned → ${plan}` : 'planned';
     case 'elsewhere':
-      // The site is the useful fact: the plan name is unreachable from here anyway.
-      return `planned on ${candidate.planSite}`;
+      // The site is the useful fact: the plan name is unreachable from here anyway. An entry
+      // pulled in from the package's issue only knows it was elsewhere.
+      return candidate.planSite === 'elsewhere' ? 'planned elsewhere' : `planned on ${candidate.planSite}`;
     case 'orphaned':
       return `planned → ${plan} (not in this workspace)`;
     case 'settled':

@@ -113,8 +113,10 @@ decisions are open, and closing open decisions is exactly this skill's job.
      each resulting ticket verifies at.
   6. **Out of scope** — the neighbouring candidates this plan deliberately does not absorb.
 - Write the spec as usual (Step 4), then update the backlog entry:
-  `planned → docs/plans/{plan}/ on {site}` — the contract's DDEV project name, so a site
-  that later meets the entry through the package's issue knows where the plan lives.
+  `planned → docs/plans/{plan}/ on {site}` — the contract's DDEV project name, so this
+  site's own sidebar can tell its plans from ones pulled in from the package's issues,
+  which never name a site (the package repositories are public; those entries read
+  `elsewhere`).
 - An interview may honestly **kill the candidate** — that is a success, not a failure.
   Mark it `rejected — {reason}` in the backlog, offer an ADR on the three-part test so a
   future scan does not re-suggest it, and write no spec. Then

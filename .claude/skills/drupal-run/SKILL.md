@@ -562,7 +562,7 @@ leave the whole run on its feature branches rather than half-adopting.
 
 **A halted run never gets this offer.** Its work is unverified past the failing ticket;
 the halt report's resume-or-rollback paths are the only ones on the table. Its issue gets a
-comment instead — `issues.sh comment {owner-module} {n} --body "halted on {site} at ticket
+comment instead — `issues.sh comment {owner-module} {n} --body "halted at ticket
 {NN}: GATE {name} — {reason}"` — when `plan.md` carries an `**Issue:**` line.
 
 ## Done when

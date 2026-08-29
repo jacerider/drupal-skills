@@ -553,8 +553,10 @@ plan_adopted() { # <plan.md> -> 0 adopted, 1 not; ADOPT_REASON explains
 
 render_candidate_body() { # <backlog file> <heading line> <module> <ordinal> -> stdout
   backlog_block "$1" "$2"
-  printf '\n\n---\n_Candidate %s of `%s` on **%s**. Body rendered by the Drupal pipeline from `docs/improvements/%s.md`; edits here are overwritten._\n' "$4" "$3" "$SITE_NAME" "$3"
-  printf '<!-- drupal-pipeline site=%s module=%s candidate=%s -->\n' "$SITE_NAME" "$3" "$4"
+  # Nothing rendered here names the site: the package's repository is public and installed
+  # by many sites, and the plan name identifies the work without identifying a client.
+  printf '\n\n---\n_Candidate %s of `%s`. Body rendered by the Drupal pipeline from the planning site'"'"'s `docs/improvements/%s.md`; edits here are overwritten._\n' "$4" "$3" "$3"
+  printf '<!-- drupal-pipeline module=%s candidate=%s -->\n' "$3" "$4"
 }
 
 render_plan_section() { # <plan dir> <adopted: yes|no> <reason> -> stdout
@@ -567,7 +569,7 @@ render_plan_section() { # <plan dir> <adopted: yes|no> <reason> -> stdout
     status="spec written, tickets not yet"
   fi
   title="$( [ -f "$spec" ] && spec_title "$spec" )"
-  printf '\n\n## Plan — `%s` on **%s**\n\n' "$plan" "$SITE_NAME"
+  printf '\n\n## Plan — `%s`\n\n' "$plan"
   [ -n "$title" ] && printf '**Spec:** %s\n' "$title"
   if [ "$2" = "yes" ]; then
     printf '**Status:** %s — adopted (%s)\n' "${status:-unknown}" "$3"
@@ -589,7 +591,7 @@ render_plan_section() { # <plan dir> <adopted: yes|no> <reason> -> stdout
     printf '\n### Commits\n\n'
     awk 'BEGIN { FS = "\t" } { printf "- `%s` `%s` — %s\n", $1, $2, $3 }' "$TMPD/commits"
   fi
-  printf '\n<!-- drupal-pipeline site=%s plan=%s -->\n' "$SITE_NAME" "$plan"
+  printf '\n<!-- drupal-pipeline plan=%s -->\n' "$plan"
 }
 
 # ---------------------------------------------------------------------------
@@ -688,14 +690,14 @@ publish_candidate() {
   cur="$(gh_state "$slug" "$n")"
   if [ "$state" = "closed" ] && [ "$cur" != "CLOSED" ]; then
     reason="$(status_reason "$status")"
-    gh_close "$slug" "$n" "Rejected on $SITE_NAME: ${reason:-see the entry}" || { err "gh issue close failed on $slug#$n"; return 1; }
+    gh_close "$slug" "$n" "Rejected: ${reason:-see the entry}" || { err "gh issue close failed on $slug#$n"; return 1; }
     say "ISSUE $slug#$n: closed — rejected"
   elif [ "$state" = "open" ] && [ "$cur" = "CLOSED" ]; then
     # The entry was set back to open (or planned) by hand — a reopening is a decision, and
     # the note after the status word is its reason: "open — reopened 2026-08-28: why".
     note="$(printf '%s' "$status" | tr -d '`*' | sed 's/^[[:space:]]*[A-Za-z]*[[:space:]]*[—-]*[[:space:]]*//')"
     gh_reopen "$slug" "$n" || { err "gh issue reopen failed on $slug#$n"; return 1; }
-    gh_comment "$slug" "$n" "Reopened on $SITE_NAME${note:+: $note}" || true
+    gh_comment "$slug" "$n" "Reopened${note:+: $note}" || true
     say "ISSUE $slug#$n: reopened — $kind"
   fi
   PC_ISSUE="$slug#$n"
@@ -833,9 +835,9 @@ EOF
   fi
   if [ "$state" = "closed" ] && [ "$(gh_state "$slug" "$n")" != "CLOSED" ]; then
     if [ "$adopted" = "yes" ]; then
-      gh_close "$slug" "$n" "Adopted on $SITE_NAME: $reason." || { err "gh issue close failed on $slug#$n"; return 1; }
+      gh_close "$slug" "$n" "Adopted: $reason." || { err "gh issue close failed on $slug#$n"; return 1; }
     else
-      gh_close "$slug" "$n" "Closed from $SITE_NAME (--close)." || { err "gh issue close failed on $slug#$n"; return 1; }
+      gh_close "$slug" "$n" "Closed (--close)." || { err "gh issue close failed on $slug#$n"; return 1; }
     fi
     say "ISSUE $slug#$n: closed — adopted"
   fi
@@ -849,7 +851,7 @@ EOF
     cslug="$(slug_of "$cabs")" || continue
     ensure_labels "$cslug" || continue
     cfile_f="$SITE/docs/improvements/$cmodule.md"
-    printf 'Folded into `%s`, tracked at %s#%s.\n\n<!-- drupal-pipeline site=%s module=%s candidate=%s -->\n' "$plan" "$slug" "$n" "$SITE_NAME" "$cmodule" "$cord" > "$TMPD/body.fold"
+    printf 'Folded into `%s`, tracked at %s#%s.\n\n<!-- drupal-pipeline module=%s candidate=%s -->\n' "$plan" "$slug" "$n" "$cmodule" "$cord" > "$TMPD/body.fold"
     if [ -n "$cissue" ]; then
       cn="${cissue##*#}"; cslug="${cissue%#*}"
       gh_update "$cslug" "$cn" "$(printf '%s' "$ctitle" | tr -d '`')" "$TMPD/body.fold" "$LABEL_ALL,$LABEL_REJECTED" 2>/dev/null || true

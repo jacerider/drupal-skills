@@ -35,8 +35,10 @@ Ticket rows expand to their acceptance criteria, which the run checks off in pla
 A plan or candidate that carries an `**Issue:** owner/name#N` line — the GitHub issue on the
 package repo, the pipeline's cross-site record of a unit of work — shows `#N` on the end of its
 row, and **Open GitHub Issue** opens it in a browser. A candidate whose status reads
-`planned → docs/plans/… on wps` from a site that is not `wps` shows as `planned on wps`
-rather than as a plan gone missing (see *Shipped is derived, not recorded*, below).
+`planned → docs/plans/… on wps` from a site that is not `wps`, or `planned → … elsewhere`
+(an entry pulled in from the package's issue, which never names a site), shows as
+`planned on wps` / `planned elsewhere` rather than as a plan gone missing (see *Shipped is
+derived, not recorded*, below).
 
 ## Actions
 
@@ -154,6 +156,7 @@ rather than copied into the backlog where two records would drift:
 | `planned → X`, X is complete | that plan's `Status: complete` | **shipped**, under Done |
 | `planned → X`, X is running | that plan's state | in flight, listed live |
 | `planned → X on S`, X is absent, S is another site | the status tail's site token | **planned on S**, under Done |
+| `planned → X elsewhere`, X is absent | the literal `elsewhere` (an entry pulled in from the package issue) | **planned elsewhere**, under Done |
 | `planned → X`, X is absent | — | **orphaned**, listed live with a warning |
 | `rejected — …` | — | settled, under Done |
 
@@ -165,7 +168,10 @@ plan lives in one site's uncommitted `docs/plans/`, but the backlog naming it is
 site that installs the package — so `/drupal-spec` records *which* site as the DDEV project
 name on the status tail (`planned → docs/plans/… on wps`), and the extension reads its own
 site's name from `.claude/drupal.md`. When the two differ, the candidate is finished as far as
-this workspace is concerned and files under Done as `planned on wps`. Whether that work
+this workspace is concerned and files under Done as `planned on wps`. An entry that
+`/drupal-improve` pulled in from the package's GitHub issue reads `elsewhere` instead of a
+site name — the issues never name a site, because the package repositories are public — and
+files the same way as `planned elsewhere`. Whether that work
 **shipped** is recorded on the package's GitHub issue — the record that outlives any one
 site's `docs/` — and the extension does not read it: a workspace without the plan sees
 `planned on wps` and the issue number, and the issue is one click away. A workspace with no

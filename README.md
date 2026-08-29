@@ -126,7 +126,10 @@ authored there, re-running changes nothing, and the entry, `plan.md` and `spec.m
 `**Issue:** owner/name#n` so every later step finds the same issue. Specs, tickets and runs
 stay local files: the site repos are not on GitHub, and the run's ledger is machine-written
 and re-read every loop. `CONTEXT.md` and ADRs are the other direction — documentation that
-travels *with* the package (§3); one site's work state never does.
+travels *with* the package (§3); one site's work state never does. **Nothing sent to GitHub
+names a site** — the package repositories are public, so bodies, markers and comments carry
+the plan name and never the DDEV project; another site pulling an entry in records it as
+`planned → … elsewhere`.
 
 **Needs `gh auth login` once.** Without it — or offline, or for a site-only module with no
 GitHub remote — every skill still writes the local file and prints one `LOCAL` line; nothing
@@ -311,7 +314,8 @@ tickets, every backlog with its candidates, a status-bar line while a run is in 
 one-click prompts for the next skill. It watches the filesystem and never consults git or
 the network — the pipeline's outputs are uncommitted by design. Candidates and plans show
 their `#n` with an *Open GitHub Issue* action (a browser tab, nothing sent), and a candidate
-whose plan lives on another site reads `planned on <site>`. Install, reinstall after a change,
+whose plan lives on another site reads `planned on <site>` or `planned elsewhere`. Install,
+reinstall after a change,
 and what it deliberately will not do: [extension/README.md](extension/README.md).
 
 ## Extending — a site joins the pipeline without editing it

@@ -149,17 +149,21 @@ export function parsePlanLink(value: string | undefined): string | undefined {
 }
 
 /**
- * The site a `planned → docs/plans/<name>/ on <site>` status was planned on.
+ * The site a `planned → docs/plans/<name>/ on <site>` status was planned on, or the literal
+ * `elsewhere` for `planned → docs/plans/<name>/ elsewhere`.
  *
  * A plan lives in one site's uncommitted `docs/plans/`, but the backlog that names it can be
- * read from any site that installs the package — so the status tail records *which* site, as
- * the DDEV project name. The token has to follow the plan link directly: `on` is an ordinary
- * word further down the free-text tail (`… was blocked on docs/plans/…`), and reading it from
- * anywhere in the tail would invent a site out of prose.
+ * read from any site that installs the package. A site's own `/drupal-spec` records *which*
+ * site on the status tail, as the DDEV project name; an entry pulled in from the package's
+ * GitHub issue reads `elsewhere` instead, because the issues never name a site (the package
+ * repositories are public). The token has to follow the plan link directly: `on` is an
+ * ordinary word further down the free-text tail (`… was blocked on docs/plans/…`), and reading
+ * it from anywhere in the tail would invent a site out of prose.
  */
 export function parsePlanSite(value: string | undefined): string | undefined {
   if (!value) return undefined;
-  return /docs\/plans\/[A-Za-z0-9._-]+\/?`?\s+on\s+([A-Za-z0-9_-]+)/.exec(value)?.[1];
+  const match = /docs\/plans\/[A-Za-z0-9._-]+\/?`?\s+(?:on\s+([A-Za-z0-9_-]+)|(elsewhere)\b)/.exec(value);
+  return match?.[1] ?? match?.[2];
 }
 
 /** `owner/name#N` — the GitHub issue on the package repo, as an `**Issue:**` line records it. */
