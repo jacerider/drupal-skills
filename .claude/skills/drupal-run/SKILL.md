@@ -93,6 +93,13 @@ Also refuse if **another** plan under `docs/plans/` has `Status: in_progress` �
 interleaved on one database cannot be told apart afterwards. Resume that plan, or roll it
 back with its own Run record, first.
 
+**A `## Critique` section in `plan.md` with a `**blocking**` line not yet reworded
+`accepted —`** is a question, not a refusal — asked through the AskUserQuestion tool before
+the snapshot, naming every such finding: *fix the plan first* (Recommended — edit the spec,
+then `/drupal-tickets {plan}`) / *run anyway*, which rewords each line
+`- accepted — {finding}: run {YYYY-MM-DD}`. The critique exists because nobody approved that
+ticket table (`/drupal-review`, plan mode); the person starting the run is the first who can.
+
 ### 1b. Re-verify every target repository live
 
 The contract's Repositories table is policy plus a *cache* of mechanical state, and Composer

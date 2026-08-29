@@ -77,6 +77,7 @@ material, not vendored dependencies.
 | Triage state machine and agent briefs | `mattpocock-skills/skills/engineering/triage/` |
 | Writing instructions agents actually follow | `mattpocock-skills/skills/productivity/writing-for-agents/SKILL.md` |
 | Module scanning for improvement candidates, graded and recorded | `mattpocock-skills/skills/engineering/improve-codebase-architecture/SKILL.md` (adapted) |
+| The independence gate applied *before* the run — a plan written unattended is critiqued by readers that did not write it; the dominant-pattern check; the mandatory Unverified line | `brandonsimpson/devils-advocate` (the idea only — see below) |
 
 ### What we deliberately do not take
 
@@ -123,6 +124,15 @@ an oversight.
   time is ~20 minutes a ticket, linear; what read as "hours" was one run finishing in 43
   minutes and waiting 7 hours on the adoption question, so the report now stamps when the
   run finished and the Run log stamps every attempt.
+- **devils-advocate's plugin, criteria, hooks and ledger** (asked 2026-08-28). Its code-mode
+  critique is what `/drupal-review`'s two axes and `/drupal-run`'s verifier already do,
+  Drupal-shaped; its 22 plan criteria are TS/web-flavoured (Zod, barrel exports, env vars)
+  and a fixed list invites PASS-with-a-note filler; the commit-nag hook would fire on every
+  pipeline commit; its `.devils-advocate/` session log duplicates the plan ledger and the
+  package issues; and it is a plugin, which this pipeline never depends on. Taken: the
+  independence gate at the one point nothing had it — a plan written with `--auto` or in a
+  batch, critiqued by two fresh subagents (Fit, Executability) before `/drupal-run` spends
+  an hour on it, recorded as `## Critique` in `plan.md` and asked about at pre-flight.
 - **domain-modeling's `CONTEXT-MAP.md`.** Its multi-context layout is right — one glossary
   per bounded context — but the map file is a cache of what the site contract's Repositories
   table already says, and here the contexts *are* the repositories. The first wps trial

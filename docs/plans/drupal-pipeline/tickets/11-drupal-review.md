@@ -43,3 +43,13 @@ before `/drupal-run` is trusted.
   list. Step 5 added: state live-or-latent per confirmed finding (that call decides
   adopt-now versus fix-first, since nothing publishes until pkg push), then triage every
   finding into backlog candidates, fix-before-adopt, or out-loud acceptance.
+- **Plan mode (2026-08-28, prompted by brandonsimpson/devils-advocate):** the one place the
+  pipeline had no independent reader was a plan written with `--auto` or in a batch — the
+  ticket table approved by nobody, the assumed decisions unread, the next step ~20 minutes
+  a ticket. A plan name with no `feature/{plan}` anywhere and a `ready`/`drafting` plan now
+  gets the same two-subagent shape aimed at the spec and tickets (Fit: evidence, ADRs,
+  dominant pattern, shared-package scope, public surface, assumed decisions;
+  Executability: coverage both ways, provable at the tier, edges, self-contained tickets,
+  targets), recorded as `## Critique` in `plan.md`. Runs by itself from
+  `/drupal-tickets --auto` and from the `/drupal-backlog` orchestrator after each plan;
+  `/drupal-run` pre-flight asks about unresolved blocking findings.

@@ -10,8 +10,10 @@ disable-model-invocation: true
 Turn a module's improvement backlog into ready plans while you are elsewhere. Thin
 orchestration over two skills that already know how to work unattended: for each chosen
 candidate, a fresh subagent follows `/drupal-spec` in candidate mode with `--auto`, then
-`/drupal-tickets --auto` on the plan it wrote. The real deliverable is the closing
-**portfolio pass** — one table to review instead of N spec files.
+`/drupal-tickets --auto` on the plan it wrote — and this session, not that subagent, then
+critiques the plan through `/drupal-review`'s plan mode before the next candidate starts.
+The real deliverable is the closing **portfolio pass** — one table to review instead of N
+spec files.
 
 **It plans; it never runs.** N runs back-to-back would mean N snapshots, N adoption
 verdicts, and cross-plan branch entanglement. Plans come out of here; `/drupal-run` takes
@@ -75,7 +77,7 @@ Site root: {absolute path}. Work there.
    and keep this plan to what is distinct.
 4. Leave everything uncommitted. Run nothing, snapshot nothing, branch nothing.
 5. Your final line is EXACTLY one of:
-   PLANNED {plan} tickets={n} tiers={comma list} targets={comma list} assumed={m}
+   PLANNED {plan} tickets={n} tiers={comma list} targets={comma list} assumed={m} critique=deferred
    NEEDS_DECISION {candidate}: {the one question, verbatim}
    FAILED {candidate}: {reason}
 ```
@@ -93,7 +95,12 @@ Per result:
   entry if the subagent left it behind; never fix the plan. The spec and tickets skills it
   followed each ran `issues.sh publish-plan`; if neither `ISSUE` receipt appears in the
   subagent's output, run `.claude/skills/drupal-improve/issues.sh publish-plan --plan {plan}`
-  once here.
+  once here. **Then critique the plan before the next candidate starts**: follow
+  `.claude/skills/drupal-review/SKILL.md`, plan mode, for `{plan}` — this session spawns
+  its two subagents (a subagent cannot, which is what `critique=deferred` means), the
+  section lands in `plan.md`, nothing is asked. The subagent that wrote the plan never
+  grades it; that independence is the point of doing it from here. Carry the counts of
+  blocking findings and notes to the table.
 - **`NEEDS_DECISION`** — the candidate hit a question auto mode would not answer. Leave it
   `open`, append `needs decision: {question}` to its entry, continue. Planning shares no
   state, so skipping is safe — this is the one place the pipeline continues past a stop.
@@ -112,15 +119,16 @@ After the last candidate, the part a loop could not do:
 ```markdown
 ## Batch — {module}, {YYYY-MM-DD}
 
-| Plan | Tickets | Tiers | Targets | Assumed | From candidate |
-|---|---|---|---|---|---|
-| {plan} | {n} | {…} | {…} | {m} | {n — name} |
+| Plan | Tickets | Tiers | Targets | Assumed | Critique | From candidate |
+|---|---|---|---|---|---|---|
+| {plan} | {n} | {…} | {…} | {m} | {b} blocking · {k} notes | {n — name} |
 
 **Overlaps:** {plan A ↔ plan B: same target {repo} / config object {name} / file {path}}
 **Suggested run order:** {strongest first; overlapping plans adjacent, the one the other
-builds on first; one line of why}
-**Assumed decisions, aggregated:** {per plan, the ones most likely to want a human —
-load-bearing interface or migration choices first}
+builds on first; one line of why — a plan with a blocking finding runs after it is fixed}
+**Blocking findings:** {per plan, each blocking line from its `## Critique`, verbatim}
+**Assumed decisions, aggregated:** {per plan, the ones most likely to want a human — the
+ones the Fit axis named first, then load-bearing interface or migration choices}
 **Skipped:** {candidate — needs decision: {question}} · {candidate — failed: {reason}}
 ```
 
@@ -132,8 +140,9 @@ expected config objects, shared files named — not from memory of what the suba
 
 End by naming the first command in the suggested order:
 
-> Review the table, then `/drupal-run {first-plan}` — one plan at a time, `/drupal-review`
-> and adopt between runs.
+> Review the table — the blocking findings first, each is a plan `/drupal-run` will ask
+> about — then `/drupal-run {first-plan}`, one plan at a time, `/drupal-review` and adopt
+> between runs.
 
 Everything written is uncommitted workspace; nothing was run, snapshotted, or branched.
 

@@ -31,3 +31,9 @@ It plans; it never runs.
 - Live verification on a real backlog is deferred to the site trial, as for tickets 03–15.
 - `/drupal-spec` and `/drupal-tickets` gained "In a batch" sections: with no user on the
   other end of a subagent, a would-be question is returned as `NEEDS_DECISION`, not asked.
+- **Critique per plan (2026-08-28):** the batch's plans reached `ready` with no reader —
+  the six neo_image plans on wps came out this way. After each `PLANNED`, the orchestrator
+  now runs `/drupal-review`'s plan mode on the plan (the writing subagent cannot spawn and
+  must not grade its own work — `critique=deferred` in its final line); the portfolio table
+  gains a Critique column and a **Blocking findings** line, and the hand-off says to read
+  those first.

@@ -17,7 +17,7 @@ nothing is promoted to `~/.claude/skills` until it passes. Design record:
 | `/drupal-spec [request \| module N] [--auto]` | Interview a request into a spec | ✅ |
 | `/drupal-tickets [plan] [--auto]` | Break a spec into tiered tickets with a validated DAG | ✅ |
 | `/drupal-run [plan]` | Execute the tickets unattended; commit per repository; report | ✅ |
-| `/drupal-review <target>` | Review a branch on two axes, across every repo it touches | ✅ |
+| `/drupal-review <target>` | Review a branch on two axes across every repo — or critique a plan before it runs | ✅ |
 | `/drupal-triage` | Intake state machine for incoming requests | after trial |
 | `/drupal-handoff` | Compact an interrupted run for a fresh context | after trial |
 
@@ -98,8 +98,10 @@ recommended — then it walks the list **serially**: a fresh subagent per candid
 `/drupal-spec --auto` then `/drupal-tickets --auto`, so each plan is written in its own
 context and later candidates can see earlier plans. A candidate that hits a genuinely
 unrankable question is skipped and left `open` with the question recorded; the batch
-continues. It ends with one **portfolio table** — plans, tickets, tiers, targets, assumed
-decisions, cross-plan overlaps — and a suggested run order, appended to the backlog file.
+continues. After each plan, the orchestrator — never the subagent that wrote it —
+critiques it (§6, plan mode) before the next candidate starts. It ends with one
+**portfolio table** — plans, tickets, tiers, targets, assumed decisions, blocking
+findings, cross-plan overlaps — and a suggested run order, appended to the backlog file.
 It plans; it never runs. Then `/drupal-run` one plan at a time, reviewing between.
 
 ## 2c — GitHub issues: the cross-site record of a package's work
@@ -270,6 +272,22 @@ across every repository the branch touches, and on branches the pipeline didn't 
 ends with a **disposition**: each confirmed finding is called live or latent, then filed
 as an improvement candidate, marked fix-before-adopt, or accepted out loud — never just
 left on the table.
+
+**Plan mode — before the run.** Name a plan that has not run (status `ready`, no
+`feature/<plan>` anywhere, or pass `--plan`) and the same two-subagent shape critiques the
+spec and its tickets instead of a diff: **Fit** (does it remove the evidenced defect or a
+symptom; does it contradict an ADR or the glossary; does it bypass how the module already
+does the same thing; unasked-for behaviour in a shared package; public surface changed
+without expand–contract; which assumed decisions a maintainer might have taken
+differently) and **Executability** (every requirement lands in a ticket and nothing more;
+criteria provable at the tier; edges real; tickets self-contained; targets legal). Findings
+are **blocking** or notes, quoted to the line, recorded as `## Critique` in `plan.md`. It
+runs by itself wherever no person approved the ticket table — `/drupal-tickets --auto` and
+every `/drupal-backlog` plan — and `/drupal-run` pre-flight asks about any blocking finding
+not yet marked accepted before taking the snapshot. The idea is
+[devils-advocate](https://github.com/brandonsimpson/devils-advocate)'s independence gate,
+applied at the one point this pipeline had no independent reader; the plugin itself is not
+used.
 
 ## The sidebar — [extension/](extension/)
 

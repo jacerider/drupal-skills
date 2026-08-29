@@ -38,6 +38,19 @@ end with the exact line `NEEDS_DECISION {plan}: {question}`; a mechanical failur
 with `FAILED {plan}: {reason}`. The batch records either and continues. Validation is
 never skipped.
 
+## Auto mode: `--auto`
+
+`--auto` means Step 4 does not stop: the table and graph are still shown, then taken as
+approved. Everything else is unchanged — the four validations, `plan.md` before the
+tickets, `ready` last. Because nobody approved that table, **the plan is critiqued once it
+is written**: after 5c, follow `.claude/skills/drupal-review/SKILL.md` in plan mode for this
+plan — two fresh subagents, findings recorded as `## Critique` in `plan.md`, nothing asked.
+Say how many blocking findings it left; `/drupal-run` pre-flight asks about them.
+
+Inside a batch a subagent cannot spawn, so it skips the critique and the batch orchestrator
+runs it — that is what `critique=deferred` in the batch's `PLANNED` line means, and it is
+also the right division: the context that wrote the plan never grades it.
+
 ## No plan named
 
 Selection is deterministic, never improvised. Scan `docs/plans/*/`: a spec is **ticketable**
@@ -230,6 +243,10 @@ table in its body — or creates the issue now, for a spec-first plan whose targ
 were unknown until this step — and records `**Issue:**` in `plan.md`. `LOCAL` on stdout means
 no target is on GitHub or `gh` is not logged in: one line, and nothing waits on it.
 
+Interactively that is the end: the user approved the table in Step 4, and
+`/drupal-review {plan}` is there if they want a second reader before running. Under
+`--auto`, the critique above runs now.
+
 Interrupted before this? The plan stays `drafting`, which is the honest record: the table says
 what was approved, and the gap between it and `tickets/` says exactly how far the writing got.
 Re-run `/drupal-tickets` on the same plan to finish it — do not re-interview.
@@ -242,7 +259,8 @@ place, so an interrupted run resumes from the files alone.
 - Every ticket declares blocked-by, target and tier; every `config` ticket enumerates its
   objects; isolated tags are justified three ways.
 - The graph passed all four validations, and the cycle check ran mechanically.
-- The user approved the exact table and graph that got written.
+- The user approved the exact table and graph that got written — or `--auto` took them, and
+  the plan carries a `## Critique` section (or `critique=deferred` went back to the batch).
 - `plan.md` and `tickets/` exist, numbered in dependency order, every ticket status `pending`.
 - `plan.md` was written **before** the ticket files and its own status ends at `ready` — a
   plan left `drafting` means the writing did not finish.

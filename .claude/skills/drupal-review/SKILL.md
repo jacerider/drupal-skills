@@ -1,7 +1,7 @@
 ---
 name: drupal-review
-description: "Review a branch on two independent axes — Drupal standards, and faithfulness to the spec or ticket that asked for it — across every repository the work touches. Use to review a pipeline run's branch, any feature branch, or changes since a commit, tag, or merge-base."
-argument-hint: "[branch, commit, tag, or plan name]"
+description: "Review a branch on two independent axes — Drupal standards, and faithfulness to the spec or ticket that asked for it — across every repository the work touches; or critique a plan that has not run yet, before /drupal-run spends an hour on it. Use to review a pipeline run's branch, any feature branch, changes since a commit, tag, or merge-base, or a ready plan."
+argument-hint: "[branch, commit, tag, or plan name] [--plan]"
 disable-model-invocation: true
 ---
 
@@ -14,6 +14,14 @@ axes lets one failure hide the other.
 
 Usable on any branch, not only pipeline-generated ones. Ported shape: mattpocock's
 code-review; the Drupal content of the Standards axis is what this adds.
+
+**Two targets, one shape.** A branch — code that exists — gets the Standards and Spec axes
+of Steps 1–5. A plan that has **not run** — `plan.md` `ready` or `drafting`, `feature/{plan}`
+in no repository, or any plan named with `--plan` — gets [plan mode](#plan-mode-a-plan-that-has-not-run):
+the same two fresh subagents, aimed at the spec and its tickets before `/drupal-run` spends
+~20 minutes a ticket on them. Plan mode is what runs by itself wherever no person approved
+the ticket table — `/drupal-tickets --auto`, every `/drupal-backlog` batch — and what
+`/drupal-run` pre-flight reads back.
 
 ## Asking the user
 
@@ -44,6 +52,11 @@ The base defaults to each repository's own main line (`develop` for packages; th
 default branch for the site). Confirm every participating repo has a non-empty diff; drop
 the empty ones and say which participated. A bad ref or an all-empty target fails **here**,
 not inside two parallel subagents.
+
+**A plan name that resolves in no repository** is not a bad ref when `docs/plans/{plan}/plan.md`
+exists with status `ready` or `drafting`: the plan has not run. Say so in one line and go to
+plan mode. (`in_progress` or `complete` with no branch anywhere means the branches were
+deleted after adoption — review the commits by sha, or the plan by `--plan`.)
 
 ## Step 2: Identify the spec source
 
@@ -128,3 +141,101 @@ which is a normal and honest state as long as the findings are filed.
   re-litigates it.
 
 Worth-a-second-look items get the same three ways as a single batch, defaulting to accept.
+
+## Plan mode: a plan that has not run
+
+The same shape — two fresh subagents, side by side, never merged — aimed at
+`docs/plans/{plan}/` before `/drupal-run` spends ~20 minutes a ticket on it. Nothing here
+reads a diff: the object under review is the spec and its tickets, and the question is
+whether the run would build the right thing and get through.
+
+Ported idea: brandonsimpson/devils-advocate's **independence gate** — whoever wrote the plan
+never grades it. Interactively the user is that reader (the spec interview, the ticket-table
+approval); a plan written with `--auto` or in a batch had none, which is why this mode runs
+there by itself, and why a `/drupal-backlog` batch runs it from the orchestrator rather
+than from the subagent that wrote the plan.
+
+### P1. Inputs
+
+`spec.md`, `plan.md`, every `tickets/*.md`, and the site contract; the backlog entry the plan
+came from — the candidate in `docs/improvements/{module}.md` whose status names this plan —
+because its quoted evidence is the problem the spec claims to solve; the owning repository's
+`CONTEXT.md` and `docs/adr/`, and the site's `CONTEXT.md`. A spec-first plan has no
+candidate: say so, and the Fit axis works from the Problem Statement alone.
+
+### P2. Spawn both passes in parallel
+
+One message, two subagents. Each gets absolute paths to the inputs above plus its checklist
+pasted in full, reports **under 400 words**, quotes the spec or ticket line per finding,
+and tags each finding **blocking** — the run would build the wrong thing, or halt — or
+**note**. Each ends with one mandatory `Unverified:` line naming what it did not check; a
+pass that verified everything is not a pass anyone should believe.
+
+**Fit subagent** — does this plan solve the right problem, the way this module does things?
+
+- **The evidence.** Does the Solution remove the failure the candidate's evidence shows, or
+  a symptom of it? A plan that leaves the quoted defect reachable is the finding.
+- **ADRs and glossary.** Does the spec contradict an ADR in the owning repository, use a term
+  `CONTEXT.md` defines differently, or retire one without saying so?
+- **The dominant pattern.** For each kind of operation the spec introduces, grep how the
+  module does the same thing in three to five neighbouring places. Five doing it one way is
+  the convention whether or not anything documents it; a plan that bypasses it — a static
+  call where the module injects, a second base class beside the one every plugin extends —
+  is a finding even when the new way is cleaner.
+- **A shared package.** Anything the spec adds that no requirement asked for ships to every
+  site that installs the module. Name it.
+- **Public surface.** A service id, a method signature, a hook, a config schema that sites
+  call changes by expand–contract or not at all; a spec that changes one in place is
+  blocking.
+- **`## Assumed decisions`.** For each: would a maintainer of this module plausibly have
+  chosen otherwise? Name the load-bearing ones — those are the questions the batch skipped.
+
+**Executability subagent** — would `/drupal-run` get through this, building what the spec says?
+
+- **Coverage both ways.** Every requirement in the spec lands in some ticket's "What to
+  build"; no ticket builds what the spec never asked.
+- **Provable at the tier.** A `unit` ticket's criteria name tests at a real seam, and the
+  module has — or a ticket creates — a `tests/` to hold them; a `config` ticket's expected
+  objects are the complete list; a `visual` ticket's criteria say what the screenshot shows.
+- **Edges.** A ticket whose "What to build" needs something a *later* ticket builds is a
+  wrong or missing edge; an edge nothing justifies is a needless serialisation. Say which.
+- **Self-contained.** The implementer gets the ticket, the spec and the contract, nothing
+  else. A ticket that needs more — a decision the spec never made, a file it cannot find
+  from those three — is a planning bug the run reports as `BLOCKED`; catch it here.
+- **Targets and tiers.** Every `Target:` exists on disk as a checkout and sits in the
+  contract's table with `May commit: yes`; every tier is one the contract can verify.
+
+### P3. Record it in the plan
+
+Append to `plan.md` — the ledger, not this conversation — and present the same text:
+
+```markdown
+## Critique — {YYYY-MM-DD}
+
+### Fit
+- **blocking** — {finding, quoting the line} → {what would resolve it}
+- note — {finding}
+_Unverified:_ {one line}
+
+### Executability
+- …
+_Unverified:_ {one line}
+```
+
+A clean axis is one sentence saying what was read and that it held up. A second critique of
+the same plan appends a new dated section and leaves the old one alone.
+
+### P4. Disposition — when someone is there
+
+Per **blocking** finding, through the AskUserQuestion tool:
+
+- **Fix the plan now (Recommended)** — edit the spec where the finding lives, then
+  `/drupal-tickets {plan}` rewrites the tickets from it (the plan passes through `drafting`
+  again, by that skill's own rules). A finding at the root of the spec goes back to
+  `/drupal-spec` instead, and the backlog entry to `open` with the finding as its note.
+- **Run anyway** — reword the line `- accepted — {finding}: {reason}`. `/drupal-run`
+  pre-flight stops asking about it; the record stays.
+
+Notes need no answer. In an unattended context — `/drupal-tickets --auto`, a batch — nothing
+is asked: the section is written, the counts travel in the summary, and pre-flight is where
+a person first meets the blocking ones.
