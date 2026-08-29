@@ -525,7 +525,8 @@ adopted:
 
 - **Merge into {prior-branch} and switch** — per repository: check out the prior branch,
   `git merge --ff-only feature/{plan}`, delete the feature branch. The clean adopt;
-  `pkg push` stays a separate decision. Then `issues.sh publish-plan --plan {plan} --close`:
+  `pkg push` stays a separate decision, and `/drupal-review {plan}` still works afterwards
+  — it reads the Run record, not the branch. Then `issues.sh publish-plan --plan {plan} --close`:
   the package's issue closes with the adoption comment, now that git can prove it.
 - **Merge and switch, keep the branch** — same, but `feature/{plan}` survives as a marker.
 - **Stay on feature/{plan}** — review first: `pkg tower` for the commits, the browser

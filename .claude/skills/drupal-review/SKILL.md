@@ -36,7 +36,7 @@ this rule ends.
 ## Step 1: Pin the target, across every repository
 
 The review target is whatever was given: a branch, commit, tag, merge-base expression, or a
-plan name (which means `feature/{plan}`). None given → ask.
+plan name (resolved through its `plan.md`, below). None given → ask.
 
 **A working tree here holds several repositories**, and a feature branch created by
 `/drupal-run` exists in each one it touched. Resolve per repository — the site repo plus
@@ -53,10 +53,18 @@ default branch for the site). Confirm every participating repo has a non-empty d
 the empty ones and say which participated. A bad ref or an all-empty target fails **here**,
 not inside two parallel subagents.
 
-**A plan name that resolves in no repository** is not a bad ref when `docs/plans/{plan}/plan.md`
-exists with status `ready` or `drafting`: the plan has not run. Say so in one line and go to
-plan mode. (`in_progress` or `complete` with no branch anywhere means the branches were
-deleted after adoption — review the commits by sha, or the plan by `--plan`.)
+**A plan name resolves through `docs/plans/{plan}/plan.md`**, not only through `feature/{plan}`:
+
+- **No Run record** (status `ready` or `drafting`) → the plan has not run. Say so in one line
+  and go to plan mode.
+- **A Run record** → its `Branches:` line gives, per repository, the base: the recorded
+  `was {branch}@{sha}`. The target is `feature/{plan}` where that branch still exists, else
+  the recorded prior branch — the run was adopted by fast-forward and the branch deleted,
+  which is the usual verdict and changes nothing here. Confirm each sha in the record's
+  `Commits:` list is an ancestor of the target (`git -C "$REPO" merge-base --is-ancestor
+  {sha} {target}`); one that is not means the leg was discarded or rebuilt — say which and
+  stop. Before the merge, after it, and after `pkg push` the diff is the same; the merge is
+  local until the push, and the push is the review's real deadline.
 
 ## Step 2: Identify the spec source
 
@@ -134,8 +142,9 @@ which is a normal and honest state as long as the findings are filed.
   {n}` per new entry, so the package's issue exists from the moment the finding is filed
   (`LOCAL` for site findings — expected). From there the standard path applies:
   `/drupal-spec {module} {n}` → tickets → run.
-- **Fix before adopting** — for anything live, or anything the user wants dead first; the
-  fixes become their own plan and the branch waits.
+- **Fix before adopting — or before `pkg push`, when already adopted** — for anything live,
+  or anything the user wants dead first; the fixes become their own plan, and the branch
+  (or the local `develop`) waits.
 - **Accept** — recorded in the backlog as `rejected — accepted at review: {reason}` and
   published the same way, so the issue closes with that reason and no future scan or review
   re-litigates it.
