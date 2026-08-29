@@ -39,14 +39,16 @@ Only the `drupal-*` directories — the site's own `neo-*` skills stay untouched
 dirt. Start a **new session** in the site directory so they get picked up. To update after
 editing here, re-run the copy; to remove, delete the `drupal-*` directories from the site.
 
-**Who commits what:** the authoring skills (spec, tickets, improve) write files and leave
-them uncommitted — `docs/plans/`, `docs/improvements/`, and the `CONTEXT.md` and `docs/adr/`
-of whichever repository owns them — for you to review and commit in your own conventions;
-the pipeline never counts them as dirt, in any repository — and the `**Issue:**` lines the
-skills write into them (§2c) are ordinary edits to those files. A package's glossary and ADRs sit
-**inside the package** (see §3), so commit them with the package — until you do, that
-package is dirty and `pkg update-all` refuses. The run commits only ticket work, inside each
-target repository. Nothing is ever pushed.
+**Who commits what:** the authoring skills (spec, tickets, improve, triage) write files
+and leave them uncommitted — `docs/plans/`, `docs/improvements/`, and the `CONTEXT.md` and
+`docs/adr/` of whichever repository owns them — for you to review; the pipeline never
+counts them as dirt, in any repository, and the `**Issue:**` lines the skills write into
+them (§2c) are ordinary edits to those files. A package's glossary and ADRs sit **inside
+the package** (see §3). The run commits ticket work inside each target repository, and
+when you choose to **merge** at its last question it first commits the plan's glossary and
+ADRs on the feature branch as their own docs commit (§5) — so adoption leaves no package
+dirty. The site's `docs/plans/` and `docs/improvements/` are the ledger and stay yours to
+commit in your own conventions. Nothing is ever pushed.
 
 ## 1 — `/drupal-setup` (once per site)
 
@@ -308,8 +310,10 @@ The morning report lists every commit (repository, subject, ticket), repeats the
 block, and on a halt names the ticket, the gate, and its output. Every target repo is left
 **checked out on `feature/<plan>`, un-merged** — the site runs the result while you review.
 A completed run then **asks** whether to merge into `develop` and switch (ff-only, across
-all repos or none); saying no leaves the commands in the report for after your Tower
-review. Merging also closes the plan's GitHub issue (§2). A halted run never offers the merge. Resume with `/drupal-run <plan>` — progress
+all repos or none); a yes first commits the plan's `CONTEXT.md` and ADR changes on the
+feature branch as a docs commit per repository (site-reference check included), so the
+package is clean after adoption; saying no leaves everything as the run left it and the
+commands in the report for after your Tower review. Merging also closes the plan's GitHub issue (§2). A halted run never offers the merge. Resume with `/drupal-run <plan>` — progress
 lives in the ticket files, so it continues rather than restarts.
 
 ## 6 — `/drupal-review <branch|plan>` (before you keep it)

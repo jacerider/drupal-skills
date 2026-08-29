@@ -510,7 +510,10 @@ the implementer's NOTES line and the verify log path docs/plans/{plan}/.verify/N
 
 ## Uncommitted, by design
 The ledger updates in docs/plans/{plan}/ (run record, ticket statuses, checked criteria)
-are left uncommitted for your review — commit them in your own conventions.
+are left uncommitted for your review — commit them in your own conventions. The plan's
+glossary and ADR changes ({repo}: CONTEXT.md, docs/adr/NNNN-…) are committed on
+feature/{plan} the moment you choose to merge below, as their own docs commit.
+{any ADR that belongs to another plan's issue, named, and left alone}
 {plus the pre-existing site dirt list from the Run record, restated so nothing the run
 did not touch gets attributed to it}
 
@@ -545,11 +548,12 @@ has been presented, ask through the **AskUserQuestion tool** — one question co
 and adopting half of it leaves a site commit referencing package changes that were not
 adopted:
 
-- **Merge into {prior-branch} and switch** — per repository: check out the prior branch,
-  `git merge --ff-only feature/{plan}`, delete the feature branch. The clean adopt;
-  `pkg push` stays a separate decision, and `/drupal-review {plan}` still works afterwards
-  — it reads the Run record, not the branch. Then `issues.sh publish-plan --plan {plan} --close`:
-  the package's issue closes with the adoption comment, now that git can prove it.
+- **Merge into {prior-branch} and switch** — per repository: commit the plan's
+  documentation (below), check out the prior branch, `git merge --ff-only feature/{plan}`,
+  delete the feature branch. The clean adopt; `pkg push` stays a separate decision, and
+  `/drupal-review {plan}` still works afterwards — it reads the Run record, not the branch.
+  Then `issues.sh publish-plan --plan {plan} --close`: the package's issue closes with the
+  adoption comment, now that git can prove it.
 - **Merge and switch, keep the branch** — same, but `feature/{plan}` survives as a marker.
 - **Stay on feature/{plan}** — review first: `pkg tower` for the commits, the browser
   for the behaviour, and `/drupal-review {plan}` for the two-axis pass across every
@@ -559,6 +563,30 @@ Before merging anything, pre-check every repository:
 `git -C "$REPO" merge-base --is-ancestor {prior-branch} feature/{plan}` — all must pass, or
 something else moved a prior branch mid-run: merge **nothing**, name the repository, and
 leave the whole run on its feature branches rather than half-adopting.
+
+**The documentation commit.** Adopting is the review the workspace was waiting for, so a
+merge answer first commits **this plan's documentation** on `feature/{plan}`, per target
+repository, as its own commit — the glossary and the decisions belong with the code they
+describe, and a package left dirty after adoption is what blocks `pkg update-all`:
+
+- `CONTEXT.md` when it is dirty — the glossary is cumulative and says what the words mean
+  now, so whichever plan adopts first carries it.
+- Every dirty `docs/adr/*.md` whose `**Issue:**` line names this plan's issue (the
+  `**Issue:**` in `plan.md`), or that names no issue when the plan has none. An ADR that
+  names **another** issue belongs to a plan not yet adopted: leave it, and list it in the
+  report as left uncommitted with the issue it belongs to.
+- In a package, `"{skill-base-dir}/site-refs.sh" --site="{site root}" --repo={package} --staged`
+  first — an ADR is the likeliest place a site name lands. A hit means the documentation
+  stays uncommitted and the report quotes the lines; the merge still proceeds, because the
+  code was verified and the prose can be fixed by hand.
+- `git -C "$REPO" add {those paths}` — named, never `-A` — then
+  `📝 docs({scope}): glossary and ADR {NNNN} for {plan}` (only the parts that apply), the
+  same Conventional Commits shape as a ticket commit, appended to the Run record and the
+  report's commit table.
+
+The site repo's `docs/plans/` and `docs/improvements/` are not documentation but the
+ledger, and stay yours to commit. **Stay on feature/{plan}** commits nothing: the workspace
+is exactly as the run left it, for review in Tower.
 
 **A halted run never gets this offer.** Its work is unverified past the failing ticket;
 the halt report's resume-or-rollback paths are the only ones on the table. Its issue gets a

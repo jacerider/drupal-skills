@@ -70,6 +70,11 @@ to a shared package is never something discovered later.
   127K–195K tokens — which settled the proposed no-subagent `--speed` mode (spec, "do not
   take"). The Run record now carries `**Started:**`, every Run log heading its wall-clock
   span, and the report a `## Timing` block with a `finished` stamp.
+- **Trial finding (wps, 2026-08-29):** every adopted plan left its package dirty — the
+  spec's `CONTEXT.md` edits and ADRs, which the run never staged by design. Adoption is the
+  review that rule was protecting, so a merge answer now commits the plan's documentation
+  first (CONTEXT.md, and the ADRs whose `Issue:` is this plan's; another plan's ADR is named
+  and left), through `site-refs.sh`, as its own docs commit on the feature branch.
 - **User rule (2026-08-29): a package never names a site.** An audit of every `jacerider/*`
   checkout on wps and coss found the pipeline's own doing (`**Plan:** … on wps` in 17
   ADRs, seven site names in `neo_build` ADR 0001) beside older leaks (`wps.ddev.site` as a
