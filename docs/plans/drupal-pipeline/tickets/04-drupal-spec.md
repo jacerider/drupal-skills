@@ -52,3 +52,11 @@ Output is `docs/plans/<plan>/spec.md` in the format this plan's own spec demonst
   `docs/adr/` live at the package root and travel with it, the site file keeps the site's
   domain, entries cluster by concept at definition grain, and the skill offers once to move
   misplaced sections. Format and placement are vendored in `CONTEXT-FORMAT.md`.
+- Trial finding (wps/coss, 2026-08-28): ADRs do travel — `neo_alchemist`'s 0002, committed
+  in the package and released in 1.1.4, is byte-identical on coss — and they earn their
+  place (`neo_image` 0011 is what stops every future scan re-proposing a collapse that is
+  wrong for `private://`). But "a paragraph is enough" produced eighteen ADRs of 46–125
+  lines in two days, five sections each, every one linking a `docs/plans/` path that exists
+  on one site only. `CONTEXT-FORMAT.md` now gives the shape: forty lines at most, the
+  decision as the title, `Issue:` as the cross-site reference, `Plan:` naming the site. The
+  eighteen are left as committed history.

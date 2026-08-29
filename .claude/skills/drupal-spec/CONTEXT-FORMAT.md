@@ -29,6 +29,41 @@ touches both writes to both files, each its own terms.
 ADRs follow the same rule: `docs/adr/` of the owning repository, numbered past the highest
 existing **in that repository**.
 
+## The ADR shape
+
+An ADR is *where* an entry's rationale goes — and one paragraph of it, not five sections.
+Its readers, in order of how often: the skills (`/drupal-spec` before it interviews,
+`/drupal-improve` so it never re-proposes a decided thing, `/drupal-review` checking a spec
+against it), then any later session on any site the package ships to, then a person asking
+"why is this duplicated?". All three want the decision in the first ten lines.
+
+```markdown
+# NNNN — {the decision, as one sentence}
+
+**Status:** accepted · **Date:** {YYYY-MM-DD}
+**Context:** {repository} — {the concept, in glossary vocabulary}
+**Issue:** {owner/name#n}  ·  **Plan:** `{plan}` on {site}
+
+**Decision.** {two or three sentences: what is so, and what is deliberately not done}
+
+**Why it needs recording.** {one paragraph — the surprising part: what a future reader
+will take for a mistake, and why it is not}
+
+**Rejected.** {one line per alternative: name — why not}
+
+**Cost.** {a paragraph or a line: what this leaves worse, on purpose, and the test that
+pins it}
+```
+
+- **Forty lines at most.** The decision sentence is the title. No Consequences section: a
+  consequence worth keeping is a test, and the Cost line names it.
+- **`Issue:` is the cross-site reference.** The package's GitHub issue exists on every site
+  the ADR travels to; the plan directory exists on one, so `Plan:` carries that site's
+  name. The issue number comes from the backlog entry's `**Issue:**` line (or the plan's);
+  `—` when there is none.
+- **An ADR travels only once it is committed in the package**, then pushed and released
+  like any other file there. `pkg status` shows one that has not.
+
 **The site contract's Repositories table is the context map.** Every repository in it may
 carry a `CONTEXT.md` and a `docs/adr/`; there is no separate map file to keep current.
 Create a file lazily, on the first term that belongs to it.

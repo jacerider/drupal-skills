@@ -202,6 +202,17 @@ section per spec; history and reasoning go to the plan and to ADRs. A site whose
 misplaced section into its package. Rules:
 [CONTEXT-FORMAT.md](.claude/skills/drupal-spec/CONTEXT-FORMAT.md).
 
+**Who reads an ADR, and how it travels.** The skills first: `/drupal-spec` reads the owning
+repository's ADRs before it interviews, `/drupal-improve` treats one as a decision already
+made and never re-proposes it (`neo_image`'s 0011 is what keeps every scan from re-pitching
+a method collapse that is wrong for `private://`), and `/drupal-review`'s plan mode checks
+a spec against them. Then any later session on any site the package ships to; then you, in
+Tower, asking why something is duplicated. A package ADR reaches the other sites by the
+ordinary route — commit it in the package, `pkg push`, release, `pkg update` — and an
+uncommitted or unpushed one reaches nobody; `pkg status` shows both. The shape is forty
+lines at most, the decision as the title, an `Issue:` line as the reference that exists on
+every site (the plan directory exists on one).
+
 ## 4 — `/drupal-tickets [plan] [--auto]` (a spec becomes a plan)
 
 No plan named? It finds the specs that have no tickets yet: exactly one → names it and

@@ -257,8 +257,12 @@ Offer an ADR **only** when all three hold:
 
 All three, or no ADR — and when declining one the user floats, **say which criterion fails**.
 Write accepted ADRs to `docs/adr/NNNN-slug.md` **in the repository that owns the decision** —
-a package's ADR inside the package — numbered past the highest existing there; a paragraph
-is enough. The value is recording *that* and *why*, not filling sections.
+a package's ADR inside the package — numbered past the highest existing there, in the shape
+and within the **forty lines** [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md) gives. The value is
+*that* and *why*, and a reader finds both in the first ten lines; the wps trial's first
+eighteen ran 46–125 lines each, which is the glossary bloat by another door. The `Issue:`
+line is the backlog entry's (or the plan's) `**Issue:**` value — the reference that exists on
+every site — and `Plan:` names this site.
 
 ## Step 4: Write the spec
 
