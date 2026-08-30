@@ -385,6 +385,10 @@ on.
 
 Commit per Part 3's fan-out from the implementer's `CHANGED` and `MESSAGE` lines. Mark the
 ticket `complete`, update its row in `plan.md`, append the commits to the Run record, loop.
+The ticket-status vocabulary is exactly `pending | in-progress | complete | failed` — never a
+synonym ("done" appeared once in a trial and left the finished plan looking live in the
+sidebar, because a reader that cannot parse a status refuses to file the plan as finished).
+A note belongs after a dash on `failed` only, as Part 2 §5 writes it.
 
 ---
 
