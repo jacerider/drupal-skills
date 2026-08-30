@@ -256,6 +256,27 @@ scrub_sites() {
       }
       return out
     }
+    # A count of sites — "roughly thirty sites", "~30 sites", "two of nine sites" — is a
+    # guess dressed as a fact: nobody knows how many sites install a package. The whole
+    # phrase, with any "roughly", "about" or "~" in front of it, becomes "many sites";
+    # "call sites" is code and stays.
+    function counts(line,    low, out, p, m, s, l, before_c) {
+      out = ""; p = 1
+      while (1) {
+        low = tolower(substr(line, p))
+        if (!match(low, /(^|[^a-z0-9])(roughly |about |around |some |~ ?)?([0-9]+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|hundred|dozens?)( [a-z0-9-]+){0,3} sites([^a-z]|$)/)) {
+          out = out substr(line, p); break
+        }
+        s = RSTART; l = RLENGTH; m = substr(low, s, l)
+        if (m ~ /call sites/) { out = out substr(line, p, s + l - 1); p = p + s + l - 1; continue }
+        # keep the leading boundary character and the trailing one
+        before_c = (substr(m, 1, 1) ~ /[a-z0-9~]/) ? "" : substr(m, 1, 1)
+        trail = substr(m, length(m), 1); if (trail ~ /[a-z]/) trail = ""
+        out = out substr(line, p, s - 1) before_c "many sites" trail
+        p = p + s + l - 1; count++
+      }
+      return out
+    }
     {
       line = $0
       # Structural mentions — the status tail ("on wps") and a commit row naming the site
@@ -270,6 +291,7 @@ scrub_sites() {
       for (k = 1; k <= nt; k++) if (T[k] != "") line = repl(line, T[k], "this site")
       for (k = 1; k <= no; k++) if (O[k] != "") line = repl(line, O[k], "another site")
       if (structural) count = before
+      line = counts(line)
       print line
     }
     END { printf "%d\n", count > "/dev/stderr" }
@@ -282,7 +304,7 @@ publish_scrub() {
   local k
   k="$(scrub_sites "$1")"
   if [ "${k:-0}" -gt 0 ]; then
-    say "WARN $2${3:+#$3}: $k site name(s) replaced in the rendered body — reword the local entry so it names no site"
+    say "WARN $2${3:+#$3}: $k site name(s) or count(s) replaced in the rendered body — reword the local entry so it names or counts no site"
   fi
 }
 

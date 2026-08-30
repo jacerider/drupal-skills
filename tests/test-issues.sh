@@ -77,7 +77,7 @@ EOF
 **Category:** bug
 **Strength:** Worth exploring
 **Where:** x, seen on othersite and on fix
-**Friction:** y
+**Friction:** y, shared by roughly thirty sites and 41 Twig call sites
 **Change:** z
 **Blast radius:** internals only
 **Verified by:** lint
@@ -343,7 +343,9 @@ assert_contains "the body carries the footer" "$(cat "$FAKE_GH_STATE/1.body")" "
 assert_contains "a Category: bug entry carries GitHub's bug label" "$(cat "$FAKE_GH_STATE/1.labels")" "bug"
 assert_contains "site names in the quoted entry are replaced" "$(cat "$FAKE_GH_STATE/1.body")" "x, seen on another site and on this site"
 assert_not_contains "the other site's name never reaches the body" "$(cat "$FAKE_GH_STATE/1.body")" "othersite"
-assert_contains "replacements are reported" "$out" "WARN jacerider/pkg: 2 site name(s) replaced"
+assert_contains "a count of sites becomes many sites" "$(cat "$FAKE_GH_STATE/1.body")" "y, shared by many sites and 41 Twig call sites"
+assert_not_contains "the number never reaches the body" "$(cat "$FAKE_GH_STATE/1.body")" "thirty"
+assert_contains "replacements are reported" "$out" "WARN jacerider/pkg: 3 site name(s) or count(s) replaced"
 assert_not_contains "the body does not carry an Issue line" "$(cat "$FAKE_GH_STATE/1.body")" "**Issue:**"
 assert_contains "the entry gains the Issue line before its Status" "$(grep -B1 '^\*\*Status:\*\* open' "$S/docs/improvements/pkg.md")" "**Issue:** jacerider/pkg#1"
 assert_contains "labels were ensured on the repository" "$(cat "$FAKE_LOG")" "label create improve --repo jacerider/pkg"
