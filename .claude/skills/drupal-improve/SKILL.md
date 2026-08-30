@@ -19,7 +19,7 @@ Standalone by design. The few concepts it leans on are defined here, not borrowe
 - The **deletion test**: would deleting this piece concentrate its complexity somewhere
   sensible, or just relocate it? "Concentrates" marks a real candidate.
 - **Blast radius**: what breaks when this changes. For a `jacerider/*` package the unit of
-  blast is a *site*, and there are roughly thirty.
+  blast is a *site*, and nobody knows how many install it — never write a count.
 
 Read `$SITE/.claude/drupal.md` first — the Repositories table locates the module and says
 whether a resulting plan could even commit to it, and the Gates rows say which sweeps this

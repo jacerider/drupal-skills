@@ -180,7 +180,8 @@ needs settled. Surface the ones a senior Drupal builder catches and a junior mis
 - Display: a view, a controller, a block, a Neo component? Where does it route?
 - Storage: config entity, content entity, third-party settings, a Neo site setting?
 - Which repository does each part belong to — the site, or a `jacerider/*` package shared by
-  thirty sites? Site-specific behaviour in a shared package is a decision, not a default.
+  every site that installs it? Site-specific behaviour in a shared package is a decision,
+  not a default.
 - Migration of existing content, and what deploys: config, code, or both.
 
 Keep only permutations that meaningfully change **scope, data model, or architecture**. Field
@@ -274,9 +275,10 @@ and within the **forty lines** [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md) gives. The
 eighteen ran 46–125 lines each, which is the glossary bloat by another door. The `Issue:`
 line is the backlog entry's (or the plan's) `**Issue:**` value — the one reference that
 exists on every site. **Nothing written into a package names a site**: not this site's
-DDEV project or directory, not "this site" — a package's glossary and ADRs are read on
-thirty sites by people who were never here. The site's own `CONTEXT.md` and ADRs may say
-what they like.
+DDEV project or directory, not "this site", and never a count of sites ("roughly thirty
+sites" — nobody knows how many install it) — a package's glossary and ADRs are read on
+every installing site by people who were never here. The site's own `CONTEXT.md` and ADRs
+may say what they like.
 
 ## Step 4: Write the spec
 

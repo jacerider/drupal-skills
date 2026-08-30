@@ -10,7 +10,7 @@
 
 ## Problem Statement
 
-Feature development across ~30 Drupal sites has no uniform process. Each feature starts
+Feature development across many Drupal sites has no uniform process. Each feature starts
 from scratch: the shape of the work lives in my head, gets partially explained to an agent,
 and the agent's output has to be reviewed line by line because nothing declared up front
 what "done" meant. There is no durable record of why anything was built, no shared
@@ -305,7 +305,7 @@ Cumulative; `lint` is the floor under all of them.
 - **A package never names a site.** Nothing committed to a `jacerider/*` package — code,
   comments, tests, fixtures, ADRs, `CONTEXT.md`, commit messages — names the site the work
   happened on: not its DDEV project, its directory, a host path, or "this site". The reader
-  is on another of the thirty. `site-refs.sh` checks every package commit's added lines
+  is on another site. `site-refs.sh` checks every package commit's added lines
   mechanically (user request, 2026-08-29, after an audit found the pipeline's own `Plan: …
   on wps` ADR lines, a `wps.ddev.site` test fixture and a list of site names in an ADR).
 
@@ -340,7 +340,7 @@ tickets. Each ticket declares a plain **Verification** instead.
 **Why standalone rather than reusing `mattpocock-skills`.** Reuse would have given free
 updates on the generic pieces, but it makes the pipeline's reliability depend on a plugin
 that can be uninstalled or changed underneath it. For tooling that runs unattended overnight
-against 30 production sites, no external dependency is the right trade.
+against many production sites, no external dependency is the right trade.
 
 **The `git add -A` hazard, recorded because it will be tempting to simplify back into it.**
 HCF ends a run with `git add -A` at the project root. In these sites `web/modules/contrib/`
@@ -348,4 +348,4 @@ is gitignored, so that command commits none of the package work while still repo
 success. Any future simplification of the commit stage must preserve per-repository staging.
 
 **Global storage has one known cost.** No version pinning and nothing to share. It is the
-single most expensive decision to reverse once 30 sites depend on the behaviour.
+single most expensive decision to reverse once every installing site depends on the behaviour.

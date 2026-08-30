@@ -16,7 +16,7 @@ The gates deliberately scope to changed files; this scan is the one place full-m
 belong — phpcs across the whole module, phpstan above the gate's level, deprecation checks
 where the site offers them, plus git-history hot spots and test-coverage gaps at real seams.
 
-A shared package runs on ~30 sites, so every candidate weighs blast radius: internals versus
+A shared package runs on every site that installs it, so every candidate weighs blast radius: internals versus
 public API, and expand–contract for anything sites depend on.
 
 ## Acceptance criteria

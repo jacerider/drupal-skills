@@ -283,7 +283,8 @@ Read, in this order, and work from them — do not ask for more:
 2. Implement what the ticket's "What to build" says, only in the repositories its
    Target names, to its acceptance criteria. A ticket needing more context than the
    three files above is a planning bug: say so in NOTES rather than guessing.
-   A package runs on many sites: nothing you write into one — code, comments, tests,
+   A package runs on many sites, and nobody knows how many — never write a count of
+   sites ("roughly thirty sites"): nothing you write into one — code, comments, tests,
    fixtures, docs, your MESSAGE line — names this site, its DDEV project, its directory
    or a host path, and "this site" is written "a site". The commit is refused otherwise.
    Site-specific facts belong in NOTES, which stays in the site's ledger.
@@ -501,7 +502,7 @@ waits on you from then, and that wait is not run time.
 
 ## Commits — nothing was pushed
 | Repository | Commit | Subject | Ticket |
-{every commit the run made; a package commit here changes code shared by ~30 sites,
+{every commit the run made; a package commit here changes code shared by every site that installs it,
 and this table is why none of them is ever a surprise}
 
 ## Verification notes

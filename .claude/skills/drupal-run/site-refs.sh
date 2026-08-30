@@ -21,7 +21,8 @@
 # Tokens, all matched as whole words, case-insensitive: the contract's DDEV project name,
 # the site directory's basename, and its parent directory's basename unless that is a
 # generic container (Sites, www, htdocs, …). Matched anywhere: the site root's absolute
-# path and any /Users/ or /home/ path.
+# path, any /Users/ or /home/ path, and a count of sites ("roughly thirty sites", "~30
+# sites", "two of nine sites") — a package has no idea how many sites install it.
 #
 # Exit: 0 clean · 1 runtime error · 2 bad arguments · 3 one or more hard hits.
 # Output: one `SITE-REF <path>:<line>: <text>` per hit, `SITE-REF? …` per soft hit, then
@@ -135,6 +136,12 @@ if [ -n "$WORDS" ]; then
     }' "$TMPD/lines" >> "$TMPD/hard"
 fi
 grep -E '^[^:]*:[^:]*:.*(/Users/|/home/)' "$TMPD/lines" >> "$TMPD/hard" || true
+# A count of sites — "roughly thirty sites", "~30 sites", "two of nine sites" — is a guess
+# dressed as a fact: a package has no idea how many sites install it, and the number is
+# wrong the day after it is written. "call sites" is code, not a count.
+awk -F: '{ t = tolower($0); sub(/^[^:]*:[^:]*:/, "", t)
+  if (match(t, /(^|[^a-z0-9])(~ ?[0-9]+|[0-9]+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|hundred|dozens?)( [a-z0-9-]+){0,3} sites([^a-z]|$)/)) {
+    m = substr(t, RSTART, RLENGTH); if (m !~ /call sites/) print } }' "$TMPD/lines" >> "$TMPD/hard"
 if [ -n "$SITE" ]; then grep -F -- "$SITE" "$TMPD/lines" | grep -E '^[^:]*:[^:]*:' >> "$TMPD/hard" || true; fi
 sort -u -t: -k1,1 -k2,2n "$TMPD/hard" > "$TMPD/hard.u"
 
@@ -150,7 +157,7 @@ trim < "$TMPD/hard.u" | sed 's/^/SITE-REF /'
 trim < "$TMPD/soft"   | sed 's/^/SITE-REF? /'
 
 if [ "$NH" -gt 0 ]; then
-  printf 'SITE-REFS %s: %s hard hit(s) — a package runs on many sites; remove the reference (tokens: %s, host paths)\n' "$REL" "$NH" "${WORDS:-none}"
+  printf 'SITE-REFS %s: %s hard hit(s) — a package runs on many sites; remove the reference (tokens: %s, host paths, site counts)\n' "$REL" "$NH" "${WORDS:-none}"
   exit 3
 fi
 if [ "$NS" -gt 0 ]; then

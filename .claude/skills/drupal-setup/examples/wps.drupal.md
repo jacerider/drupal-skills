@@ -101,7 +101,7 @@ updated since the last `pkg setup` will show up detached and become ineligible u
 `pkg work <name>` puts it back on `develop`. `pkg status` reports the current state; re-run
 `/drupal-setup` after a Composer update to refresh this table.
 
-A commit here changes a package **shared by roughly thirty sites**. Nothing is ever pushed.
+A commit here changes a package **shared by every site that installs it**. Nothing is ever pushed.
 
 ## Default tiers
 

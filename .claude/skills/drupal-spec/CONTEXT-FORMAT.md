@@ -18,7 +18,7 @@ bounded context:
 | A package | `<package root>/CONTEXT.md` — e.g. `web/modules/contrib/neo_build/CONTEXT.md` | That package's internals and public vocabulary. |
 
 A package's vocabulary belongs to the package because the package is shared: the same
-`neo_build` runs on thirty sites, and a term defined in one site's file is invisible to the
+`neo_build` runs on every site that installs it, and a term defined in one site's file is invisible to the
 next site that specs against the module — which then invents its own. In the package it
 travels with the code and is there for every site, every spec, and `git blame`.
 
@@ -64,10 +64,15 @@ pins it}
   site, so the ADR never names it. The issue number comes from the backlog entry's
   `**Issue:**` line (or the plan's); `—` when there is none.
 - **A package file never names a site.** Not the DDEV project, not the directory, not a
-  host path, not "this site" — a package runs on thirty, and the reader is on another one.
+  host path, not "this site" — a package runs wherever it is installed, and the reader is on
+  another site.
   Write "a site", "the installing site", or say nothing. This holds for everything a
   package carries — code, comments, tests, the glossary, ADRs, commit messages — and
   `/drupal-run` refuses a package commit that breaks it (`site-refs.sh`).
+- **No count of sites, ever.** "Roughly thirty sites", "two of nine sites", "~30 sites" — a
+  package has no idea how many sites install it or will, and the number is wrong the day
+  after it is written. Say "every site that installs it", "some sites", "the sites
+  surveyed". `site-refs.sh` refuses a count in a package commit.
 - **An ADR travels only once it is committed in the package**, then pushed and released
   like any other file there. `pkg status` shows one that has not.
 

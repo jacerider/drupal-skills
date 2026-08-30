@@ -9,7 +9,7 @@
 
 The script that resolves which site-specific steps fire at a given phase, by scanning
 frontmatter rather than reading a registry. This is HCF's best idea and the mechanism that
-lets 30 heterogeneous sites share one pipeline.
+lets many heterogeneous sites share one pipeline.
 
 Given a phase name, it finds every agent or skill file declaring that `phase:`, orders them
 by `order:`, and prints the resolved list. Deterministic and scriptable — no model judgement

@@ -58,6 +58,20 @@ git -C "$P0" add src/A.php
 out="$(run_site_refs "$S0" --repo="$PKG" 2>&1)"; code=$?
 assert_exit "a /Users/ path is a hit" 3 "$code"
 
+# a count of sites is a guess dressed as a fact; "call sites" is code
+for text in 'shared by roughly thirty sites' 'runs on ~30 sites' 'two of nine sites set it' 'across 12 sites today'; do
+  printf '<?php\n// %s\n' "$text" > "$P0/src/A.php"
+  git -C "$P0" add src/A.php
+  out="$(run_site_refs "$S0" --repo="$PKG" 2>&1)"; code=$?
+  assert_exit "a site count is a hit: '$text'" 3 "$code"
+done
+for text in '41 Twig call sites' 'the site'"'"'s admin theme' 'on one site only' 'every installing site'; do
+  printf '<?php\n// %s\n' "$text" > "$P0/src/A.php"
+  git -C "$P0" add src/A.php
+  out="$(run_site_refs "$S0" --repo="$PKG" 2>&1)"; code=$?
+  assert_exit "not a site count: '$text'" 0 "$code"
+done
+
 # a pre-existing reference on an untouched line is not this commit's
 printf '<?php\n// tuned for the fixture site\n' > "$P0/src/A.php"
 git -C "$P0" add src/A.php && git -C "$P0" commit -q -m old

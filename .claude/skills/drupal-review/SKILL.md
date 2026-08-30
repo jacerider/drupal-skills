@@ -127,7 +127,7 @@ silence, which reads as "didn't look".
 A review that ends at a findings list strands the reader. Two closing moves, in order:
 
 **State live-or-latent for every confirmed finding**: does anything on this site — or on
-the ~30 a shared package ships to — reach the defect *today*? That single call is what
+every site a shared package ships to — reach the defect *today*? That single call is what
 decides adopt-now-fix-next versus fix-before-adopt, and the branch's verdict should never
 have to be inferred from severity adjectives. Remember nothing is published until
 `pkg push`: adopting a branch with only latent findings parks them on a local `develop`,
