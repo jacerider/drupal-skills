@@ -105,7 +105,8 @@ Per result:
   blocking findings verbatim, and `.claude/skills/drupal-tickets/SKILL.md`: it edits
   `spec.md` to settle each finding (recording the decisions), regenerates the tickets, and
   never touches `## Critique`. Then re-run the plan-mode critique with fresh readers; the
-  new dated section stands beside the old one. One round only — the run's
+  new dated section stands beside the old one, whose settled `- **blocking**` lines the
+  critique pass rewords to `- resolved ({date}, {how}) — …` per the review skill. One round only — the run's
   retry-once-then-halt, applied to planning: findings still blocking after the repair are
   recorded and left for pre-flight's question. Re-run `issues.sh publish-plan` after a
   repair, since the ticket table changed. Carry the final counts of blocking findings and

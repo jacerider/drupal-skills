@@ -232,7 +232,10 @@ _Unverified:_ {one line}
 ```
 
 A clean axis is one sentence saying what was read and that it held up. A second critique of
-the same plan appends a new dated section and leaves the old one alone.
+the same plan appends a new dated section; in the older section, reword each settled
+`- **blocking**` line to `- resolved ({date}, {how}) — …` so pre-flight stops asking about
+findings that no longer exist — the same shape as `accepted`, and the history stays
+legible. Notes are left as they are.
 
 ### P4. Disposition — when someone is there
 

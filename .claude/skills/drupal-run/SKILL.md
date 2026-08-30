@@ -94,7 +94,8 @@ interleaved on one database cannot be told apart afterwards. Resume that plan, o
 back with its own Run record, first.
 
 **A `## Critique` section in `plan.md` with a `**blocking**` line not yet reworded
-`accepted —`** is a question, not a refusal — asked through the AskUserQuestion tool before
+`accepted —` or `resolved —`** (a repair rewords the ones it settled) is a question, not a
+refusal — asked through the AskUserQuestion tool before
 the snapshot, naming every such finding: *fix the plan first* (Recommended — edit the spec,
 then `/drupal-tickets {plan}`) / *run anyway*, which rewords each line
 `- accepted — {finding}: run {YYYY-MM-DD}`. The critique exists because nobody approved that
