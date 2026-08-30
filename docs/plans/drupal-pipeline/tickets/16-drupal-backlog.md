@@ -37,3 +37,9 @@ It plans; it never runs.
   must not grade its own work — `critique=deferred` in its final line); the portfolio table
   gains a Critique column and a **Blocking findings** line, and the hand-off says to read
   those first.
+- **Trial finding (2026-08-30):** a batch left four plans `ready` with twelve blocking
+  findings between them, and every `/drupal-run` start asked the same pre-flight question
+  until the specs were repaired by hand — recording findings is not resolving them. The
+  batch now gives blocking findings one repair round: a fresh subagent settles them in the
+  spec and re-tickets, fresh readers re-critique, once — then whatever still blocks is
+  genuinely pre-flight's question.

@@ -99,8 +99,17 @@ Per result:
   `.claude/skills/drupal-review/SKILL.md`, plan mode, for `{plan}` — this session spawns
   its two subagents (a subagent cannot, which is what `critique=deferred` means), the
   section lands in `plan.md`, nothing is asked. The subagent that wrote the plan never
-  grades it; that independence is the point of doing it from here. Carry the counts of
-  blocking findings and notes to the table.
+  grades it; that independence is the point of doing it from here.
+  **Blocking findings get one repair round, not a table row and a shrug.** Spawn a fresh
+  repair subagent — not the one that wrote the plan — briefed with the plan directory, the
+  blocking findings verbatim, and `.claude/skills/drupal-tickets/SKILL.md`: it edits
+  `spec.md` to settle each finding (recording the decisions), regenerates the tickets, and
+  never touches `## Critique`. Then re-run the plan-mode critique with fresh readers; the
+  new dated section stands beside the old one. One round only — the run's
+  retry-once-then-halt, applied to planning: findings still blocking after the repair are
+  recorded and left for pre-flight's question. Re-run `issues.sh publish-plan` after a
+  repair, since the ticket table changed. Carry the final counts of blocking findings and
+  notes to the table.
 - **`NEEDS_DECISION`** — the candidate hit a question auto mode would not answer. Leave it
   `open`, append `needs decision: {question}` to its entry, continue. Planning shares no
   state, so skipping is safe — this is the one place the pipeline continues past a stop.
