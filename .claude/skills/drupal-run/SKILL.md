@@ -299,7 +299,8 @@ Read, in this order, and work from them — do not ask for more:
    fails on any finding in a changed file, and a retry costs ten minutes. This is
    your own check, not the gate; the verifier still runs it.
 5. Leave every change uncommitted. Do not run verify.sh, do not commit, do not push,
-   do not touch any other ticket.
+   do not touch any other ticket — and never rewrite this ticket's **Status:** line:
+   the orchestrator owns it, and only its four values parse.
 6. Your final lines are EXACTLY:
    IMPLEMENTED {NN}
    CHANGED {repo-path}: {space-separated paths, relative to that repo}   (one per repo)
@@ -389,7 +390,17 @@ ticket `complete`, update its row in `plan.md`, append the commits to the Run re
 The ticket-status vocabulary is exactly `pending | in-progress | complete | failed` — never a
 synonym ("done" appeared once in a trial and left the finished plan looking live in the
 sidebar, because a reader that cannot parse a status refuses to file the plan as finished).
-A note belongs after a dash on `failed` only, as Part 2 §5 writes it.
+A note belongs after a dash on `failed` only, as Part 2 §5 writes it. The prose rule has
+been beaten twice ("done", then "implemented" — a subagent rewrote a Status line it was told
+to leave alone), so after updating the files, check the whole directory mechanically:
+
+```bash
+grep -h '^\*\*Status:\*\*' docs/plans/{plan}/tickets/*.md \
+  | grep -vwE 'pending|in-progress|complete|failed'
+```
+
+Any line it prints is out of vocabulary — correct it to the true state now, while this
+ticket's context still knows what that is, not at adoption when nobody does.
 
 ---
 

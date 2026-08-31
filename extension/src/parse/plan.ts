@@ -127,6 +127,15 @@ export function parsePlan(input: PlanInput): Plan {
     return merged;
   });
 
+  for (const ticket of tickets) {
+    if (ticket.status?.kind === 'unknown') {
+      problems.push(
+        `Ticket ${pad(ticket.number)}: status "${ticket.status.raw}" is not a run status ` +
+          `(pending | in-progress | complete | failed), so its progress cannot be counted.`,
+      );
+    }
+  }
+
   return {
     name,
     dir: input.dir,

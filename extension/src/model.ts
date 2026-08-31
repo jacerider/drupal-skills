@@ -227,6 +227,10 @@ export function planState(plan: Plan): PlanState {
   if (progress.failed > 0) return 'failed';
   if (progress.inProgress > 0) return 'in-progress';
   if (progress.complete === progress.total) return 'complete';
+  // A status outside the vocabulary ("done", "implemented") counts toward no bucket, so the
+  // roll-up cannot tell finished from stalled. Guessing in-progress left a finished plan
+  // spinning in the tree; say unknown, and the parser's problem row names the stray value.
+  if (plan.tickets.some((t) => t.status?.kind === 'unknown')) return 'unknown';
   // Some complete, none in flight: a run that stalled between tickets.
   if (progress.complete > 0) return 'in-progress';
 

@@ -295,7 +295,9 @@ test('inconsistencies surface as their own branch rather than being swallowed', 
   const messages = nodes.filter((n) => n.node.kind === 'problem').map((n) => n.node.message);
   assert.ok(messages.some((m: string) => /Ticket 07: the plan table says complete/.test(m)));
   // Ticket 02's file is ahead of the table, which is the run behaving normally.
-  assert.equal(messages.some((m: string) => /Ticket 02/.test(m)), false);
+  assert.equal(messages.some((m: string) => /Ticket 02: the plan table says/.test(m)), false);
+  // The synonym plan's stray status is reported by name.
+  assert.ok(messages.some((m: string) => /Ticket 02: status "done" is not a run status/.test(m)));
 
   // The halted plan is still runnable — resuming it is the whole point.
   const plan = nodes.find((n) => n.node.kind === 'plan' && n.node.plan.name === 'halted-run')!;

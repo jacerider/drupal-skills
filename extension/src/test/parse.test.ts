@@ -379,6 +379,10 @@ test('a halted run: an unknown status stays unknown, a ghost blocker is reported
   const p = await plan(SYNTHETIC, 'halted-run');
   assert.equal(ticketState(byNumber(p, 5), p), 'unknown');
   assert.equal(byNumber(p, 5).status?.raw, 'marinating');
+  assert.ok(
+    p.problems.some((m) => /Ticket 05: status "marinating" is not a run status/.test(m)),
+    `expected the stray status to be reported, got ${JSON.stringify(p.problems)}`,
+  );
   assert.deepEqual(danglingBlockers(p), [99]);
   // A blocker with no ticket can never be complete, so 04 stays blocked rather than
   // being offered as work that is ready to start.
@@ -391,6 +395,18 @@ test('a halted run: a table row with no ticket file is kept and flagged', async 
   assert.equal(ticket.file, undefined);
   assert.equal(ticket.title, 'Sixth, in the table with no file');
   assert.ok(p.problems.some((m) => /Ticket 06 is in the plan table but has no file/.test(m)));
+});
+
+test('a finished run that wrote a synonym: flagged and unknown, never spinning', async () => {
+  // The neo-icon-normalizer-tests trial: every ticket done, two files saying "done" and
+  // "implemented" — the roll-up read it as a stalled run and spun forever.
+  const p = await plan(SYNTHETIC, 'synonym-finished');
+  assert.equal(planState(p), 'unknown');
+  assert.equal(ticketState(byNumber(p, 2), p), 'unknown');
+  assert.ok(
+    p.problems.some((m) => /Ticket 02: status "done" is not a run status/.test(m)),
+    `expected the synonym to be reported, got ${JSON.stringify(p.problems)}`,
+  );
 });
 
 test('a failed ticket blocks what follows it', async () => {
