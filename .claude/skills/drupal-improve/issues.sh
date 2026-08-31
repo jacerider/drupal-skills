@@ -310,7 +310,6 @@ publish_scrub() {
 
 # The contract's Repositories table, by name. "wps (site)" is the site row.
 #   contract_repo_path <name>   -> site-relative path ("." for the site)
-#   contract_repo_branch <name> -> branch column
 contract_row() {
   awk -v want="$1" -v col="$2" '
     BEGIN { FS = "|" }
@@ -323,7 +322,20 @@ contract_row() {
     }' "$CONTRACT"
 }
 contract_repo_path()   { contract_row "$1" 3; }
-contract_repo_branch() { contract_row "$1" 4; }
+
+# The branch adoption is judged against. The contract is stateless — it records no branch —
+# so this is convention, not a column: packages develop on `develop`; the site's mainline is
+# whichever of master/main exists, else the branch it is on now.
+adoption_branch() { # <repo name> <abs path>
+  local site; site="$(contract_site_row_name)"
+  if [ "${1% (site)}" = "$site" ]; then
+    if git -C "$2" show-ref --verify --quiet refs/heads/master; then echo master
+    elif git -C "$2" show-ref --verify --quiet refs/heads/main; then echo main
+    else git -C "$2" symbolic-ref -q --short HEAD 2>/dev/null || echo develop; fi
+  else
+    echo develop
+  fi
+}
 contract_site_row_name() {
   awk 'BEGIN { FS = "|" } /^[[:space:]]*\|/ { n = $2; if (n ~ /\(site\)/) { gsub(/^[ \t]+|[ \t]+$/, "", n); sub(/[ \t]*\(site\)$/, "", n); print n; exit } }' "$CONTRACT"
 }
@@ -656,8 +668,7 @@ plan_adopted() { # <plan.md> -> 0 adopted, 1 not; ADOPT_REASON explains
     [ -n "$sha" ] || continue
     n=$((n + 1))
     abs="$(repo_abs "$repo")" || { ADOPT_REASON="commit $sha names repository '$repo', which the contract does not list"; return 1; }
-    branch="$(contract_repo_branch "$repo")"
-    case "$branch" in ""|current) branch="develop" ;; esac
+    branch="$(adoption_branch "$repo" "$abs")"
     if ! git -C "$abs" rev-parse --verify --quiet "$sha^{commit}" >/dev/null 2>&1; then
       ADOPT_REASON="commit $sha is not in $repo (rewritten or rolled back?)"; return 1
     fi

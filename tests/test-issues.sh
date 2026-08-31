@@ -49,12 +49,12 @@ build_site() {
 
 ## Repositories
 
-| Repository | Path | Branch | May commit |
-|---|---|---|---|
-| fix (site) | `.` | `master` | yes |
-| pkg | `web/modules/contrib/pkg` | `develop` | yes |
-| other | `web/modules/contrib/other` | `develop` | yes |
-| nogh | `web/modules/contrib/nogh` | `develop` | yes |
+| Repository | Path | May commit |
+|---|---|---|
+| fix (site) | `.` | yes |
+| pkg | `web/modules/contrib/pkg` | yes |
+| other | `web/modules/contrib/other` | yes |
+| nogh | `web/modules/contrib/nogh` | yes |
 EOF
 
   cat > "$S/docs/improvements/pkg.md" <<'EOF'

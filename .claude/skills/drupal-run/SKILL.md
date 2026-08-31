@@ -101,20 +101,24 @@ then `/drupal-tickets {plan}`) / *run anyway*, which rewords each line
 `- accepted — {finding}: run {YYYY-MM-DD}`. The critique exists because nobody approved that
 ticket table (`/drupal-review`, plan mode); the person starting the run is the first who can.
 
-### 1b. Re-verify every target repository live
+### 1b. Read every target repository's state live
 
-The contract's Repositories table is policy plus a *cache* of mechanical state, and Composer
-may have run since setup did. For each repository any ticket targets:
+The contract's Repositories table is policy — *where* a run may commit, never what state a
+repository is in right now. State is read here, at the moment it matters. For each
+repository any ticket targets:
 
 ```bash
 git -C "$REPO" symbolic-ref -q --short HEAD || echo DETACHED
 ```
 
-Refuse on any mismatch with the contract's row, naming the repository and the fix:
-`DETACHED` where the contract says `develop` means a Composer update re-detached it — a run
-branching there would root its work on the released tag, quietly diverging from `develop` —
-so the answer is `pkg work {name}`, then `/drupal-setup` to re-sync the table, then re-run.
-A target directory that is no longer a git checkout at all gets the same refusal shape.
+`DETACHED` means Composer left the checkout at its released tag — a run branching there
+would root its work on the release, quietly diverging from `develop`. Refuse, naming the
+repository and the fix: `pkg work {name}` (or `pkg setup --apply` when an update detached
+many), then re-run. The contract needs no edit and setup no re-run — repo state is not
+contract content. A target that is no longer a git checkout at all *is* a contract-level
+change: refuse and say to re-run `/drupal-setup`. The branch this command prints is the
+base the Run record captures as `was {branch}@{sha}`; a package target on a branch that is
+neither `develop` nor a plan's `feature/…` gets a question, not a guess.
 
 **A target sitting on an earlier plan's `feature/{other-plan}` branch is its own case**: that
 plan's leg in this repository was never adopted or discarded, and branching from it would
@@ -124,12 +128,14 @@ plan, and offer its two exits with the adopt path recommended when the same plan
 legs are already merged (a plan verified as a whole should not stay half-adopted):
 
 ```bash
-git -C {repo} checkout {contract-branch} && \
+git -C {repo} checkout {base-branch} && \
   git -C {repo} merge --ff-only feature/{other-plan} && git branch -d feature/{other-plan}
-# or discard that leg:  git -C {repo} checkout {contract-branch} && git branch -D feature/{other-plan}
+# or discard that leg:  git -C {repo} checkout {base-branch} && git branch -D feature/{other-plan}
 ```
 
-Never "fix" the contract from here: pre-flight verifies, setup updates, the user confirms.
+`{base-branch}` is what the other plan's Run record names in its `was {branch}@{sha}`.
+Never "fix" the contract from here: pre-flight reads state, setup writes policy, the user
+confirms.
 
 ### 2. Refuse a dirty tree — scoped by repository role
 

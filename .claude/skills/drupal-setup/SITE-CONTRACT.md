@@ -76,10 +76,10 @@ four tiers; they run because a file declares `phase: verify`.}
 The repositories a run may commit to. A run commits **inside** each one; it never stages
 from the site root, because `web/modules/contrib/` is gitignored there.
 
-| Repository | Path | Branch | May commit |
-|---|---|---|---|
-| {site} | `.` | {branch} | yes |
-| {package} | `web/modules/contrib/{name}` | {branch} | yes / **no** — {reason} |
+| Repository | Path | May commit |
+|---|---|---|
+| {site} | `.` | yes |
+| {package} | `web/modules/contrib/{name}` | yes / **no** — {reason} |
 
 {How this list is kept current, and what to run when a package is not eligible.}
 
@@ -157,31 +157,31 @@ Stating it means a run never has to reason about which case it is in.
 A run's working tree holds several git repositories: the site, plus every `jacerider/*`
 package installed from source. Each gets its own commit. This table is the allow-list.
 
-`May commit: no` needs a reason, and a package sitting at a detached HEAD is the usual one —
-Composer installs at the released tag, and committing there strands the commit on no branch.
-That package is excluded until somebody runs `pkg work <name>`.
+`May commit: no` needs a *durable* reason — not a jacerider package, deliberately held
+back — never a transient one. A detached HEAD, a dirty tree, a leftover feature branch:
+those are states the next `pkg` command erases, and a rule copied from a state is stale the
+moment the state moves.
 
-**The table holds two different things, with different owners.** The *policy* — may a run
-commit here, and why not — is the contract's alone; no tool can infer that
-`views_ajax_history` will never be a target or that a package is deliberately held back. The
-*mechanical columns* — checkout or not, which branch, detached — are a cache of what the
-working tree answers live, and they go stale the moment Composer runs: `composer require`
-adds a package this table has never heard of, `composer update` re-detaches ones it lists as
-`develop`.
+**The table is policy, and policy only — stateless by design.** Which repositories exist
+and whether a run may commit in them is the contract's judgement; no tool can infer that
+`views_ajax_history` will never be a target. What the contract never records is anything
+the working tree answers live — which branch, detached or not, clean or dirty — because
+Composer rewrites those answers at every update. (The first trials cached a Branch column
+here, and every `pkg update` then cost a `/drupal-setup` round-trip asking questions
+`pkg setup --apply` had already answered.)
 
-Three touchpoints keep the cache honest, and all three name the same remedy rather than
-guessing:
+State is read where it matters, live:
 
-1. **After any Composer change** — `pkg setup --apply`, then re-run `/drupal-setup`: drift
-   mode reports the new, gone, and changed rows and updates the table on confirmation. This
-   is the normal path for a growing site, not an exception.
-2. **At planning** — `/drupal-tickets` treats an on-disk checkout missing from this table as
-   a stale cache, not as forbidden work, and says to re-run setup.
-3. **At pre-flight** — `/drupal-run` re-verifies every target live before branching and
-   refuses on a mismatch, so a stale `develop` row can never start a run from a detached tag.
+1. **At planning** — `/drupal-tickets` checks targets against this table's policy. An
+   on-disk `jacerider/*` checkout *missing* from the table means the contract is stale — a
+   package was added — and that, not repo state, is what a setup re-run is for.
+2. **At pre-flight** — `/drupal-run` reads each target's actual state (`git symbolic-ref`,
+   `git status`) at the moment it matters and names the fix itself: `pkg work {name}` for a
+   detached target, `pkg setup --apply` when an update detached many. No contract edit, no
+   setup re-run.
 
-Nothing machine-edits this table silently. Drift mode shows the diff and asks — the policy
-half is hand-written judgement, and a tool that "fixes" the table can erase it.
+Nothing machine-edits this table silently. Drift mode shows added and removed repositories
+and asks — the policy is hand-written judgement, and a tool that "fixes" it can erase it.
 
 **Documentation follows the repository; work state stays in the site.** A package's glossary
 (`CONTEXT.md`) and decisions (`docs/adr/`) live at the package root and travel with it to

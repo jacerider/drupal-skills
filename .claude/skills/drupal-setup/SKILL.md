@@ -123,25 +123,21 @@ the missing tool — that is real work belonging to its own plan.
 
 ### Repositories
 
-For each `{docroot}/modules/contrib/*/` and `{docroot}/themes/contrib/*/` containing `.git`:
+For each `{docroot}/modules/contrib/*/` and `{docroot}/themes/contrib/*/` containing `.git`,
+cross-reference against the `jacerider/*` names in `composer.json`. Then:
 
-```bash
-git -C "$dir" symbolic-ref -q --short HEAD || echo DETACHED
-```
-
-Cross-reference against the `jacerider/*` names in `composer.json`. Then:
-
-- **`jacerider/*`, on a branch** → `May commit: yes`, with the branch.
-- **`jacerider/*`, detached** → `May commit: no — detached HEAD; pkg work {name}`. Composer
-  installs at the released tag; a commit there is stranded on no branch. Listed, not hidden —
-  a hidden ineligible package looks like a package that does not exist.
+- **A `jacerider/*` git checkout** → `May commit: yes`. Whether it sits on `develop`, a
+  feature branch or a detached tag *right now* is run-time state — Composer moves it at every
+  update — and the contract records none of it: `/drupal-run` pre-flight reads the working
+  tree live and names `pkg work {name}` when a target is detached.
 - **A git checkout that is not `jacerider/*`** (a drupal.org `*-dev` pin) →
   `May commit: no — not a jacerider package`. A checkout is necessary for eligibility, never
   sufficient.
 - **No `.git`** → not listed. A dist install is not a repository. A site where nothing survives
   this filter gets a one-row table — the site repo — and that is a valid contract (`rhls`).
 
-The site repo itself is always row one, branch from `git branch --show-current`.
+The site repo itself is always row one. The table is **stateless by design**: eligibility and
+policy only, nothing `git status` or `git symbolic-ref` could contradict tomorrow.
 
 ### Default tiers
 
@@ -165,7 +161,6 @@ evidence genuinely underdetermines the answer:
   (`no` / bare fallback), but ask whether the file is vestigial or aspirational before writing
   its story into the prose.
 - Two candidate sync directories that both exist and are both referenced.
-- A `jacerider/*` package on an unexpected branch (neither `develop` nor detached).
 - A split whose `status` and local override disagree with the pattern above.
 
 Ask ambiguities through the **AskUserQuestion tool**, one question per ambiguity, the
@@ -209,8 +204,7 @@ Gates
   ✓ phpcs        unchanged
   ≠ phpunit      contract: yes (ddev phpunit) · detected: no phpunit.xml on disk
 Repositories
-  ≠ neo_icon     contract: develop, may commit · detected: DETACHED
-  + neo_swiper   detected checkout on develop, not in the contract
+  + neo_swiper   detected jacerider checkout, not in the contract
   − neo_animate  in the contract, no longer a checkout on disk
 ```
 
@@ -223,12 +217,12 @@ readings: the site changed (update the contract), or the contract already correc
 detection (keep it — the `jost` grumphp prose is exactly such a correction). Apply only the
 confirmed updates, touch only the sections they live in, and never touch **Notes**.
 
-**New and re-detached packages are the expected drift, not an anomaly.** A growing site adds
-`jacerider/*` packages over time, and every `composer update` re-detaches the ones it
-touched — so the common re-run is: `composer require`/`update`, `pkg setup --apply`, then
-this skill, confirm the `+` and `≠` repository rows, done. Only the mechanical columns
-update; a row's hand-written `May commit` policy and reason carry over unless the user says
-otherwise.
+**New packages are the expected drift, not an anomaly.** A growing site adds `jacerider/*`
+packages over time — the common re-run is `composer require`, then this skill, confirm the
+`+` row, done. What is *never* drift is repository state: a `composer update` detaches every
+package it touches, and a stateless table has nothing for that to contradict — `pkg setup
+--apply` reattaches without a contract edit. A row's hand-written `May commit` policy and
+reason carry over unless the user says otherwise.
 
 If nothing differs, say so in one line and print the resolved pipeline (Step 5) anyway — that
 is the cheap half of the re-run and the half most likely to have changed underneath.

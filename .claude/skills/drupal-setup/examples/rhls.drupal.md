@@ -83,16 +83,16 @@ check to catch anything else that moved.
 
 ## Repositories
 
-| Repository | Path | Branch | May commit |
-|---|---|---|---|
-| rhls (site) | `.` | current | yes |
+| Repository | Path | May commit |
+|---|---|---|
+| rhls (site) | `.` | yes |
 
 **One row, and that is the whole table.** Every `jacerider/*` package on this site is
 installed from `dist`, so none of them is a git checkout and none can receive a commit. The
 commit fan-out still runs; it just fans out to one repository.
 
-Three contrib modules **are** git checkouts — `office_hours` and `views_bulk_operations` at
-detached HEAD, `webform` on `6.3.x` — because they are pinned to dev constraints. None is a
+Three contrib modules **are** git checkouts — `office_hours`, `views_bulk_operations` and
+`webform` — because they are pinned to dev constraints. None is a
 `jacerider/*` package, so none is a commit target. A git checkout is necessary for
 eligibility, not sufficient.
 

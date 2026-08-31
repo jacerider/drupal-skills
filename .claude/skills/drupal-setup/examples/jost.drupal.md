@@ -68,43 +68,41 @@ setting out of `config/` and into a directory that never deploys.
 
 ## Repositories
 
-| Repository | Path | Branch | May commit |
-|---|---|---|---|
-| jost (site) | `.` | current | yes |
-| mail_theme | `web/modules/contrib/mail_theme` | `develop` | yes |
-| neo | `web/modules/contrib/neo` | `develop` | yes |
-| neo_alchemist | `web/modules/contrib/neo_alchemist` | `develop` | yes |
-| neo_build | `web/modules/contrib/neo_build` | `develop` | yes |
-| neo_color | `web/modules/contrib/neo_color` | `develop` | yes |
-| neo_config_file | `web/modules/contrib/neo_config_file` | `develop` | yes |
-| neo_create | `web/modules/contrib/neo_create` | `develop` | yes |
-| neo_favicon | `web/modules/contrib/neo_favicon` | `develop` | yes |
-| neo_font | `web/modules/contrib/neo_font` | `develop` | yes |
-| neo_form | `web/modules/contrib/neo_form` | `develop` | yes |
-| neo_image | `web/modules/contrib/neo_image` | `develop` | yes |
-| neo_loader | `web/modules/contrib/neo_loader` | `develop` | yes |
-| neo_settings | `web/modules/contrib/neo_settings` | `develop` | yes |
-| neo_swiper | `web/modules/contrib/neo_swiper` | `develop` | yes |
-| neo_toolbar | `web/modules/contrib/neo_toolbar` | `develop` | yes |
-| neo_tooltip | `web/modules/contrib/neo_tooltip` | `develop` | yes |
-| neo_theme | `web/themes/contrib/neo_theme` | `develop` | yes |
-| valet | `web/modules/contrib/valet` | `develop` | yes |
-| neo_icon | `web/modules/contrib/neo_icon` | detached | **no** — detached HEAD; `pkg work neo_icon` |
-| neo_modal | `web/modules/contrib/neo_modal` | detached | **no** — detached HEAD; `pkg work neo_modal` |
-| neo_site_settings | `web/modules/contrib/neo_site_settings` | detached | **no** — detached HEAD; `pkg work neo_site_settings` |
-| neo_twig | `web/modules/contrib/neo_twig` | detached | **no** — detached HEAD; `pkg work neo_twig` |
-| views_ajax_history | `web/modules/contrib/views_ajax_history` | detached | **no** — not a `jacerider/*` package |
+| Repository | Path | May commit |
+|---|---|---|
+| jost (site) | `.` | yes |
+| mail_theme | `web/modules/contrib/mail_theme` | yes |
+| neo | `web/modules/contrib/neo` | yes |
+| neo_alchemist | `web/modules/contrib/neo_alchemist` | yes |
+| neo_build | `web/modules/contrib/neo_build` | yes |
+| neo_color | `web/modules/contrib/neo_color` | yes |
+| neo_config_file | `web/modules/contrib/neo_config_file` | yes |
+| neo_create | `web/modules/contrib/neo_create` | yes |
+| neo_favicon | `web/modules/contrib/neo_favicon` | yes |
+| neo_font | `web/modules/contrib/neo_font` | yes |
+| neo_form | `web/modules/contrib/neo_form` | yes |
+| neo_image | `web/modules/contrib/neo_image` | yes |
+| neo_loader | `web/modules/contrib/neo_loader` | yes |
+| neo_settings | `web/modules/contrib/neo_settings` | yes |
+| neo_swiper | `web/modules/contrib/neo_swiper` | yes |
+| neo_toolbar | `web/modules/contrib/neo_toolbar` | yes |
+| neo_tooltip | `web/modules/contrib/neo_tooltip` | yes |
+| neo_theme | `web/themes/contrib/neo_theme` | yes |
+| valet | `web/modules/contrib/valet` | yes |
+| neo_icon | `web/modules/contrib/neo_icon` | yes |
+| neo_modal | `web/modules/contrib/neo_modal` | yes |
+| neo_site_settings | `web/modules/contrib/neo_site_settings` | yes |
+| neo_twig | `web/modules/contrib/neo_twig` | yes |
+| views_ajax_history | `web/modules/contrib/views_ajax_history` | **no** — not a `jacerider/*` package |
 
-Two separate reasons for `no`, and they are not interchangeable:
+One row is `no`, for the durable reason: `drupal/views_ajax_history` is pinned to
+`1.x-dev@dev`, so Composer checks it out from `git.drupalcode.org`. It is a real git
+repository in the working tree and it will never be a commit target: a git checkout is
+necessary for eligibility, not sufficient. Changes belong upstream, as a drupal.org patch.
 
-- **Detached HEAD.** Composer installed the released tag, so `HEAD` points at no branch. A
-  commit there is stranded. `pkg work <name>` puts the package on `develop` and makes it
-  eligible; `pkg setup --apply` does the whole site at once. Until then a ticket that targets
-  one of these four must not run.
-- **Not ours.** `drupal/views_ajax_history` is pinned to `1.x-dev@dev`, so Composer checks it
-  out from `git.drupalcode.org`. It is a real git repository in the working tree and it will
-  never be a commit target: a git checkout is necessary for eligibility, not sufficient.
-  Changes belong upstream, as a drupal.org patch.
+Whether a `jacerider/*` checkout sits on `develop` or at the detached tag Composer leaves
+after an update is run-time state this table does not record — `/drupal-run` pre-flight
+reads it live and names `pkg work <name>` when a target is detached.
 
 ## Default tiers
 
@@ -131,9 +129,8 @@ but its `lint` floor is phpcs alone — those three are outside `phpstan.neon`'s
 
 ## Notes
 
-Five of the twenty-three package checkouts are detached, which is the normal state after a
-Composer update. Run `pkg setup --apply` before planning any work that spans them, then
-re-run `/drupal-setup` so this table stops lying.
+A Composer update leaves the packages it touched at detached tags — the normal state, not
+drift. `pkg setup --apply` reattaches the whole site; this table has nothing to refresh.
 
 `config/core.entity_view_mode.config_split.token.yml` is config_split's own scaffolding, not
 part of any feature.
