@@ -884,13 +884,33 @@ publish_plan() {
   fi
   plan_candidates "$plan" > "$TMPD/cands"
 
-  # The owning package. Exactly one candidate names the plan → its module, wherever the
-  # tickets landed: the candidate is where the work came from. Several → the one whose
-  # module is the GitHub-backed target with the most tickets; the others fold into it. None
-  # (a spec-first plan) → the GitHub-backed target with the most tickets.
+  # The owning package, and the owning candidate. The issue the plan already names is
+  # authoritative: when several candidates point at this plan, the one whose Issue line IS
+  # that issue is the plan's own candidate, and the others fold into it. Picking by file
+  # order here once closed a plan's own issue as rejected and left it "tracked at" itself.
+  issue=""
+  [ -f "$dir/plan.md" ] && issue="$(plan_field "$dir/plan.md" Issue | tr -d '` ')"
+  if [ -z "$issue" ] && [ -f "$dir/spec.md" ]; then issue="$(plan_field "$dir/spec.md" Issue | tr -d '` ')"; fi
+
   cand_line=""
+  if [ -n "$issue" ]; then
+    cand_line="$(awk -v i="$issue" 'BEGIN { FS = "\t" } { v = $5; gsub(/[` ]/, "", v) } v == i { print; exit }' "$TMPD/cands")"
+    if [ -n "$cand_line" ]; then
+      cmodule="$(printf '%s' "$cand_line" | cut -f1)"
+      if owner_abs="$(repo_abs "$cmodule" 2>/dev/null)" && slug="$(slug_of "$owner_abs")"; then
+        owner="$cmodule"
+      else
+        cand_line=""
+      fi
+    fi
+  fi
+
+  # No issue named, or no candidate carries it. Exactly one candidate names the plan → its
+  # module, wherever the tickets landed: the candidate is where the work came from. Several →
+  # the one whose module is the GitHub-backed target with the most tickets; the others fold
+  # into it. None (a spec-first plan) → the GitHub-backed target with the most tickets.
   ncands="$(grep -c . "$TMPD/cands" 2>/dev/null)"; ncands="${ncands:-0}"
-  if [ "$ncands" -eq 1 ]; then
+  if [ -z "$owner" ] && [ "$ncands" -eq 1 ]; then
     cmodule="$(cut -f1 "$TMPD/cands")"
     if owner_abs="$(repo_abs "$cmodule" 2>/dev/null)" && slug="$(slug_of "$owner_abs")"; then owner="$cmodule"; fi
   fi
@@ -927,11 +947,7 @@ EOF
     say "LOCAL $plan: no GitHub-backed repository among its targets — plan stays local"
     return 3
   fi
-  cand_line="$(awk -v m="$owner" 'BEGIN { FS = "\t" } $1 == m { print; exit }' "$TMPD/cands")"
-
-  issue=""
-  [ -f "$dir/plan.md" ] && issue="$(plan_field "$dir/plan.md" Issue | tr -d '` ')"
-  if [ -z "$issue" ] && [ -f "$dir/spec.md" ]; then issue="$(plan_field "$dir/spec.md" Issue | tr -d '` ')"; fi
+  [ -n "$cand_line" ] || cand_line="$(awk -v m="$owner" 'BEGIN { FS = "\t" } $1 == m { print; exit }' "$TMPD/cands")"
   if [ -z "$issue" ] && [ -n "$cand_line" ]; then issue="$(printf '%s' "$cand_line" | cut -f5)"; fi
   title="$( [ -f "$dir/spec.md" ] && spec_title "$dir/spec.md" )"
   [ -n "$title" ] || title="$(printf '%s' "$cand_line" | cut -f4 | tr -d '`')"
@@ -992,6 +1008,9 @@ EOF
   # one ("absorbed by #1") — is folded into it.
   while IFS="$(printf '\t')" read -r cmodule cord chl ctitle cissue; do
     [ -n "$cmodule" ] && [ "$cmodule	$cord" != "$(printf '%s' "$cand_line" | cut -f1,2)" ] || continue
+    # Never fold the plan's own issue, whatever candidate claims it — folding it would close
+    # the issue this very publish just wrote and point it at itself.
+    [ "$(printf '%s' "$cissue" | tr -d '` ')" != "$slug#$n" ] || continue
     local cabs cslug cn cfile_f
     cabs="$(repo_abs "$cmodule" 2>/dev/null)" || continue
     cslug="$(slug_of "$cabs")" || continue

@@ -475,6 +475,60 @@ assert_exit "a plan whose only candidate sits in another package publishes" 0 "$
 assert_contains "it attaches to that candidate's repository, not the tickets' target" "$out" "ISSUE jacerider/other#9: created — Seven from other"
 assert_not_contains "nothing is folded when one candidate names the plan" "$out" "folded"
 
+# --- two same-module candidates, the spec names the later one's issue ---------------------
+# Regression: publish_plan once picked the owning candidate by file order, closed the plan's
+# own issue as rejected and left it "tracked at" itself (neo_loader#14).
+cat >> "$S/docs/improvements/other.md" <<'EOF'
+
+---
+
+### Absorbed sibling
+
+**Strength:** Weak
+**Where:** x
+**Friction:** y
+**Change:** z
+**Blast radius:** internals only
+**Verified by:** lint
+**Status:** planned → `docs/plans/p8/` (absorbed by the next entry)
+
+---
+
+### Owns the plan
+
+**Strength:** Strong
+**Where:** x
+**Friction:** y
+**Change:** z
+**Blast radius:** internals only
+**Verified by:** unit
+**Status:** planned → `docs/plans/p8/`
+EOF
+out="$(run_issues "$S" publish-candidate --module other --candidate "Absorbed sibling" 2>&1)"
+assert_contains "the sibling gets its own issue" "$out" "ISSUE jacerider/other#10: created"
+out="$(run_issues "$S" publish-candidate --module other --candidate "Owns the plan" 2>&1)"
+assert_contains "the owner gets its own issue" "$out" "ISSUE jacerider/other#11: created"
+mkdir -p "$S/docs/plans/p8"
+printf '# Spec: Eight owns\n\n**Plan:** `p8`\n**Issue:** jacerider/other#11\n**Status:** ready\n\n## Problem Statement\n\nP8.\n\n## Solution\n\nS8.\n' > "$S/docs/plans/p8/spec.md"
+out="$(run_issues "$S" publish-plan --plan p8 2>&1)"; code=$?
+assert_exit "the two-candidate plan publishes" 0 "$code"
+assert_contains "the issue the spec names is the plan's issue" "$out" "ISSUE jacerider/other#11: updated — Eight owns"
+assert_eq "the plan's own issue stays OPEN" "OPEN" "$(cat "$FAKE_GH_STATE/11.state")"
+assert_contains "it keeps the planned label" "$(cat "$FAKE_GH_STATE/11.labels")" "status:planned"
+assert_not_contains "the plan's own issue is never folded" "$out" "ISSUE jacerider/other#11: folded"
+assert_contains "the earlier candidate folds instead" "$out" "ISSUE jacerider/other#10: folded into p8"
+assert_eq "the folded sibling is CLOSED" "CLOSED" "$(cat "$FAKE_GH_STATE/10.state")"
+assert_contains "the folded sibling points at the plan's issue" "$(cat "$FAKE_GH_STATE/10.body")" "jacerider/other#11"
+
+# The damaged-ledger shape: both candidates claim the plan's issue. Nothing self-folds.
+sed -i.bak 's|\*\*Issue:\*\* jacerider/other#10|**Issue:** jacerider/other#11|' "$S/docs/improvements/other.md" && rm -f "$S/docs/improvements/other.md.bak"
+out="$(run_issues "$S" publish-plan --plan p8 2>&1)"; code=$?
+assert_exit "the damaged ledger still publishes" 0 "$code"
+assert_contains "the plan's issue is still the one updated" "$out" "ISSUE jacerider/other#11: updated"
+assert_not_contains "nothing is folded when both claim the plan's issue" "$out" "folded into p8"
+assert_eq "the plan's own issue is still OPEN" "OPEN" "$(cat "$FAKE_GH_STATE/11.state")"
+sed -i.bak 's|\*\*Issue:\*\* jacerider/other#11$|**Issue:** jacerider/other#10|' "$S/docs/improvements/other.md" && rm -f "$S/docs/improvements/other.md.bak"
+
 # --- a rate-limited edit is retried --------------------------------------------------
 : > "$FAKE_LOG"; rm -f "$FAKE_GH_STATE/failed-edits"
 out="$(FAKE_GH_FAIL_EDITS=2 run_issues "$S" publish-candidate --module pkg --candidate 2 2>"$TMP/retry.err")"; code=$?
