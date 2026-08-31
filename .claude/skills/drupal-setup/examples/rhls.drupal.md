@@ -83,18 +83,17 @@ check to catch anything else that moved.
 
 ## Repositories
 
-| Repository | Path | May commit |
-|---|---|---|
-| rhls (site) | `.` | yes |
+**The rule:** the site repo, plus any `web/modules/contrib/*` or `web/themes/contrib/*` git
+checkout whose remote is `github.com/jacerider/*`, may take commits. Nothing else.
 
-**One row, and that is the whole table.** Every `jacerider/*` package on this site is
-installed from `dist`, so none of them is a git checkout and none can receive a commit. The
-commit fan-out still runs; it just fans out to one repository.
+On this site the rule resolves to **one repository — the site itself**. Every `jacerider/*`
+package is installed from `dist`, so none is a git checkout and none can receive a commit.
+The commit fan-out still runs; it just fans out to one repository.
 
 Three contrib modules **are** git checkouts — `office_hours`, `views_bulk_operations` and
-`webform` — because they are pinned to dev constraints. None is a
-`jacerider/*` package, so none is a commit target. A git checkout is necessary for
-eligibility, not sufficient.
+`webform` — because they are pinned to dev constraints. None has a `jacerider/*` remote, so
+none passes the rule: a git checkout is necessary for eligibility, not sufficient. Changes
+to them belong upstream, as drupal.org patches.
 
 A ticket on this site that declares a package repository as its target is wrong and pre-flight
 rejects it. If work genuinely needs to change a Neo package, do it in a site that has that

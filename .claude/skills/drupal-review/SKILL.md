@@ -211,8 +211,9 @@ pass that verified everything is not a pass anyone should believe.
 - **Self-contained.** The implementer gets the ticket, the spec and the contract, nothing
   else. A ticket that needs more — a decision the spec never made, a file it cannot find
   from those three — is a planning bug the run reports as `BLOCKED`; catch it here.
-- **Targets and tiers.** Every `Target:` exists on disk as a checkout and sits in the
-  contract's table with `May commit: yes`; every tier is one the contract can verify.
+- **Targets and tiers.** Every `Target:` satisfies the contract's Repositories rule on
+  disk — the site repo, or a `jacerider/*` contrib checkout; every tier is one the contract
+  can verify.
 
 ### P3. Record it in the plan
 

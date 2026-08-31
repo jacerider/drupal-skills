@@ -123,21 +123,24 @@ the missing tool — that is real work belonging to its own plan.
 
 ### Repositories
 
-For each `{docroot}/modules/contrib/*/` and `{docroot}/themes/contrib/*/` containing `.git`,
-cross-reference against the `jacerider/*` names in `composer.json`. Then:
+Nothing to detect into the contract: the section states the standing **rule** — the site
+repo, plus any `{docroot}/modules/contrib/*` or `{docroot}/themes/contrib/*` git checkout
+whose remote is `github.com/jacerider/*`, may take commits; nothing else. Resolve it once
+now and *print* what it matches today so the user can sanity-check, but write only the rule
+and any `**Never commit:**` exceptions the user declares:
 
-- **A `jacerider/*` git checkout** → `May commit: yes`. Whether it sits on `develop`, a
-  feature branch or a detached tag *right now* is run-time state — Composer moves it at every
-  update — and the contract records none of it: `/drupal-run` pre-flight reads the working
-  tree live and names `pkg work {name}` when a target is detached.
-- **A git checkout that is not `jacerider/*`** (a drupal.org `*-dev` pin) →
-  `May commit: no — not a jacerider package`. A checkout is necessary for eligibility, never
-  sufficient.
-- **No `.git`** → not listed. A dist install is not a repository. A site where nothing survives
-  this filter gets a one-row table — the site repo — and that is a valid contract (`rhls`).
+```bash
+for d in {docroot}/modules/contrib/*/ {docroot}/themes/contrib/*/; do
+  [ -d "$d/.git" ] || continue
+  git -C "$d" remote get-url origin 2>/dev/null | grep -q 'github.com[:/]jacerider/' \
+    && basename "$d"
+done
+```
 
-The site repo itself is always row one. The table is **stateless by design**: eligibility and
-policy only, nothing `git status` or `git symbolic-ref` could contradict tomorrow.
+A non-jacerider checkout (a drupal.org `*-dev` pin) fails the rule and needs no row saying
+so; a dist install is not a repository at all. A site where nothing matches gets the same
+rule — it just resolves to the site repo alone (`rhls`). The section is **stateless by
+design**: no roster, no branches, nothing tomorrow's `composer update` could contradict.
 
 ### Default tiers
 
@@ -203,9 +206,6 @@ against the recorded contract, section by section:
 Gates
   ✓ phpcs        unchanged
   ≠ phpunit      contract: yes (ddev phpunit) · detected: no phpunit.xml on disk
-Repositories
-  + neo_swiper   detected jacerider checkout, not in the contract
-  − neo_animate  in the contract, no longer a checkout on disk
 ```
 
 Then stop and ask, difference by difference — through the **AskUserQuestion tool**, one
@@ -217,12 +217,11 @@ readings: the site changed (update the contract), or the contract already correc
 detection (keep it — the `jost` grumphp prose is exactly such a correction). Apply only the
 confirmed updates, touch only the sections they live in, and never touch **Notes**.
 
-**New packages are the expected drift, not an anomaly.** A growing site adds `jacerider/*`
-packages over time — the common re-run is `composer require`, then this skill, confirm the
-`+` row, done. What is *never* drift is repository state: a `composer update` detaches every
-package it touches, and a stateless table has nothing for that to contradict — `pkg setup
---apply` reattaches without a contract edit. A row's hand-written `May commit` policy and
-reason carry over unless the user says otherwise.
+**Repositories never drift.** The contract records the eligibility rule, not a roster, and
+the rule resolves against the working tree live — `composer require` adding a checkout, an
+update detaching one, a package removed: none of it changes what this file says. Drift
+questions belong to the sections that record judgement — gates, splits, tiers, safety —
+and to `**Never commit:**` lines, which only the user changes.
 
 If nothing differs, say so in one line and print the resolved pipeline (Step 5) anyway — that
 is the cheap half of the re-run and the half most likely to have changed underneath.

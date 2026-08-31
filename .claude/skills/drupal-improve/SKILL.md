@@ -21,9 +21,9 @@ Standalone by design. The few concepts it leans on are defined here, not borrowe
 - **Blast radius**: what breaks when this changes. For a `jacerider/*` package the unit of
   blast is a *site*, and nobody knows how many install it — never write a count.
 
-Read `$SITE/.claude/drupal.md` first — the Repositories table locates the module and says
-whether a resulting plan could even commit to it, and the Gates rows say which sweeps this
-site can run.
+Read `$SITE/.claude/drupal.md` first — the Repositories rule says whether a resulting plan
+could even commit to the module (a `jacerider/*` contrib checkout), and the Gates rows say
+which sweeps this site can run.
 
 ## Asking the user
 
@@ -59,8 +59,8 @@ this rule ends.
 
 ## Step 1: Pick the target and scope the scan
 
-A named module resolves against the contract's Repositories table, or
-`web/modules/custom/`. No name given → find the hot spots and propose targets instead of
+A named module resolves to its contrib checkout (`web/modules/contrib/{name}`, per the
+contract's Repositories rule), or `web/modules/custom/`. No name given → find the hot spots and propose targets instead of
 guessing:
 
 ```bash

@@ -83,7 +83,9 @@ refusal comes before the first side effect.
 Parse every ticket. Refuse the whole run, naming each offender, if any ticket:
 
 - is missing `Blocked by`, `Target`, or `Tier`;
-- targets a repository the contract lists as `May commit: no`, or does not list;
+- targets a repository that fails the contract's Repositories rule — not the site repo and
+  not a contrib checkout with a `github.com/jacerider/*` remote — or one a
+  `**Never commit:**` line excludes;
 - declares a tier whose contract requirements are unmet, per the availability mapping in
   [TIERS.md](TIERS.md) — a `unit` ticket on a site with no phpunit fails **here**, never
   silently downgrades;
@@ -103,9 +105,9 @@ ticket table (`/drupal-review`, plan mode); the person starting the run is the f
 
 ### 1b. Read every target repository's state live
 
-The contract's Repositories table is policy — *where* a run may commit, never what state a
-repository is in right now. State is read here, at the moment it matters. For each
-repository any ticket targets:
+The contract's Repositories rule says *where* a run may commit, never what state a
+repository is in right now. Resolve each target against the rule, then read its state
+here, at the moment it matters. For each repository any ticket targets:
 
 ```bash
 git -C "$REPO" symbolic-ref -q --short HEAD || echo DETACHED

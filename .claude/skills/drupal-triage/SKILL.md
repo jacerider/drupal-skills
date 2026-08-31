@@ -23,8 +23,8 @@ not work, a button that does nothing, a behaviour someone wants: that is triage.
 that reads as a bug report sent to `/drupal-improve` is redirected here.
 
 Read `$SITE/.claude/drupal.md` first: the browser row is how a UI claim is reproduced, the
-Repositories table says which module is a checkout, the Default tiers table says how a fix
-will be verified.
+Repositories rule says whether a module is a commit-eligible checkout, the Default tiers
+table says how a fix will be verified.
 
 ## Asking the user
 

@@ -49,12 +49,8 @@ build_site() {
 
 ## Repositories
 
-| Repository | Path | May commit |
-|---|---|---|
-| fix (site) | `.` | yes |
-| pkg | `web/modules/contrib/pkg` | yes |
-| other | `web/modules/contrib/other` | yes |
-| nogh | `web/modules/contrib/nogh` | yes |
+A run commits inside the site repo, and inside any `web/modules/contrib/*` or
+`web/themes/contrib/*` git checkout whose remote is `github.com/jacerider/*`. Nothing else.
 EOF
 
   cat > "$S/docs/improvements/pkg.md" <<'EOF'

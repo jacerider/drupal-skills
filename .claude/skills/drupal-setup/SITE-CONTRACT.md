@@ -73,15 +73,12 @@ four tiers; they run because a file declares `phase: verify`.}
 
 ## Repositories
 
-The repositories a run may commit to. A run commits **inside** each one; it never stages
-from the site root, because `web/modules/contrib/` is gitignored there.
+{The standing rule, stated once: a run commits inside the site repo, and inside any
+`{docroot}/modules/contrib/*` or `{docroot}/themes/contrib/*` git checkout whose remote is
+`github.com/jacerider/*`. Nothing else. It commits **inside** each repository and never
+stages from the site root, because `{docroot}/modules/contrib/` is gitignored there.}
 
-| Repository | Path | May commit |
-|---|---|---|
-| {site} | `.` | yes |
-| {package} | `web/modules/contrib/{name}` | yes / **no** — {reason} |
-
-{How this list is kept current, and what to run when a package is not eligible.}
+**Never commit:** {repo} — {durable reason}   *(only when the site has exceptions)*
 
 ## Default tiers
 
@@ -155,33 +152,30 @@ Stating it means a run never has to reason about which case it is in.
 ### Repositories
 
 A run's working tree holds several git repositories: the site, plus every `jacerider/*`
-package installed from source. Each gets its own commit. This table is the allow-list.
+package installed from source. Each gets its own commit. This section is the allow-rule.
 
-`May commit: no` needs a *durable* reason — not a jacerider package, deliberately held
-back — never a transient one. A detached HEAD, a dirty tree, a leftover feature branch:
-those are states the next `pkg` command erases, and a rule copied from a state is stale the
-moment the state moves.
+**The contract records the rule, never the roster.** The first trials wrote a table here —
+one row per repository, then a Branch column on every row — and both aged the same way:
+Composer moved the ground (`require` adds a checkout, `update` detaches one, packages come
+and go) and the contract was wrong until someone re-ran setup. The durable fact was never
+which repositories existed on setup day; it is the rule that decides eligibility — the site
+repo, plus any contrib checkout with a `github.com/jacerider/*` remote. The rule survives
+every Composer command, so adding or removing a package never dates this file.
 
-**The table is policy, and policy only — stateless by design.** Which repositories exist
-and whether a run may commit in them is the contract's judgement; no tool can infer that
-`views_ajax_history` will never be a target. What the contract never records is anything
-the working tree answers live — which branch, detached or not, clean or dirty — because
-Composer rewrites those answers at every update. (The first trials cached a Branch column
-here, and every `pkg update` then cost a `/drupal-setup` round-trip asking questions
-`pkg setup --apply` had already answered.)
+Every consumer resolves the rule against the working tree at the moment it matters:
 
-State is read where it matters, live:
+1. **At planning** — `/drupal-tickets` accepts a target that satisfies the rule on disk
+   *now* and rejects one that does not; there is no row to be missing from.
+2. **At pre-flight** — `/drupal-run` re-resolves each target and reads its state
+   (`git symbolic-ref`, `git status`) live, naming the fix itself: `pkg work {name}` for a
+   detached target, `pkg setup --apply` when an update detached many.
+3. **At publishing** — `issues.sh` resolves a module name to its contrib checkout and
+   judges adoption against convention: packages develop on `develop`, the site on its own
+   mainline.
 
-1. **At planning** — `/drupal-tickets` checks targets against this table's policy. An
-   on-disk `jacerider/*` checkout *missing* from the table means the contract is stale — a
-   package was added — and that, not repo state, is what a setup re-run is for.
-2. **At pre-flight** — `/drupal-run` reads each target's actual state (`git symbolic-ref`,
-   `git status`) at the moment it matters and names the fix itself: `pkg work {name}` for a
-   detached target, `pkg setup --apply` when an update detached many. No contract edit, no
-   setup re-run.
-
-Nothing machine-edits this table silently. Drift mode shows added and removed repositories
-and asks — the policy is hand-written judgement, and a tool that "fixes" it can erase it.
+`**Never commit:**` lines are the one hand-written part: a repository the rule would allow
+but the site's judgement excludes, with a *durable* reason — never a transient state like a
+detached HEAD or a dirty tree, which the next `pkg` command erases. Most sites have none.
 
 **Documentation follows the repository; work state stays in the site.** A package's glossary
 (`CONTEXT.md`) and decisions (`docs/adr/`) live at the package root and travel with it to
@@ -189,8 +183,8 @@ every site — stable, curated, the class of file its README already is. The sit
 lives at the site root. What does *not* travel is work state: `docs/plans/` and
 `docs/improvements/` are one site's ledger, and a package ships to every site that installs
 it. The cross-site record of a package's work is its GitHub issues, labelled `improve`, kept
-by `/drupal-improve`'s `issues.sh` from the local files. This table is the map for all of it;
-nothing else lists the repositories. Rules: `/drupal-spec`'s `CONTEXT-FORMAT.md`.
+by `/drupal-improve`'s `issues.sh` from the local files. The rule is the map for all of it;
+nothing needs to list the repositories. Rules: `/drupal-spec`'s `CONTEXT-FORMAT.md`.
 
 ### Default tiers
 

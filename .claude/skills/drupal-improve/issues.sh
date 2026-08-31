@@ -308,53 +308,42 @@ publish_scrub() {
   fi
 }
 
-# The contract's Repositories table, by name. "wps (site)" is the site row.
-#   contract_repo_path <name>   -> site-relative path ("." for the site)
-contract_row() {
-  awk -v want="$1" -v col="$2" '
-    BEGIN { FS = "|" }
-    /^[[:space:]]*\|/ {
-      n = $2; gsub(/^[ \t]+|[ \t]+$/, "", n); sub(/[ \t]*\(site\)$/, "", n)
-      if (n == want) {
-        v = $col; gsub(/^[ \t]+|[ \t]+$/, "", v); gsub(/`/, "", v)
-        print v; exit
-      }
-    }' "$CONTRACT"
+# The contract is stateless: it records the eligibility rule, never a roster. Names resolve
+# against the working tree; the site is known by its DDEV name from the contract's Site
+# section, its directory name, or the literal `site`.
+contract_site_name() {
+  sed -n 's/^- \*\*DDEV project:\*\* *`\{0,1\}\([^`]*\)`\{0,1\}.*$/\1/p' "$CONTRACT" | head -1
 }
-contract_repo_path()   { contract_row "$1" 3; }
 
-# The branch adoption is judged against. The contract is stateless — it records no branch —
-# so this is convention, not a column: packages develop on `develop`; the site's mainline is
-# whichever of master/main exists, else the branch it is on now.
-adoption_branch() { # <repo name> <abs path>
-  local site; site="$(contract_site_row_name)"
-  if [ "${1% (site)}" = "$site" ]; then
-    if git -C "$2" show-ref --verify --quiet refs/heads/master; then echo master
-    elif git -C "$2" show-ref --verify --quiet refs/heads/main; then echo main
-    else git -C "$2" symbolic-ref -q --short HEAD 2>/dev/null || echo develop; fi
+# The branch adoption is judged against. Convention, not a record: packages develop on
+# `develop`; the site's mainline is whichever of master/main exists, else its current branch.
+adoption_branch() { # <abs path>
+  if [ "$(phys "$1")" = "$(phys "$SITE")" ]; then
+    if git -C "$1" show-ref --verify --quiet refs/heads/master; then echo master
+    elif git -C "$1" show-ref --verify --quiet refs/heads/main; then echo main
+    else git -C "$1" symbolic-ref -q --short HEAD 2>/dev/null || echo develop; fi
   else
     echo develop
   fi
 }
-contract_site_row_name() {
-  awk 'BEGIN { FS = "|" } /^[[:space:]]*\|/ { n = $2; if (n ~ /\(site\)/) { gsub(/^[ \t]+|[ \t]+$/, "", n); sub(/[ \t]*\(site\)$/, "", n); print n; exit } }' "$CONTRACT"
-}
 
-# Absolute path of a repository named in the contract, or of a path given directly.
+# Absolute path of a repository, resolved against the working tree.
 repo_abs() {
-  local r="$1" p
+  local r="$1" d
   r="${r% (site)}"
   case "$r" in
     /*) printf '%s' "$(phys "$r")"; return 0 ;;
-    .)  need_site; printf '%s' "$SITE"; return 0 ;;
+    .|site) need_site; printf '%s' "$SITE"; return 0 ;;
   esac
   need_site
-  if [ -d "$SITE/$r/.git" ]; then printf '%s' "$(phys "$SITE/$r")"; return 0; fi
-  p="$(contract_repo_path "$r")"
-  if [ -n "$p" ]; then
-    if [ "$p" = "." ]; then printf '%s' "$SITE"; else printf '%s' "$(phys "$SITE/$p")"; fi
-    return 0
+  if [ "$r" = "$(contract_site_name)" ] || [ "$r" = "$(basename "$SITE")" ]; then
+    printf '%s' "$SITE"; return 0
   fi
+  if [ -d "$SITE/$r/.git" ]; then printf '%s' "$(phys "$SITE/$r")"; return 0; fi
+  for d in web docroot; do
+    if [ -d "$SITE/$d/modules/contrib/$r/.git" ]; then printf '%s' "$(phys "$SITE/$d/modules/contrib/$r")"; return 0; fi
+    if [ -d "$SITE/$d/themes/contrib/$r/.git" ]; then printf '%s' "$(phys "$SITE/$d/themes/contrib/$r")"; return 0; fi
+  done
   return 1
 }
 
@@ -667,8 +656,8 @@ plan_adopted() { # <plan.md> -> 0 adopted, 1 not; ADOPT_REASON explains
   while IFS="$(printf '\t')" read -r repo sha rest; do
     [ -n "$sha" ] || continue
     n=$((n + 1))
-    abs="$(repo_abs "$repo")" || { ADOPT_REASON="commit $sha names repository '$repo', which the contract does not list"; return 1; }
-    branch="$(adoption_branch "$repo" "$abs")"
+    abs="$(repo_abs "$repo")" || { ADOPT_REASON="commit $sha names repository '$repo', which is not on this site"; return 1; }
+    branch="$(adoption_branch "$abs")"
     if ! git -C "$abs" rev-parse --verify --quiet "$sha^{commit}" >/dev/null 2>&1; then
       ADOPT_REASON="commit $sha is not in $repo (rewritten or rolled back?)"; return 1
     fi
@@ -786,7 +775,7 @@ publish_candidate() {
   need_site
   file="$SITE/docs/improvements/$module.md"
   [ -f "$file" ] || { err "no backlog at docs/improvements/$module.md"; return 1; }
-  abs="$(repo_abs "$module")" || { say "LOCAL $module: not a repository the contract lists — candidate stays local"; return 3; }
+  abs="$(repo_abs "$module")" || { say "LOCAL $module: not a repository on this site — candidate stays local"; return 3; }
   slug="$(slug_of "$abs")" || { say "LOCAL $module: origin is not a GitHub repository — candidate stays local"; return 3; }
   line="$(backlog_candidates "$file" | awk -v w="$which" 'BEGIN { FS = "\t" } $1 == w || $3 == w { print; exit }')"
   [ -n "$line" ] || { err "candidate '$which' not found in docs/improvements/$module.md"; return 1; }

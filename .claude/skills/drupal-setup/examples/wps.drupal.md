@@ -64,42 +64,20 @@ config that belonged in `config/`. Neither failure is visible until deploy.
 
 ## Repositories
 
-The repositories a run may commit to. A run commits **inside** each one; it never stages from
-the site root, because `web/modules/contrib/` is gitignored there.
+A run commits **inside** each repository; it never stages from the site root, because
+`web/modules/contrib/` is gitignored there.
 
-| Repository | Path | May commit |
-|---|---|---|
-| wps (site) | `.` | yes |
-| neo | `web/modules/contrib/neo` | yes |
-| neo_alchemist | `web/modules/contrib/neo_alchemist` | yes |
-| neo_animate | `web/modules/contrib/neo_animate` | yes |
-| neo_build | `web/modules/contrib/neo_build` | yes |
-| neo_color | `web/modules/contrib/neo_color` | yes |
-| neo_config_file | `web/modules/contrib/neo_config_file` | yes |
-| neo_config_flow | `web/modules/contrib/neo_config_flow` | yes |
-| neo_create | `web/modules/contrib/neo_create` | yes |
-| neo_favicon | `web/modules/contrib/neo_favicon` | yes |
-| neo_font | `web/modules/contrib/neo_font` | yes |
-| neo_form | `web/modules/contrib/neo_form` | yes |
-| neo_icon | `web/modules/contrib/neo_icon` | yes |
-| neo_image | `web/modules/contrib/neo_image` | yes |
-| neo_loader | `web/modules/contrib/neo_loader` | yes |
-| neo_modal | `web/modules/contrib/neo_modal` | yes |
-| neo_search | `web/modules/contrib/neo_search` | yes |
-| neo_settings | `web/modules/contrib/neo_settings` | yes |
-| neo_site_settings | `web/modules/contrib/neo_site_settings` | yes |
-| neo_toolbar | `web/modules/contrib/neo_toolbar` | yes |
-| neo_tooltip | `web/modules/contrib/neo_tooltip` | yes |
-| neo_twig | `web/modules/contrib/neo_twig` | yes |
-| sync | `web/modules/contrib/sync` | yes |
-| valet | `web/modules/contrib/valet` | yes |
-| neo_theme | `web/themes/contrib/neo_theme` | yes |
+**The rule:** the site repo, plus any `web/modules/contrib/*` or `web/themes/contrib/*` git
+checkout whose remote is `github.com/jacerider/*`, may take commits. Nothing else, and no
+`**Never commit:**` exceptions on this site. The roster is not recorded — resolve the rule
+against the working tree when it matters, so adding or removing a package never dates this
+file. (`composer.json` prefers `dist`; `pkg setup --apply` is what converts installed
+packages into source checkouts.)
 
-Every package here is a `jacerider/*` git checkout, which is what `pkg setup --apply`
-produces. Which branch each sits on right now is run-time state this table does not record:
-Composer leaves a detached tag after every update, and `/drupal-run` pre-flight reads the
-state live, naming `pkg work <name>` (or `pkg setup --apply` when an update detached many).
-`pkg status` reports the current state.
+Which branch a checkout sits on right now is run-time state too: Composer leaves a detached
+tag after every update, and `/drupal-run` pre-flight reads the state live, naming
+`pkg work <name>` (or `pkg setup --apply` when an update detached many). `pkg status`
+reports the current state.
 
 A commit here changes a package **shared by every site that installs it**. Nothing is ever pushed.
 

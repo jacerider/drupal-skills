@@ -68,41 +68,19 @@ setting out of `config/` and into a directory that never deploys.
 
 ## Repositories
 
-| Repository | Path | May commit |
-|---|---|---|
-| jost (site) | `.` | yes |
-| mail_theme | `web/modules/contrib/mail_theme` | yes |
-| neo | `web/modules/contrib/neo` | yes |
-| neo_alchemist | `web/modules/contrib/neo_alchemist` | yes |
-| neo_build | `web/modules/contrib/neo_build` | yes |
-| neo_color | `web/modules/contrib/neo_color` | yes |
-| neo_config_file | `web/modules/contrib/neo_config_file` | yes |
-| neo_create | `web/modules/contrib/neo_create` | yes |
-| neo_favicon | `web/modules/contrib/neo_favicon` | yes |
-| neo_font | `web/modules/contrib/neo_font` | yes |
-| neo_form | `web/modules/contrib/neo_form` | yes |
-| neo_image | `web/modules/contrib/neo_image` | yes |
-| neo_loader | `web/modules/contrib/neo_loader` | yes |
-| neo_settings | `web/modules/contrib/neo_settings` | yes |
-| neo_swiper | `web/modules/contrib/neo_swiper` | yes |
-| neo_toolbar | `web/modules/contrib/neo_toolbar` | yes |
-| neo_tooltip | `web/modules/contrib/neo_tooltip` | yes |
-| neo_theme | `web/themes/contrib/neo_theme` | yes |
-| valet | `web/modules/contrib/valet` | yes |
-| neo_icon | `web/modules/contrib/neo_icon` | yes |
-| neo_modal | `web/modules/contrib/neo_modal` | yes |
-| neo_site_settings | `web/modules/contrib/neo_site_settings` | yes |
-| neo_twig | `web/modules/contrib/neo_twig` | yes |
-| views_ajax_history | `web/modules/contrib/views_ajax_history` | **no** — not a `jacerider/*` package |
+**The rule:** the site repo, plus any `web/modules/contrib/*` or `web/themes/contrib/*` git
+checkout whose remote is `github.com/jacerider/*`, may take commits. Nothing else, and no
+`**Never commit:**` exceptions on this site. The roster is not recorded — resolve the rule
+against the working tree when it matters.
 
-One row is `no`, for the durable reason: `drupal/views_ajax_history` is pinned to
-`1.x-dev@dev`, so Composer checks it out from `git.drupalcode.org`. It is a real git
-repository in the working tree and it will never be a commit target: a git checkout is
-necessary for eligibility, not sufficient. Changes belong upstream, as a drupal.org patch.
+`drupal/views_ajax_history` is the standing illustration: pinned to `1.x-dev@dev`, Composer
+checks it out from `git.drupalcode.org`, so it is a real git repository in the working tree —
+and it fails the rule, because a checkout is necessary for eligibility, not sufficient.
+Changes to it belong upstream, as a drupal.org patch.
 
 Whether a `jacerider/*` checkout sits on `develop` or at the detached tag Composer leaves
-after an update is run-time state this table does not record — `/drupal-run` pre-flight
-reads it live and names `pkg work <name>` when a target is detached.
+after an update is run-time state — `/drupal-run` pre-flight reads it live and names
+`pkg work <name>` when a target is detached.
 
 ## Default tiers
 
